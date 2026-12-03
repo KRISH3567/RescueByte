@@ -1,24 +1,46 @@
-# RescueByte — Surplus Food Rescue, Google Gemini AI Screening & 5 km Dispatch Platform
+# RescueByte — Google Gemini AI Food Verification & Fair-Price 5 km Rescue
 
 **Live Website:** [https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)  
-**AI & Python Backend:** Python 3.12 + FastAPI backend connected live with the **Google Gemini API** (`google-genai`, model `gemini-3.5-flash-lite`)
+**AI Engine First:** Powered live by **Google Gemini Vision** (`google-genai`, `gemini-3.5-flash-lite`) inside Python 3.12 + FastAPI
 
-> **Don't waste the food — give it to NGOs who feed people in need.**
+> **Safe surplus food for children — fair cost recovery for small retailers.**
 >
-> RescueByte is a full-stack community logistics platform powered by **Next.js 15 (App Router)**, a **Python FastAPI + SQLite (WAL) backend**, and the **Google Gemini API**. Everyone can browse freely without login walls: scan food photos via Gemini Vision to detect visible freshness or spoilage (`PASSED` vs `NOT PASSED`), submit surplus food with optional fair-price NGO stipends for low-cost child meal distribution, match verified NGOs within **5 km**, apply directly via **Be a Volunteer**, and verify custody with a mandatory **5-check physical audit** + **single-use 6-character OTP / QR**.
+> RescueByte uses **Google Gemini AI first** to check whether surplus food photos look fresh and safe or spoiled before anything goes live. Once verified, small shops, bakeries, hotels, and markets can **sell excess food at a low fair price (recovering 35–45% value)** or **donate free** to verified **NGOs within 5 km**, who then deliver nutritious meals to children and shelters.
 
 ---
 
-## Google Gemini API & Python Backend Integration
+## 1. Google Gemini AI — Shown First & Built Into the Business Model
 
-RescueByte's **Python backend (`backend/app/`)** invokes the official **`google-genai`** Python SDK against **`gemini-3.5-flash-lite`** via `AIProviderCoordinator` ([`backend/app/services/ai_provider.py`](backend/app/services/ai_provider.py)) with structured JSON output and automatic offline fallback:
+Before any transaction or pickup happens, **Google Gemini Vision** inspects the food first:
 
-1. **Public AI Food Photo Screening (`POST /api/v1/public/photo-check` in [`backend/app/api/health.py`](backend/app/api/health.py)):**
-   - Strips EXIF/GPS metadata in memory via Pillow pixel re-encoding (`exif_stripped: true`).
-   - Sends the sanitized image to **Google Gemini Vision (`gemini-3.5-flash-lite`)** to extract `food_labels`, `short_description`, `visible_concern_flags`, `requires_human_review`, `confidence`, and `advisory_note`.
-   - **Verified Live Behavior:** Fresh food trays pass cleanly (`visible_concern_flags: []`, `confidence: 0.95`), whereas spoiled items (e.g., bruised/rotten fruit) return concern flags and trigger a **NOT PASSED** safety block on [`/donate`](https://rescuebyte.onrender.com/donate).
-2. **Batch Submission Advisory Audit (`POST /api/v1/donations/{id}/submit` in [`backend/app/api/donations.py`](backend/app/api/donations.py)):**
-   - Open to verified Donors, Volunteers, NGO Coordinators, and Admins; saves structured Gemini AI results into the `ai_analyses` table and routes edge cases cleanly.
+1. **Instant Safety Check First (`POST /api/v1/public/photo-check`):**
+   - Anyone (shop owner, caterer, or volunteer) takes or uploads a food photo with zero login friction.
+   - The backend strips hidden GPS/EXIF metadata (`exif_stripped: true`) and sends the clean photo directly to **Google Gemini (`gemini-3.5-flash-lite`)**.
+   - Fresh food receives a `PASSED` result and unlocks listing; spoiled or damaged food (such as discolored or rotten produce) is flagged (`NOT PASSED`) and blocked before reaching an NGO.
+2. **Why Gemini Makes the Business Model Work:**
+   - **Trust for NGO Buyers:** NGOs can safely procure low-cost excess food because Gemini AI pre-screens freshness first, followed by a mandatory **5-point physical volunteer audit**.
+   - **Speed for Small Retailers:** Shopkeepers and hotel kitchens get verified in seconds instead of waiting hours for manual paperwork.
+   - **Full Safety Chain:** **`01 Photo Verification (Gemini AI)` → `02 Verify with Volunteer (5-Check & OTP)` → `03 Delivered to Needed (≤ 5 km)`**.
+
+*(Runs via `AIProviderCoordinator` in [`backend/app/services/ai_provider.py`](backend/app/services/ai_provider.py) with structured JSON verification in [`backend/app/api/donations.py`](backend/app/api/donations.py) and automatic offline fallback.)*
+
+---
+
+## 2. Business Model — Simple & Helpful for Everyone
+
+RescueByte replaces two broken extremes (**100% landfill loss for sellers** or **expensive retail buying for NGOs**) with a **two-way Circular Fair-Price Market**:
+
+- **Dynamic Weight-Based Fair Pricing:** Entering the batch weight (`kg`) and food form (prepared hot/chilled vs. packaged/dry) automatically calculates a transparent fair-price band (`NGO Budget Rate`, `Balanced Fair Price`, and `Seller Recovery Max`).
+- **Direct Negotiation or Free Donation:** Retailers can list surplus free (`₹0`), set an instant low price, or adjust offers; NGOs inside **5 km** can approve the price, propose a budget counter-offer, and message sellers directly.
+
+### Who Profits & How It Helps
+
+| Who Uses RescueByte | Problem Today | How RescueByte Helps Simply |
+|---|---|---|
+| **Small Retailers, Bakeries, Shops & Hotels** | Unsold food at closing time goes straight into the bin — a total financial loss when free charity isn't affordable every day. | Recover **35–45% of food cost** by selling fresh, Gemini-vetted excess at a low fair price (or donate free whenever able). |
+| **Verified NGOs & Shelters (within 5 km)** | Buying daily ingredients at retail prices stretches shelter budgets thin and limits how many kids they can feed. | Buy or claim safe, Gemini-screened, 5-point inspected meals **3× cheaper** within 5 km — feeding more children on the same budget. |
+| **Local Volunteers** | Want a trustworthy, organized way to fight hunger without wasted trips. | Receive nearby pickup alerts (`≤ 5 km`), run a quick 5-point hygiene & temperature check, and confirm safe custody via 1-time OTP. |
+| **Children & People in Need** | High meal prices keep fresh, wholesome food out of reach. | Receive safe, wholesome, free or subsidized meals cleanly delivered within the same neighborhood. |
 
 ---
 

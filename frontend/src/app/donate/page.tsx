@@ -15,6 +15,7 @@ import type { DonationDto, PublicContactResponseDto, PublicPhotoCheckDto } from 
 import { AppShell } from "@/components/app-shell";
 import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
+import { estimateFairPriceBand } from "@/lib/fair-price";
 
 function defaultDateTimeLocal(offsetHours: number): string {
   const d = new Date(Date.now() + offsetHours * 3600 * 1000);
@@ -65,6 +66,8 @@ export default function DonateFoodPage() {
   const [busy, setBusy] = useState(false);
 
   const PENDING_DONATION_KEY = "rescuebyte_pending_donate_form_v1";
+  const parsedWeight = Number(weightKg);
+  const fairBand = estimateFairPriceBand(parsedWeight > 0 ? parsedWeight : 10, storageForm);
 
   useEffect(() => {
     const staged = loadPendingPhoto();
@@ -312,9 +315,9 @@ export default function DonateFoodPage() {
     <AppShell allowPublic fullBleed>
       <PageBannerOverlay
         imageSrc="/images/backdrop-kitchen.webp"
-        eyebrow="Donor Intake · Step-by-Step Verification"
-        title="Post a real surplus food batch"
-        subtitle="Enter your kitchen's exact measured weights, storage temperature, and sealed container proof. Verified NGOs within 5 km see your batch once cleared."
+        eyebrow="Open Food Listing · Donate Free or Low-Cost Sale to NGOs"
+        title="Donate food or sell surplus at low cost"
+        subtitle="Restaurants, small shops, marketers, and volunteers can share meals free or list safe unsold items at a fair low price so NGOs can feed children within 5 km."
         rightSlot={
           session ? (
             <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-xs backdrop-blur-md">
@@ -358,10 +361,10 @@ export default function DonateFoodPage() {
               <section className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-4">
                 <div className="border-b border-[#DCE0DD] pb-3">
                   <h2 className="font-display text-lg font-medium text-[#141715]">
-                    Donate Option &amp; Fair-Price NGO Stipend
+                    Choose Mode · Donate Free or Sell Low-Cost to NGOs
                   </h2>
                   <p className="mt-0.5 text-xs text-[#48504B]">
-                    Donate prepared meals, grains, packaged groceries, or surplus items. Verified NGOs can offer a fair-price stipend and distribute meals at low cost to children.
+                    Small businesses that cannot donate free can list fresh surplus at a subsidized price — NGOs buy verified safe food cleanly and distribute affordable meals to children.
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -374,9 +377,9 @@ export default function DonateFoodPage() {
                         : "border-[#DCE0DD] bg-[#F8FAF9] hover:border-[#9AB5A4]"
                     }`}
                   >
-                    <div className="text-sm font-semibold text-[#141715]">Donate With Fair-Price NGO Stipend</div>
+                    <div className="text-sm font-semibold text-[#141715]">Sell at Low Cost / Fair-Price to NGOs</div>
                     <p className="mt-1 text-xs text-[#48504B]">
-                      NGO provides fair-price compensation after inspection and distributes low-cost meals to children.
+                      Recover ingredient cost on unsold market food; NGOs inspect, pay fair price, and feed children at low cost.
                     </p>
                   </button>
                   <button
@@ -390,33 +393,72 @@ export default function DonateFoodPage() {
                   >
                     <div className="text-sm font-semibold text-[#141715]">Free Surplus Food Donation</div>
                     <p className="mt-1 text-xs text-[#48504B]">
-                      Contribute surplus food free of cost directly to verified nearby shelters within 5 km.
+                      Donate surplus food free of cost directly to verified nearby shelters and NGOs within 5 km.
                     </p>
                   </button>
                 </div>
 
                 {compensationMode === "fair_price" && (
-                  <div className="grid gap-4 border-t border-[#DCE0DD] pt-4 sm:grid-cols-2">
-                    <label className="block text-sm">
-                      <span className="font-medium text-[#141917]">Expected fair-price stipend (₹, optional)</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="10"
-                        value={fairPriceInr}
-                        onChange={(e) => setFairPriceInr(e.target.value)}
-                        placeholder="Leave blank for NGO fair-price offer"
-                        className="mt-1.5 block h-11 w-full px-3 text-sm tabular-nums"
-                      />
-                    </label>
-                    <label className="flex items-center gap-2.5 self-end pb-2.5 text-xs font-medium text-[#141715]">
-                      <input
-                        type="checkbox"
-                        checked={lowCostChildDist}
-                        onChange={(e) => setLowCostChildDist(e.target.checked)}
-                      />
-                      Approve for low-cost meal distribution to children
-                    </label>
+                  <div className="space-y-4 border-t border-[#DCE0DD] pt-4">
+                    <div className="border-l-2 border-[#134E32] pl-4 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[#141715]">
+                          Auto Fair-Price Benchmark ({parsedWeight > 0 ? `${parsedWeight} kg` : "10 kg sample"} · {storageForm === "PACKAGED" ? "Packaged / Dry" : "Cooked / Prepared"})
+                        </span>
+                        <span className="font-num font-semibold text-[#134E32] tabular-nums">
+                          Suggested ₹{fairBand.ngoFloorInr}–₹{fairBand.sellerCeilingInr} (~₹{fairBand.perServingInr}/meal)
+                        </span>
+                      </div>
+                      <p className="max-w-[60ch] leading-relaxed text-[#48504B]">
+                        Normal retail ~₹{fairBand.retailInr}. Balanced middle price balances <strong>NGO child-meal budget (₹{fairBand.ngoFloorInr})</strong> and <strong>seller ingredient recovery (₹{fairBand.sellerCeilingInr})</strong>; final rate can be negotiated directly with the claiming NGO.
+                      </p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setFairPriceInr(String(fairBand.ngoFloorInr))}
+                          className="rounded-md border border-[#DCE0DD] bg-white px-2.5 py-1 text-xs font-medium text-[#141715] hover:border-[#134E32]"
+                        >
+                          Use NGO Budget Rate (₹{fairBand.ngoFloorInr})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFairPriceInr(String(fairBand.balancedInr))}
+                          className="rounded-md border border-[#134E32] bg-[#ECFDF3] px-2.5 py-1 text-xs font-semibold text-[#134E32]"
+                        >
+                          Use Balanced Fair Price (₹{fairBand.balancedInr})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFairPriceInr(String(fairBand.sellerCeilingInr))}
+                          className="rounded-md border border-[#DCE0DD] bg-white px-2.5 py-1 text-xs font-medium text-[#141715] hover:border-[#134E32]"
+                        >
+                          Seller Recovery Max (₹{fairBand.sellerCeilingInr})
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block text-sm">
+                        <span className="font-medium text-[#141917]">Asking / Negotiable NGO Price (₹)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="10"
+                          value={fairPriceInr}
+                          onChange={(e) => setFairPriceInr(e.target.value)}
+                          placeholder={`Suggested ₹${fairBand.balancedInr} (or leave blank to negotiate)`}
+                          className="mt-1.5 block h-11 w-full px-3 text-sm tabular-nums"
+                        />
+                      </label>
+                      <label className="flex items-center gap-2.5 self-end pb-2.5 text-xs font-medium text-[#141715]">
+                        <input
+                          type="checkbox"
+                          checked={lowCostChildDist}
+                          onChange={(e) => setLowCostChildDist(e.target.checked)}
+                        />
+                        Approve for low-cost meal distribution to children
+                      </label>
+                    </div>
                   </div>
                 )}
               </section>

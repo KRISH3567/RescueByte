@@ -11,6 +11,7 @@ import { AppShell } from "@/components/app-shell";
 import { DispatchLeafletMap } from "@/components/leaflet-map";
 import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { CountdownChip, StatusBadge } from "@/components/status-badge";
+import { estimateFairPriceBand } from "@/lib/fair-price";
 
 const DISPATCH_RULES = [
   { step: "01", title: "5.0 km geofence", detail: "Batches match straight-line distance from kitchen to NGO." },
@@ -28,6 +29,9 @@ export default function NgoDispatchPage() {
   const [etaMap, setEtaMap] = useState<Record<number, string>>({});
   const [stipendMap, setStipendMap] = useState<Record<number, string>>({});
   const [volMap, setVolMap] = useState<Record<number, string>>({});
+  const [negotiateId, setNegotiateId] = useState<number | null>(null);
+  const [negotiateMsg, setNegotiateMsg] = useState("");
+  const [negotiateBusy, setNegotiateBusy] = useState(false);
   const [claimMsg, setClaimMsg] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [dietFilter, setDietFilter] = useState<string>("all");
@@ -126,6 +130,37 @@ export default function NgoDispatchPage() {
     }
   };
 
+  const sendPriceNegotiation = async (d: DonationDto) => {
+    if (!session) {
+      setAuthPrompt(true);
+      return;
+    }
+    const band = estimateFairPriceBand(d.weight_kg, d.storage_form);
+    const offer = stipendMap[d.id]?.trim() || String(band.balancedInr);
+    setNegotiateBusy(true);
+    setError("");
+    try {
+      await apiFetch("/api/v1/public/contact", {
+        method: "POST",
+        body: JSON.stringify({
+          sender_name: `${session.user.full_name} (${session.organization.name})`,
+          sender_email: session.user.email,
+          role_type: "NGO Fair-Price Negotiation",
+          organization_name: session.organization.name,
+          area_hint: d.pickup_area_hint,
+          message: `Negotiation for Batch #${d.id} (${d.food_name}, ${d.weight_kg} kg from ${d.donor_org_name}) | Auto Fair-Price Band: ₹${band.ngoFloorInr}–₹${band.sellerCeilingInr} | NGO Offer: ₹${offer} | Note: ${negotiateMsg.trim() || "Can pick up immediately inside 5 km for low-cost child meal distribution."}`,
+        }),
+      });
+      setClaimMsg(`Fair-price offer (₹${offer}) & direct contact note sent to seller / ks19782008@gmail.com for Batch #${d.id}.`);
+      setNegotiateId(null);
+      setNegotiateMsg("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not send negotiation message.");
+    } finally {
+      setNegotiateBusy(false);
+    }
+  };
+
   const filtered = donations.filter((d) => dietFilter === "all" || d.diet_type === dietFilter);
   const filteredPublic = publicListings.filter((d) => dietFilter === "all" || d.diet_type === dietFilter);
   const visibleCount = session ? filtered.length : filteredPublic.length;
@@ -144,9 +179,9 @@ export default function NgoDispatchPage() {
     <AppShell allowPublic fullBleed onLiveRefresh={load}>
       <PageBannerOverlay
         imageSrc="/images/dispatch-logistics.webp"
-        eyebrow="Live Dispatch · 5 km Radius Filter"
+        eyebrow="Live Dispatch · 5 km NGO Procurement & Rescue"
         title="NGO dispatch board"
-        subtitle="Verified surplus batches within 5 km straight-line distance. Browse open listings freely; sign in as an NGO coordinator only when claiming a batch."
+        subtitle="Browse Gemini-screened surplus within 5 km — buy low-cost excess from small businesses or claim free kitchen batches for children and shelters."
         rightSlot={
           <dl className="flex flex-wrap gap-6 rounded-xl border border-white/15 bg-white/10 px-5 py-3.5 text-xs backdrop-blur-md">
             <div>
@@ -369,40 +404,78 @@ export default function NgoDispatchPage() {
                       </div>
                     </div>
 
-                    {d.status === "AVAILABLE" && session.user.role === "NGO_COORDINATOR" && (
-                      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#EAECEB] pt-4">
-                        <label className="flex items-center gap-2 text-xs font-medium text-[#48504B]">
-                          ETA (min)
-                          <input
-                            type="number"
-                            min={5}
-                            max={120}
-                            value={etaMap[d.id] || "25"}
-                            onChange={(e) => setEtaMap((m) => ({ ...m, [d.id]: e.target.value }))}
-                            className="h-10 w-20 px-2.5 text-sm font-num tabular-nums text-[#141715]"
-                          />
-                        </label>
-                        <label className="flex items-center gap-2 text-xs font-medium text-[#48504B]">
-                          Fair-price stipend (₹)
-                          <input
-                            type="number"
-                            min={0}
-                            step="10"
-                            placeholder="Optional"
-                            value={stipendMap[d.id] || ""}
-                            onChange={(e) => setStipendMap((m) => ({ ...m, [d.id]: e.target.value }))}
-                            className="h-10 w-28 px-2.5 text-sm font-num tabular-nums text-[#141715]"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => claim(d.id)}
-                          className="min-h-10 rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824]"
-                        >
-                          Claim with ETA
-                        </button>
-                      </div>
-                    )}
+                    {d.status === "AVAILABLE" && session.user.role === "NGO_COORDINATOR" && (() => {
+                      const band = estimateFairPriceBand(d.weight_kg, d.storage_form);
+                      return (
+                        <div className="mt-4 space-y-3 border-t border-[#EAECEB] pt-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#48504B]">
+                            <span>
+                              Auto Fair-Price Guide: <strong className="text-[#141715]">₹{band.ngoFloorInr}–₹{band.sellerCeilingInr}</strong>{" "}
+                              (Balanced <strong>₹{band.balancedInr}</strong> · ~₹{band.perServingInr}/meal)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setNegotiateId((cur) => (cur === d.id ? null : d.id))}
+                              className="font-semibold text-[#134E32] hover:underline"
+                            >
+                              {negotiateId === d.id ? "Hide negotiation box" : "Negotiate price / Contact seller →"}
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className="flex items-center gap-2 text-xs font-medium text-[#48504B]">
+                              ETA (min)
+                              <input
+                                type="number"
+                                min={5}
+                                max={120}
+                                value={etaMap[d.id] || "25"}
+                                onChange={(e) => setEtaMap((m) => ({ ...m, [d.id]: e.target.value }))}
+                                className="h-10 w-20 px-2.5 text-sm font-num tabular-nums text-[#141715]"
+                              />
+                            </label>
+                            <label className="flex items-center gap-2 text-xs font-medium text-[#48504B]">
+                              Fair-price offer (₹)
+                              <input
+                                type="number"
+                                min={0}
+                                step="10"
+                                placeholder={`₹${band.balancedInr}`}
+                                value={stipendMap[d.id] || ""}
+                                onChange={(e) => setStipendMap((m) => ({ ...m, [d.id]: e.target.value }))}
+                                className="h-10 w-28 px-2.5 text-sm font-num tabular-nums text-[#141715]"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => claim(d.id)}
+                              className="min-h-10 rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824]"
+                            >
+                              Claim with ETA
+                            </button>
+                          </div>
+
+                          {negotiateId === d.id && (
+                            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#DCE0DD] bg-[#F8FAF9] p-3">
+                              <input
+                                type="text"
+                                value={negotiateMsg}
+                                onChange={(e) => setNegotiateMsg(e.target.value)}
+                                placeholder={`Message ${d.donor_org_name} on ₹${stipendMap[d.id]?.trim() || band.balancedInr} price & pickup time...`}
+                                className="h-10 min-w-[240px] flex-1 bg-white px-3 text-xs text-[#141715]"
+                              />
+                              <button
+                                type="button"
+                                disabled={negotiateBusy}
+                                onClick={() => void sendPriceNegotiation(d)}
+                                className="min-h-10 rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C] disabled:opacity-50"
+                              >
+                                {negotiateBusy ? "Sending..." : "Send Fair-Price Offer"}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {d.active_claim &&
                       d.active_claim.ngo_org_id === session.organization.id &&

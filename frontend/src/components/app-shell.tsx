@@ -373,10 +373,10 @@ export function AppShell({
               </>
             ) : (
               !loading && (
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <Link
                     href="/donate"
-                    className="inline-flex h-9 items-center rounded-lg bg-[#134E32] px-3.5 text-xs font-semibold text-white hover:bg-[#0D3824] sm:text-sm"
+                    className="hidden sm:inline-flex h-9 items-center rounded-lg bg-[#134E32] px-3.5 text-xs font-semibold text-white hover:bg-[#0D3824] sm:text-sm"
                   >
                     Donate Food
                   </Link>

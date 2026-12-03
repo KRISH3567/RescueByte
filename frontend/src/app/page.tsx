@@ -1,9 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Mail, MapPin, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Camera,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Mail,
+  MapPin,
+  ShieldCheck,
+  Utensils,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { formatIST } from "@/lib/format";
@@ -25,24 +35,64 @@ import { PhotoScanUpload } from "@/components/PhotoScanUpload";
 import { CountdownChip, StatusBadge } from "@/components/status-badge";
 
 const CORE_POINTS = [
-  "Free AI photo check — see if food looks fresh in 2 seconds",
-  "Anyone can donate — kitchens, volunteers, or families",
-  "No login needed to explore — sign in only when you submit",
+  "Small businesses & kitchens can donate free or sell surplus at low cost",
+  "Google Gemini Vision screens photos for freshness or spoilage before listing",
+  "NGOs buy/claim within 5 km and distribute affordable meals to children",
+  "Who profits: small shops, hotels, markets, bakeries & shelters all win",
 ] as const;
 
-const FOOD_SOURCES = [
-  { label: "Bakeries", note: "Extra bread & daily packs" },
-  { label: "Kitchens", note: "Fresh extra cooked meals" },
-  { label: "Events", note: "Sealed extra catering food" },
+const RESCUE_HOOK_STEPS = [
+  {
+    num: "01",
+    label: "Photo Verification",
+    badge: "AI Snap",
+    note: "Gemini AI vets freshness & spoilage first",
+    image: "/images/step-photo-verify.webp",
+    alt: "Kitchen seller photographing fresh sealed meal trays and loaves on a smartphone",
+  },
+  {
+    num: "02",
+    label: "Verify with Volunteer",
+    badge: "5-Point Check",
+    note: "5-point physical check & OTP at pickup",
+    image: "/images/food-inspection.webp",
+    alt: "Volunteer inspecting sealed stainless food trays with a digital probe thermometer",
+  },
+  {
+    num: "03",
+    label: "Delivered to Needed",
+    badge: "Within 5 km",
+    note: "Safe low-cost meals reach children & shelters",
+    image: "/images/step-delivered-meals.webp",
+    alt: "Volunteer serving nutritious meal bowls to smiling children at a community dining table",
+  },
+] as const;
+
+const BUSINESS_MODEL_PILLARS = [
+  {
+    step: "01 · SMALL BUSINESSES & MARKETERS",
+    title: "Recover cost instead of dumping surplus",
+    body: "Bakeries, shops, and caterers that cannot donate free list safe excess at a subsidized low price to recoup ingredients.",
+  },
+  {
+    step: "02 · VERIFIED NGOs WITHIN 5 KM",
+    title: "Stretch shelter budgets 3× further",
+    body: "NGOs buy Gemini-screened, 5-point inspected meals at wholesale low cost instead of paying full retail prices.",
+  },
+  {
+    step: "03 · CHILDREN & COMMUNITIES",
+    title: "Safe, affordable or free daily meals",
+    body: "Verified surplus reaches local shelters and child meal drives in under an hour with single-use OTP custody.",
+  },
 ] as const;
 
 const QUICK_ACTION_TILES = [
   {
     href: "/donate",
-    tag: "01 · SHARE FOOD",
-    title: "Donate Food",
-    desc: "Add food details, check photo with AI, and share free or at a fair NGO price.",
-    cta: "Open Donate →",
+    tag: "01 · DONATE OR SELL LOW-COST",
+    title: "List Surplus Food",
+    desc: "Donate free or set a low-cost fair price for NGOs; AI checks freshness first.",
+    cta: "Open Form →",
   },
   {
     href: "/volunteer",
@@ -53,9 +103,9 @@ const QUICK_ACTION_TILES = [
   },
   {
     href: "/dispatch",
-    tag: "03 · FOR SHELTERS",
+    tag: "03 · FOR NGO BUYERS",
     title: "NGO Live Feed",
-    desc: "See nearby food boxes within 5 km and reserve for shelters or kids.",
+    desc: "Browse nearby food within 5 km, claim free or approve fair price for kids.",
     cta: "See Food Map →",
   },
   {
@@ -133,6 +183,19 @@ const PROTOCOL_STEPS = [
 export default function OverviewPage() {
   const { session, loading: authLoading, serverOffsetMs } = useAuth();
   const router = useRouter();
+  const hookScrollRef = useRef<HTMLDivElement | null>(null);
+  const [activeHookStep, setActiveHookStep] = useState(0);
+
+  const scrollToHookStep = (idx: number) => {
+    const clamped = Math.min(RESCUE_HOOK_STEPS.length - 1, Math.max(0, idx));
+    setActiveHookStep(clamped);
+    const track = hookScrollRef.current;
+    if (!track) return;
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    if (maxScroll <= 0) return;
+    const targetLeft = (clamped / (RESCUE_HOOK_STEPS.length - 1)) * maxScroll;
+    track.scrollTo({ left: targetLeft, behavior: "smooth" });
+  };
 
   const [donations, setDonations] = useState<DonationDto[]>([]);
   const [publicOverview, setPublicOverview] = useState<PublicOverviewDto | null>(null);
@@ -257,14 +320,14 @@ export default function OverviewPage() {
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:px-8 lg:py-14">
           <div className="space-y-5 lg:col-span-6">
             <p className="font-num text-xs font-medium tracking-[0.04em] uppercase text-[#C4D6CC]">
-              Simple Food Sharing · Within 5 km
+              Gemini AI Food Market &amp; 5 km Rescue
             </p>
             <h1 className="font-display text-3xl font-medium leading-[1.06] tracking-[-0.03em] text-white sm:text-[44px]">
-              Don&apos;t waste the food — give it to NGOs{" "}
-              <span className="text-[#E59F3E]">who feed people in need.</span>
+              Don&apos;t waste the food — sell low-cost or give to NGOs{" "}
+              <span className="text-[#E59F3E]">who feed children.</span>
             </h1>
             <p className="max-w-xl text-[15px] leading-relaxed text-[#D8E3DC]">
-              Share good leftover food in seconds or volunteer to help deliver nearby. Everyone can explore freely — sign in only when you submit.
+              Small businesses and kitchens can donate free or sell safe surplus at low cost. NGOs verify with Google Gemini AI and serve children within 5 km.
             </p>
 
             <ul className="space-y-2 border-l border-white/15 pl-4 text-sm text-[#EAF1EC]">
@@ -358,62 +421,186 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* 3. Emerald Shield Impact & Sources Band */}
-      <section className="w-full bg-[#16462F] text-white">
+      {/* 3. Pictorial Horizontal-Scroll Rescue Flow & Fair-Price Hook */}
+      <section className="w-full border-b border-[#D2DAD5] bg-gradient-to-b from-[#EFF5F1] via-[#F9FBFA] to-white">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-6 py-9 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-7">
-            {summary && (
-              <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-                <div>
-                  <dt className="text-xs text-[#BCE0CA]">Rescued food</dt>
-                  <dd className="mt-1 font-num text-3xl font-semibold text-white tabular-nums">
-                    {summary.rescued_weight_kg.toFixed(1)} kg
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-[#BCE0CA]">Meals served</dt>
-                  <dd className="mt-1 font-num text-3xl font-semibold text-[#E59F3E] tabular-nums">
-                    {summary.estimated_servings.toFixed(0)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-[#BCE0CA]">Open batches</dt>
-                  <dd className="mt-1 font-num text-3xl font-semibold text-white tabular-nums">
-                    {activeCount}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-[#BCE0CA]">Pass / Fail rate</dt>
-                  <dd className="mt-1 font-num text-3xl font-semibold text-[#86EFAC] tabular-nums">
-                    {summary.inspection_pass_rate !== null
-                      ? `${(summary.inspection_pass_rate * 100).toFixed(0)}% pass`
-                      : "5 / 5 rule"}
-                  </dd>
-                  <div className="mt-1 text-xs text-[#DCE5DF]">
-                    {summary.inspection_pass_rate !== null
-                      ? `${((1 - summary.inspection_pass_rate) * 100).toFixed(0)}% non-pass · 5/5 checks`
-                      : "0 audited yet · 5/5 checks required"}
-                  </div>
-                </div>
-              </dl>
-            )}
+          <div className="space-y-3 lg:col-span-5">
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#134E32]/20 bg-[#134E32]/10 px-3 py-1 font-num text-xs font-semibold uppercase tracking-[0.04em] text-[#134E32]">
+              <span>Fair-Price Circular Hook</span>
+              <span aria-hidden="true">·</span>
+              <span>{ngos.length || 2} NGO Hubs Online</span>
+            </div>
+            <h2 className="font-display text-2xl font-bold leading-snug tracking-tight text-[#141715] sm:text-[28px]">
+              Sell surplus low-cost or donate free — <span className="text-[#134E32]">recover 35–45% value</span> instead of dumping food.
+            </h2>
+            <p className="max-w-[46ch] text-xs leading-relaxed text-[#48504B]">
+              Verified kitchens recover cost while NGOs serve AI-checked meals at low cost ({summary ? `${summary.rescued_weight_kg.toFixed(1)} kg rescued · ${activeCount} live · ${summary.inspection_pass_rate !== null ? `${(summary.inspection_pass_rate * 100).toFixed(0)}% pass` : "5/5 rule"}` : `${activeCount} live · 5/5 rule`}).
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 font-num text-xs font-medium text-[#141715]">
+              <span className="rounded-lg border border-[#DCE0DD] bg-white px-2.5 py-1 shadow-xs">
+                35–45% Seller Cost Recovery
+              </span>
+              <span className="rounded-lg border border-[#DCE0DD] bg-white px-2.5 py-1 shadow-xs">
+                3× NGO Meal Reach (&le; 5 km)
+              </span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-            {FOOD_SOURCES.map((s) => (
-              <div key={s.label}>
-                <div className="text-sm font-semibold text-[#E59F3E]">{s.label}</div>
-                <div className="mt-0.5 text-xs text-[#DCE5DF]">{s.note}</div>
+          <div className="space-y-3 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jump to rescue flow step">
+                {RESCUE_HOOK_STEPS.map((step, idx) => {
+                  const isActive = activeHookStep === idx;
+                  return (
+                    <button
+                      key={step.num}
+                      type="button"
+                      onClick={() => scrollToHookStep(idx)}
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-3 py-1 text-[11px] font-semibold transition-all ${
+                        isActive
+                          ? "border-[#134E32] bg-[#134E32] text-white shadow-sm"
+                          : "border-[#D5DDD8] bg-white text-[#48504B] hover:border-[#134E32]/45 hover:text-[#141715]"
+                      }`}
+                    >
+                      <span className={`font-num tabular-nums ${isActive ? "text-[#E59F3E]" : "text-[#9A4316]"}`}>{step.num}</span>
+                      <span>{step.label}</span>
+                    </button>
+                  );
+                })}
               </div>
-            ))}
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Scroll steps left"
+                  onClick={() => scrollToHookStep(activeHookStep - 1)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#D5DDD8] bg-white text-[#141715] shadow-xs transition-colors hover:border-[#134E32] hover:bg-[#134E32] hover:text-white"
+                >
+                  <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Scroll steps right"
+                  onClick={() => scrollToHookStep(activeHookStep + 1)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#D5DDD8] bg-white text-[#141715] shadow-xs transition-colors hover:border-[#134E32] hover:bg-[#134E32] hover:text-white"
+                >
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={hookScrollRef}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                const maxScroll = el.scrollWidth - el.clientWidth;
+                if (maxScroll <= 4) return;
+                const idx = Math.min(
+                  RESCUE_HOOK_STEPS.length - 1,
+                  Math.max(0, Math.round((el.scrollLeft / maxScroll) * (RESCUE_HOOK_STEPS.length - 1))),
+                );
+                if (idx !== activeHookStep) setActiveHookStep(idx);
+              }}
+              className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-2.5 pb-2 scroll-px-2.5"
+            >
+              {RESCUE_HOOK_STEPS.map((step, idx) => {
+                const StepIcon = idx === 0 ? Camera : idx === 1 ? ShieldCheck : Utensils;
+                const isActive = activeHookStep === idx;
+                return (
+                  <article
+                    key={step.num}
+                    className={`w-[248px] shrink-0 snap-start overflow-hidden rounded-2xl border bg-white transition-all ${
+                      isActive
+                        ? "border-[#134E32] shadow-[0_12px_26px_-10px_rgba(19,78,50,0.22)]"
+                        : "border-[#D5DDD8] shadow-sm hover:border-[#134E32]/45"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => scrollToHookStep(idx)}
+                      className="group block w-full text-left"
+                    >
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0E2218]">
+                        <img
+                          src={step.image}
+                          alt={step.alt}
+                          className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/65 via-black/25 to-transparent"
+                        />
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#0E2218]/90 px-2.5 py-0.5 font-num text-[11px] font-bold text-[#E59F3E] tabular-nums backdrop-blur-xs">
+                          <StepIcon className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                          {step.num}
+                        </span>
+                        <span className="absolute right-2.5 bottom-2 font-num text-[11px] font-semibold tracking-[0.04em] uppercase text-white">
+                          {step.badge}
+                        </span>
+                      </div>
+
+                      <div className={`border-t-2 px-4 py-3 ${isActive ? "border-t-[#134E32]" : "border-t-[#E2E8E4]"}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[#141715]">{step.label}</span>
+                          {idx < RESCUE_HOOK_STEPS.length - 1 && (
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#134E32] transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-[#48504B]">{step.note}</p>
+                      </div>
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-4 px-2.5">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#DCE4DF]" aria-hidden="true">
+                <div
+                  className="h-full rounded-full bg-[#134E32] transition-all duration-300"
+                  style={{ width: `${((activeHookStep + 1) / RESCUE_HOOK_STEPS.length) * 100}%` }}
+                />
+              </div>
+              <span className="font-num text-[11px] font-semibold text-[#48504B] tabular-nums">
+                Step 0{activeHookStep + 1} / 0{RESCUE_HOOK_STEPS.length} · Scroll &rarr;
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
       <InspectionRateCharts summary={summary} />
 
-      {/* Simple Instagram-style 4-Tile Quick Action Explorer */}
-      <section aria-label="Quick actions" className="mx-auto max-w-7xl px-6 pb-2 lg:px-8">
+      {/* Circular Business Model & 4-Tile Quick Action Explorer */}
+      <section aria-label="Circular Business Model and Quick Actions" className="mx-auto max-w-7xl space-y-6 px-6 pb-2 lg:px-8">
+        <div className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#DCE0DD] pb-3">
+            <div>
+              <p className="font-num text-xs font-semibold uppercase tracking-[0.04em] text-[#134E32]">
+                Why Use RescueByte · Circular Food Economy
+              </p>
+              <h2 className="mt-0.5 font-display text-xl font-medium text-[#141715]">
+                Stop food waste loss — turn unsold inventory into affordable meals
+              </h2>
+            </div>
+            <Link href="/donate" className="text-xs font-semibold text-[#134E32] hover:underline">
+              List surplus free or low-cost →
+            </Link>
+          </div>
+          <p className="mt-3 max-w-[56ch] text-xs leading-relaxed text-[#48504B]">
+            <strong>Why use RescueByte:</strong> Small food businesses avoid waste losses by selling edible surplus at low cost (or donating free), while NGOs buy Gemini-vetted meals 3× cheaper to feed children within 5 km.
+          </p>
+          <div className="mt-5 grid gap-5 md:grid-cols-3">
+            {BUSINESS_MODEL_PILLARS.map((pillar) => (
+              <div key={pillar.step} className="border-l-2 border-[#134E32] pl-4 space-y-1">
+                <div className="font-num text-xs font-semibold text-[#134E32]">{pillar.step}</div>
+                <div className="text-sm font-semibold text-[#141715]">{pillar.title}</div>
+                <p className="max-w-[42ch] text-xs leading-relaxed text-[#48504B]">{pillar.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {QUICK_ACTION_TILES.map((tile) => (
             <Link

@@ -101,7 +101,7 @@ export default function AdminReviewQueuePage() {
                   <button
                     type="button"
                     onClick={() => decide(d.id, "APPROVE")}
-                    className="min-h-11 rounded-lg bg-[#F3EFE6] px-5 text-sm font-semibold text-[#0D0C0A] hover:bg-[#E5DED2]"
+                    className="btn-bronze min-h-11 rounded-lg px-5 text-sm font-semibold"
                   >
                     Approve listing
                   </button>

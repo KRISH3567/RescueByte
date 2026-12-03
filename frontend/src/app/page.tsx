@@ -3,7 +3,15 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardCheck,
+  KeyRound,
+  Plus,
+  ScanEye,
+  ShieldCheck,
+  Thermometer,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { formatIST } from "@/lib/format";
@@ -20,6 +28,37 @@ import type {
 import { AppShell } from "@/components/app-shell";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
 import { CountdownChip, StatusBadge } from "@/components/status-badge";
+
+const TEST_GATES = [
+  {
+    step: "01",
+    title: "Cold-chain & lead-time rule gate",
+    detail:
+      "Temperature (cold ceiling 7.0 °C or hot/unknown hold), allergens, and pickup windows validate deterministically on submit.",
+    icon: Thermometer,
+  },
+  {
+    step: "02",
+    title: "EXIF-stripped cloud photo screen",
+    detail:
+      "GPS metadata is stripped server-side; Gemini screens for spoilage, container damage, or mismatch with donor facts.",
+    icon: ScanEye,
+  },
+  {
+    step: "03",
+    title: "Mandatory 5-point arrival inspection",
+    detail:
+      "Before pickup releases, an assigned volunteer checks appearance, smell, seal, labels, and measured temperature.",
+    icon: ClipboardCheck,
+  },
+  {
+    step: "04",
+    title: "Single-use 6-char handover code",
+    detail:
+      "Only passing inspections unlock the one-time pickup token and NGO delivery receipt confirmation.",
+    icon: KeyRound,
+  },
+] as const;
 
 export default function OverviewPage() {
   const { session, loading: authLoading, serverOffsetMs } = useAuth();
@@ -101,55 +140,55 @@ export default function OverviewPage() {
 
   return (
     <AppShell allowPublic onLiveRefresh={loadData}>
-      <div className="space-y-8">
-        {/* Atmospheric Food-Photography Hero with Bespoke Emblem & What RescueByte Does */}
-        <section className="surface-panel relative overflow-hidden rounded-2xl bg-[#080706] p-6 sm:p-10">
-          {/* Overlapped Merged Darkroom Culinary Background Layers */}
+      <div className="space-y-6">
+        {/* Editorial Food-Photography Showcase Banner */}
+        <section className="relative overflow-hidden rounded-2xl border border-[rgba(201,164,97,0.22)] bg-[#0A0908] p-6 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] sm:px-9 sm:py-8">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <img
               src="/images/backdrop-harvest.webp"
               alt=""
-              className="absolute inset-y-0 left-0 h-full w-full object-cover opacity-[0.68] brightness-[0.84] contrast-[1.12] sm:w-[68%]"
+              className="absolute inset-y-0 left-[12%] h-full w-full object-cover opacity-[0.65] brightness-[0.88] contrast-[1.12] sm:w-[58%]"
               style={{
-                maskImage: "linear-gradient(104deg, rgba(0,0,0,0.85) 18%, rgba(0,0,0,0.95) 52%, rgba(0,0,0,0) 94%)",
-                WebkitMaskImage: "linear-gradient(104deg, rgba(0,0,0,0.85) 18%, rgba(0,0,0,0.95) 52%, rgba(0,0,0,0) 94%)",
+                maskImage: "linear-gradient(100deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.92) 38%, rgba(0,0,0,0) 92%)",
+                WebkitMaskImage: "linear-gradient(100deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.92) 38%, rgba(0,0,0,0) 92%)",
               }}
             />
             <img
               src="/images/backdrop-kitchen.webp"
               alt=""
-              className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-[0.76] brightness-[0.86] contrast-[1.12] mix-blend-screen sm:w-[68%]"
+              className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-[0.82] brightness-[0.90] contrast-[1.14] mix-blend-screen sm:w-[66%]"
               style={{
-                maskImage: "linear-gradient(256deg, rgba(0,0,0,0.98) 28%, rgba(0,0,0,0.65) 62%, rgba(0,0,0,0) 94%)",
-                WebkitMaskImage: "linear-gradient(256deg, rgba(0,0,0,0.98) 28%, rgba(0,0,0,0.65) 62%, rgba(0,0,0,0) 94%)",
+                maskImage: "linear-gradient(260deg, rgba(0,0,0,1) 24%, rgba(0,0,0,0.68) 60%, rgba(0,0,0,0) 92%)",
+                WebkitMaskImage: "linear-gradient(260deg, rgba(0,0,0,1) 24%, rgba(0,0,0,0.68) 60%, rgba(0,0,0,0) 92%)",
               }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#070605]/88 via-[#070605]/55 to-[#070605]/20" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#070605]/80 via-transparent to-[#070605]/35" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_82%_32%,rgba(201,164,97,0.16),transparent_54%)]" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#090807] via-[#090807]/82 to-[#090807]/22" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#090807]/80 via-transparent to-[#090807]/30" />
           </div>
 
-          <div className="relative z-10 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl space-y-5">
-              <div className="flex flex-wrap items-center gap-3.5">
+          <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-xl space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <img
                   src="/images/rescuebyte-logo.png"
-                  alt="RescueByte logo"
-                  width={48}
-                  height={48}
-                  className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-inset ring-white/15 shadow-lg"
+                  alt="RescueByte emblem"
+                  width={44}
+                  height={44}
+                  className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-inset ring-white/15 shadow-lg"
                 />
-                <span className="inline-flex items-center gap-2 rounded-md border border-[rgba(243,239,230,0.16)] bg-[#14120F]/90 px-3 py-1 text-xs font-medium text-[#E7E0D3]">
+                <span className="inline-flex items-center gap-2 rounded-md border border-[rgba(201,164,97,0.28)] bg-[#14120E]/90 px-3 py-1 text-xs font-medium text-[#EDE6D8] backdrop-blur-sm">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
-                  Food rescue &amp; verification network
+                  Food rescue and verification network
                 </span>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <h1 className="font-display text-3xl leading-[1.12] tracking-tight text-[#F3EFE6] sm:text-4xl">
                   Food rescue dispatch
                 </h1>
-                <p className="text-sm leading-relaxed text-[#D4CCC0] sm:text-base">
-                  RescueByte connects hotels, bakeries, and event kitchens with verified local NGOs within 5 km before safe food expires. Every batch clears deterministic cold-chain checks and cloud photo screening, requires a mandatory on-site physical inspection by an assigned volunteer, and unlocks pickup only through a single-use handover code.
+                <p className="text-sm leading-relaxed text-[#D8D0C4] sm:text-[15px]">
+                  RescueByte matches surplus food from hotels, bakeries, and commercial kitchens to verified local NGOs within 5 km before expiry — verified with cold-chain checks, EXIF-stripped Gemini photo screening, and mandatory physical inspection at pickup.
                 </p>
               </div>
             </div>
@@ -158,7 +197,7 @@ export default function OverviewPage() {
               {!session && (
                 <Link
                   href="/donate"
-                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[rgba(243,239,230,0.20)] bg-[#151310]/85 px-4 text-sm font-medium text-[#F3EFE6] hover:border-[rgba(243,239,230,0.36)]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[rgba(243,239,230,0.22)] bg-[#14120E]/80 px-4 text-sm font-medium text-[#F3EFE6] backdrop-blur-md hover:border-[rgba(201,164,97,0.5)]"
                 >
                   Open donor form
                   <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -166,7 +205,7 @@ export default function OverviewPage() {
               )}
               <Link
                 href={session ? primaryAction.href : "/login?next=/donate"}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#F3EFE6] pl-4 pr-5 text-sm font-semibold text-[#0D0C0A] hover:bg-[#E5DED2]"
+                className="btn-bronze inline-flex h-10 items-center gap-2 rounded-lg pl-3.5 pr-4 text-sm font-semibold"
               >
                 <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {session ? primaryAction.label : "Sign in to dispatch"}
@@ -175,16 +214,52 @@ export default function OverviewPage() {
           </div>
         </section>
 
-        {/* Photo Intake Up Top (Directly After Food Rescue Badge & Summary) + Live Telemetry */}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+        {/* Compact Full-Width Telemetry Bar (Zero Clipping Above the Fold) */}
+        {summary && (
+          <dl className="surface-panel grid grid-cols-2 gap-4 rounded-xl px-5 py-4 sm:grid-cols-4 sm:divide-x sm:divide-[rgba(243,239,230,0.08)]">
+            <div className="min-w-0 sm:pr-4">
+              <dt className="text-xs text-[#ABA398]">Rescued food</dt>
+              <dd className="mt-0.5 text-xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
+                {summary.rescued_weight_kg.toFixed(1)} kg
+              </dd>
+            </div>
+            <div className="min-w-0 sm:px-5">
+              <dt className="text-xs text-[#ABA398]">Estimated meals</dt>
+              <dd className="mt-0.5 text-xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
+                {summary.estimated_servings.toFixed(0)}
+              </dd>
+            </div>
+            <div className="min-w-0 sm:px-5">
+              <dt className="text-xs text-[#ABA398]">Active claims</dt>
+              <dd className="mt-0.5 text-xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
+                {summary.active_claims}
+              </dd>
+            </div>
+            <div className="min-w-0 sm:pl-5">
+              <dt className="text-xs text-[#ABA398]">
+                {session ? "Inspection pass rate" : "Verified NGOs"}
+              </dt>
+              <dd className="mt-0.5 text-xl font-medium tracking-tight text-[#C9A461] tabular-nums">
+                {session
+                  ? summary.inspection_pass_rate !== null
+                    ? `${(summary.inspection_pass_rate * 100).toFixed(0)}%`
+                    : "—"
+                  : publicOverview?.verified_ngos_count ?? 0}
+              </dd>
+            </div>
+          </dl>
+        )}
+
+        {/* Photo Intake Up Top + How Every Batch Is Tested */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
           <div className="min-w-0 space-y-4">
             {attachableDonations.length > 0 && (
-              <label className="block text-xs text-[#A8A095]">
+              <label className="block text-xs text-[#ABA398]">
                 Attach photo to
                 <select
                   value={selectedDraftId}
                   onChange={(e) => setSelectedDraftId(e.target.value)}
-                  className="mt-1.5 block h-11 w-full bg-[#151310] px-3 text-base text-[#F3EFE6] sm:text-sm"
+                  className="mt-1.5 block h-11 w-full bg-[#13110E] px-3 text-base text-[#F3EFE6] sm:text-sm"
                 >
                   <option value="">Stage for new listing form</option>
                   {attachableDonations.map((d) => (
@@ -207,7 +282,7 @@ export default function OverviewPage() {
               onAttachedToDonation={() => void loadData()}
               persistToSession={!targetAttachId}
               title="Photo intake"
-              subtitle="Scan with camera or upload a container photo first — GPS metadata is stripped automatically and screened before pickup."
+              subtitle="Scan with camera or upload a container photo to run EXIF stripping and visual screening."
             />
 
             {stagedPreview && !targetAttachId && (
@@ -216,7 +291,7 @@ export default function OverviewPage() {
                 <button
                   type="button"
                   onClick={() => router.push(session ? "/donate" : "/login?next=/donate")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F3EFE6] px-4 text-xs font-semibold text-[#0D0C0A] hover:bg-[#E5DED2]"
+                  className="btn-bronze inline-flex min-h-9 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold"
                 >
                   {session ? "Continue on form" : "Sign in and attach"}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -225,59 +300,36 @@ export default function OverviewPage() {
             )}
           </div>
 
-          {/* Quiet Tabular Metrics & Platform Safeguards */}
-          <div className="surface-panel min-w-0 rounded-xl p-5 sm:p-6">
-            <h2 className="text-sm font-medium text-[#A8A095]">Live network ledger</h2>
-            {summary && (
-              <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 border-b border-[rgba(243,239,230,0.09)] pb-5">
-                <div className="min-w-0">
-                  <dt className="text-xs text-[#A8A095]">Rescued food</dt>
-                  <dd className="mt-1 text-2xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
-                    {summary.rescued_weight_kg.toFixed(1)} kg
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-xs text-[#A8A095]">Estimated meals</dt>
-                  <dd className="mt-1 text-2xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
-                    {summary.estimated_servings.toFixed(0)}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-xs text-[#A8A095]">Active claims</dt>
-                  <dd className="mt-1 text-2xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
-                    {summary.active_claims}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-xs text-[#A8A095]">
-                    {session ? "Inspection pass rate" : "Verified NGOs"}
-                  </dt>
-                  <dd className="mt-1 text-2xl font-medium tracking-tight text-[#C9A461] tabular-nums">
-                    {session
-                      ? summary.inspection_pass_rate !== null
-                        ? `${(summary.inspection_pass_rate * 100).toFixed(0)}%`
-                        : "—"
-                      : publicOverview?.verified_ngos_count ?? 0}
-                  </dd>
-                </div>
-              </dl>
-            )}
+          {/* How Every Batch Is Tested (4-Stage Verification Protocol) */}
+          <section className="surface-panel min-w-0 rounded-xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[rgba(243,239,230,0.09)] pb-3">
+              <h2 className="text-base font-medium text-[#F3EFE6]">How every batch is tested</h2>
+              <Link
+                href={session ? "/donate" : "/login?next=/donate"}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#C9A461] hover:text-[#DAB97B]"
+              >
+                Test a live batch
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </div>
 
-            <dl className="mt-4 space-y-2.5 text-xs">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-[#A8A095]">Matching radius</dt>
-                <dd className="font-medium text-[#F3EFE6] tabular-nums">5.0 km verified NGOs</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-[#A8A095]">Cold-chain ceiling</dt>
-                <dd className="font-medium text-[#F3EFE6] tabular-nums">7.0 °C maximum</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-[#A8A095]">Custody release</dt>
-                <dd className="font-medium text-[#F3EFE6] tabular-nums">5 physical checks + 6-char OTP</dd>
-              </div>
-            </dl>
-          </div>
+            <div className="divide-y divide-[rgba(243,239,230,0.08)]">
+              {TEST_GATES.map((gate) => {
+                const Icon = gate.icon;
+                return (
+                  <div key={gate.step} className="flex items-start gap-3.5 py-3 first:pt-4 last:pb-1">
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[rgba(201,164,97,0.28)] bg-[#1B1814] text-[#C9A461]">
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-medium text-[#F3EFE6]">{gate.title}</h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#ABA398]">{gate.detail}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </div>
 
         {error && (
@@ -292,7 +344,7 @@ export default function OverviewPage() {
             <h2 className="font-display text-2xl text-[#F3EFE6]">
               {session ? "Active and recent batches" : "Available verified surplus"}
             </h2>
-            <span className="text-sm text-[#A8A095] tabular-nums">
+            <span className="text-sm text-[#ABA398] tabular-nums">
               {session ? `${donations.length} listed` : `${publicListings.length} active`}
             </span>
           </div>
@@ -300,13 +352,13 @@ export default function OverviewPage() {
           {session ? (
             donations.length === 0 ? (
               <div className="surface-panel rounded-xl px-6 py-10 text-center">
-                <p className="mx-auto max-w-md text-sm text-[#A8A095]">
+                <p className="mx-auto max-w-md text-sm text-[#ABA398]">
                   No surplus batches recorded yet. Scan or upload a photo above to start one.
                 </p>
                 {session.user.role === "DONOR" && (
                   <Link
                     href="/donate"
-                    className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[#F3EFE6] px-5 text-sm font-semibold text-[#0D0C0A] hover:bg-[#E5DED2]"
+                    className="btn-bronze mt-4 inline-flex min-h-10 items-center rounded-lg px-5 text-sm font-semibold"
                   >
                     Create first batch
                   </Link>
@@ -324,7 +376,7 @@ export default function OverviewPage() {
                         <span className="truncate text-base font-medium text-[#F3EFE6]">{d.food_name}</span>
                         <StatusBadge status={d.status} />
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#A8A095] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#ABA398] tabular-nums">
                         <span>{d.weight_kg} kg {d.diet_type}</span>
                         <span>{d.pickup_area_hint}</span>
                         <span>Pickup by {formatIST(d.pickup_deadline)}</span>
@@ -339,11 +391,11 @@ export default function OverviewPage() {
                           label={d.claim_deadline ? "Claim window" : "Pickup"}
                         />
                       ) : (
-                        <span className="text-xs text-[#A8A095]">Closed</span>
+                        <span className="text-xs text-[#ABA398]">Closed</span>
                       )}
                       <Link
                         href={`/donations/${d.id}`}
-                        className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[#C9A461] hover:text-[#D6B472]"
+                        className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[#C9A461] hover:text-[#DAB97B]"
                       >
                         Inspect
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -355,12 +407,12 @@ export default function OverviewPage() {
             )
           ) : publicListings.length === 0 ? (
             <div className="surface-panel rounded-xl px-6 py-10 text-center">
-              <p className="mx-auto max-w-md text-sm text-[#A8A095]">
+              <p className="mx-auto max-w-md text-sm text-[#ABA398]">
                 No open batches right now. Sign in as a donor organization to create a listing.
               </p>
               <Link
                 href="/login?next=/donate"
-                className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[#F3EFE6] px-5 text-sm font-semibold text-[#0D0C0A] hover:bg-[#E5DED2]"
+                className="btn-bronze mt-4 inline-flex min-h-10 items-center rounded-lg px-5 text-sm font-semibold"
               >
                 Sign in as donor
               </Link>
@@ -377,7 +429,7 @@ export default function OverviewPage() {
                       <span className="truncate text-base font-medium text-[#F3EFE6]">{item.food_name}</span>
                       <StatusBadge status={item.status} />
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#A8A095] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#ABA398] tabular-nums">
                       <span>{item.donor_org_name}</span>
                       <span>{item.weight_kg} kg {item.diet_type}</span>
                       <span>{item.pickup_area_hint}</span>
@@ -386,7 +438,7 @@ export default function OverviewPage() {
                   </div>
                   <Link
                     href="/login?next=/dispatch"
-                    className="inline-flex min-h-10 shrink-0 items-center gap-1 text-sm font-medium text-[#C9A461] hover:text-[#D6B472]"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1 text-sm font-medium text-[#C9A461] hover:text-[#DAB97B]"
                   >
                     Sign in to claim
                     <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -395,31 +447,6 @@ export default function OverviewPage() {
               ))}
             </div>
           )}
-        </section>
-
-        {/* How RescueByte Moves Surplus Food */}
-        <section className="grid gap-6 border-t border-[rgba(243,239,230,0.09)] pt-6 text-sm sm:grid-cols-3">
-          <div className="min-w-0">
-            <div className="text-xs text-[#C9A461]">Kitchen declaration</div>
-            <div className="mt-1 font-medium text-[#F3EFE6]">Handling facts and photo check</div>
-            <p className="mt-1 text-xs leading-relaxed text-[#A8A095]">
-              Donors log temperature, allergens, and container seals. Cloud vision screening adds advisory concerns without ever approving food as safe.
-            </p>
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-[#C9A461]">Verified dispatch</div>
-            <div className="mt-1 font-medium text-[#F3EFE6]">One-claim radius matching</div>
-            <p className="mt-1 text-xs leading-relaxed text-[#A8A095]">
-              Approved NGOs within 5 km see neighborhood hints first. Exact kitchen street addresses unlock only when a single organization commits with an ETA.
-            </p>
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-[#C9A461]">Custody release</div>
-            <div className="mt-1 font-medium text-[#F3EFE6]">Physical inspection and OTP</div>
-            <p className="mt-1 text-xs leading-relaxed text-[#A8A095]">
-              Volunteers verify temperature, odor, packaging seal, and labels on arrival before the single-use pickup token is issued.
-            </p>
-          </div>
         </section>
       </div>
     </AppShell>

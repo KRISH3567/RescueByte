@@ -160,16 +160,16 @@ export function PhotoScanUpload({
             setCameraNotice("");
             setCameraOpen((v) => !v);
           }}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#F3EFE6] pl-3.5 pr-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#E5DED2]"
+          className="btn-bronze inline-flex min-h-10 items-center gap-2 rounded-lg pl-3.5 pr-4 text-sm font-semibold"
         >
-          {cameraOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Camera className="h-4 w-4" strokeWidth={1.5} />}
+          {cameraOpen ? <X className="h-4 w-4" strokeWidth={1.75} /> : <Camera className="h-4 w-4" strokeWidth={1.75} />}
           {cameraOpen ? "Close camera" : "Scan photo"}
         </button>
 
         <button
           type="button"
           onClick={() => uploadInputRef.current?.click()}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] pl-3.5 pr-4 text-sm font-medium text-[#F3EFE6] hover:border-[rgba(243,239,230,0.34)]"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1B1814] pl-3.5 pr-4 text-sm font-medium text-[#F3EFE6] hover:border-[rgba(201,164,97,0.45)]"
         >
           <Upload className="h-4 w-4 text-[#C9A461]" strokeWidth={1.5} />
           Upload photo

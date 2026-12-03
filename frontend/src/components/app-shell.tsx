@@ -162,32 +162,20 @@ export function AppShell({
           <div className="flex items-center gap-3 sm:gap-4">
             {session ? (
               <>
-                <span
-                  title="Real-time server stream status"
-                  className="hidden sm:inline-flex items-center gap-2 text-xs text-[#A8A095]"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
-                      sseState === "connected" ? "bg-[#6EE7B7]" : "bg-[#F59E0B]"
-                    }`}
-                  />
-                  {sseState === "connected" ? "Live" : "Reconnecting"}
-                </span>
-
                 <div className="relative">
                   <button
                     type="button"
-                    aria-label="Notifications"
+                    aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
                     aria-expanded={notifOpen}
                     onClick={() => setNotifOpen((v) => !v)}
-                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#A8A095] hover:bg-[#1D1A16] hover:text-[#F3EFE6]"
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-[#A8A095] transition-colors hover:bg-[#1A1713] hover:text-[#F3EFE6]"
                   >
-                    <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    <Bell className="h-[17px] w-[17px]" strokeWidth={1.5} />
                     {unreadCount > 0 && (
-                      <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C9A461] px-1 text-[11px] font-semibold text-[#0D0C0A] tabular-nums">
-                        {unreadCount}
-                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#C9A461]"
+                      />
                     )}
                   </button>
 
@@ -203,7 +191,9 @@ export function AppShell({
                         className="absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[rgba(243,239,230,0.14)] bg-[#151310] p-4 shadow-2xl"
                       >
                       <div className="flex items-center justify-between border-b border-[rgba(243,239,230,0.10)] pb-2.5">
-                        <span className="text-sm font-medium text-[#F3EFE6]">Notifications</span>
+                        <span className="text-sm font-medium text-[#F3EFE6]">
+                          Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
+                        </span>
                         <div className="flex items-center gap-3">
                           {unreadCount > 0 && (
                             <button
@@ -260,7 +250,7 @@ export function AppShell({
                   </AnimatePresence>
                 </div>
 
-                <div className="hidden sm:flex flex-col items-end text-right leading-tight">
+                <div className="hidden sm:flex flex-col items-end border-l border-[rgba(243,239,230,0.10)] pl-4 text-right leading-tight">
                   <span className="text-xs font-medium text-[#F3EFE6]">{session.user.full_name}</span>
                   <span className="text-xs text-[#A8A095]">{session.organization.name}</span>
                 </div>
@@ -271,7 +261,7 @@ export function AppShell({
                     await logout();
                     router.push("/login");
                   }}
-                  className="hidden sm:inline-flex min-h-10 items-center px-2 text-sm text-[#A8A095] hover:text-[#F3EFE6]"
+                  className="hidden sm:inline-flex h-8 items-center rounded-md border border-[rgba(243,239,230,0.12)] px-3 text-xs font-medium text-[#C8C0B4] transition-colors hover:border-[rgba(243,239,230,0.24)] hover:text-[#F3EFE6]"
                 >
                   Sign out
                 </button>
@@ -353,6 +343,14 @@ export function AppShell({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        {session && sseState === "offline" && (
+          <div
+            role="status"
+            className="no-print mb-6 rounded-lg border border-[rgba(243,239,230,0.12)] bg-[#151310] px-4 py-2 text-xs text-[#A8A095]"
+          >
+            Live stream paused — syncing automatically every 15 seconds.
+          </div>
+        )}
         {loading && !allowPublic ? (
           <div className="rounded-xl bg-[#151310] p-8 text-sm text-[#A8A095]">
             Loading workspace...
@@ -386,10 +384,7 @@ export function AppShell({
       <footer className="no-print border-t border-[rgba(243,239,230,0.09)] bg-[#0D0C0A] px-4 py-6 text-xs text-[#A8A095] sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <BrandLogo size="sm" />
-          <div className="flex flex-wrap items-center gap-5">
-            <span>ML unavailable: rules-based mode</span>
-            <span>Automated visual checks are advisory only; physical inspection is mandatory before pickup.</span>
-          </div>
+          <span>Visual analysis is advisory only; physical inspection is mandatory before pickup handover.</span>
         </div>
       </footer>
     </div>

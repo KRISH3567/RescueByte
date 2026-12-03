@@ -4,7 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Clock, RotateCcw } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { OrganizationDto, useAuth } from "@/lib/auth-context";
-import { formatIST } from "@/lib/format";
+import {
+  formatAuditAction,
+  formatIST,
+  formatRoleLabel,
+  formatStatusLabel,
+} from "@/lib/format";
 import { AppShell } from "@/components/app-shell";
 
 interface AuditRow {
@@ -231,12 +236,13 @@ export default function AdminControlsPage() {
                 {audits.map((a) => (
                   <tr key={a.id} className="hover:bg-white/[0.02]">
                     <td className="px-6 py-3 text-xs text-[#A8A095] tabular-nums">{formatIST(a.created_at)}</td>
-                    <td className="px-6 py-3 text-xs text-[#F3EFE6]">{a.actor_role.toLowerCase()}</td>
+                    <td className="px-6 py-3 text-xs text-[#F3EFE6]">{formatRoleLabel(a.actor_role)}</td>
                     <td className="px-6 py-3 text-xs font-medium text-[#F3EFE6]">
-                      {a.action} {a.donation_id ? `(Batch ${a.donation_id})` : ""}
+                      {formatAuditAction(a.action)}
+                      {a.donation_id ? ` (Batch ${a.donation_id})` : ""}
                     </td>
                     <td className="px-6 py-3 text-xs text-[#A8A095]">
-                      {a.old_state || "—"} to {a.new_state || "—"}
+                      {formatStatusLabel(a.old_state)} to {formatStatusLabel(a.new_state)}
                     </td>
                     <td className="px-6 py-3 text-xs text-[#A8A095]">{a.reason || "—"}</td>
                   </tr>

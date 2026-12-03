@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Eye, ShieldAlert } from "lucide-react";
+import { formatRuleLabel } from "@/lib/format";
 
 export interface AIAnalysisDto {
   id: number;
@@ -62,8 +63,8 @@ export function AdvisoryPanel({
             </div>
             <p className="text-sm leading-relaxed text-[#A8A095]">{review.reason}</p>
             {review.rule_ids.length > 0 && (
-              <p className="pt-1 text-xs text-[#A8A095] tabular-nums">
-                Rules checked: {review.rule_ids.join(", ")} (Policy {review.policy_version})
+              <p className="pt-1 text-xs text-[#A8A095]">
+                Checks: {review.rule_ids.map(formatRuleLabel).join(", ")}
               </p>
             )}
           </div>
@@ -77,7 +78,7 @@ export function AdvisoryPanel({
       <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 border-b border-[rgba(243,239,230,0.09)] pb-3">
           <h2 className="flex items-center gap-2 text-base font-medium text-[#F3EFE6]">
-            <Eye className="h-4 w-4 text-[#F59E0B]" strokeWidth={1.5} aria-hidden="true" />
+            <Eye className="h-4 w-4 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
             Photo screening
           </h2>
           <span className="text-xs text-[#A8A095]">

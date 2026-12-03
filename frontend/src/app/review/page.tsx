@@ -65,16 +65,13 @@ export default function AdminReviewQueuePage() {
         )}
 
         {items.length === 0 ? (
-          <div className="rounded-xl bg-[#151310] p-8 text-center text-sm text-[#A8A095]">
+          <div className="rounded-xl border border-[rgba(243,239,230,0.09)] bg-[#151310] p-8 text-center text-sm text-[#A8A095]">
             No batches currently waiting for coordinator review.
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="divide-y divide-[rgba(243,239,230,0.09)]">
             {items.map((d) => (
-              <article
-                key={d.id}
-                className="space-y-5 rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-6"
-              >
+              <article key={d.id} className="space-y-5 py-7 first:pt-0">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-xl font-medium text-[#F3EFE6]">{d.food_name}</h2>
@@ -86,7 +83,7 @@ export default function AdminReviewQueuePage() {
                 </div>
 
                 <p className="text-sm text-[#A8A095] tabular-nums">
-                  {d.donor_org_name}, {d.weight_kg} kg, {d.storage_method} storage (
+                  {d.donor_org_name}, {d.weight_kg} kg, {d.storage_method.toLowerCase()} storage (
                   {d.temperature_unknown ? "temperature unknown" : `${d.temperature_c}°C`}), use by{" "}
                   {formatIST(d.use_by_at)}
                 </p>
@@ -99,7 +96,7 @@ export default function AdminReviewQueuePage() {
                     value={reasons[d.id] || ""}
                     onChange={(e) => setReasons((prev) => ({ ...prev, [d.id]: e.target.value }))}
                     placeholder="Written reason for audit record (required)"
-                    className="h-11 flex-1 px-3 text-sm"
+                    className="h-11 flex-1 rounded-lg border border-[rgba(243,239,230,0.14)] bg-[#151310] px-3 text-sm text-[#F3EFE6] placeholder:text-[#A8A095]"
                   />
                   <button
                     type="button"

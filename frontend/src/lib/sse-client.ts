@@ -18,6 +18,7 @@ export function useRescueEvents(
 
     let closed = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let offlineTimer: ReturnType<typeof setTimeout> | null = null;
     let es: EventSource | null = null;
 
     const startPolling = () => {
@@ -34,17 +35,29 @@ export function useRescueEvents(
       }
     };
 
+    const clearOfflineTimer = () => {
+      if (offlineTimer) {
+        clearTimeout(offlineTimer);
+        offlineTimer = null;
+      }
+    };
+
     try {
       es = new EventSource(`${API_BASE}/api/v1/events`, { withCredentials: true });
       es.onopen = () => {
         if (closed) return;
+        clearOfflineTimer();
         setState("connected");
         stopPolling();
       };
       es.onerror = () => {
         if (closed) return;
-        setState("reconnecting");
         startPolling();
+        if (!offlineTimer) {
+          offlineTimer = setTimeout(() => {
+            if (!closed) setState("offline");
+          }, 10000);
+        }
       };
       const eventNames = [
         "DONATION_PENDING_REVIEW",
@@ -73,6 +86,7 @@ export function useRescueEvents(
 
     return () => {
       closed = true;
+      clearOfflineTimer();
       stopPolling();
       if (es) es.close();
     };

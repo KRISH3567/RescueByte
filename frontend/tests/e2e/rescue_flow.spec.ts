@@ -45,7 +45,7 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     // Unauthenticated / shows main dispatch content & Scan/Upload controls at y=0 (zero fake data)
     await donorPage.goto("/");
     await expect(
-      donorPage.getByRole("heading", { name: /Surplus food rescue and handover verification/i }),
+      donorPage.getByRole("heading", { name: /Food rescue dispatch/i }),
     ).toBeVisible();
     await expect(donorPage.getByRole("button", { name: /Scan photo/i })).toBeVisible();
     await expect(donorPage.getByRole("button", { name: /Upload photo/i })).toBeVisible();

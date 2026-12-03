@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { Bell, Menu, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
@@ -190,12 +191,17 @@ export function AppShell({
                     )}
                   </button>
 
-                  {notifOpen && (
-                    <div
-                      role="dialog"
-                      aria-label="Notifications"
-                      className="absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[rgba(243,239,230,0.14)] bg-[#151310] p-4 shadow-2xl"
-                    >
+                  <AnimatePresence>
+                    {notifOpen && (
+                      <motion.div
+                        role="dialog"
+                        aria-label="Notifications"
+                        initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                        transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+                        className="absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[rgba(243,239,230,0.14)] bg-[#151310] p-4 shadow-2xl"
+                      >
                       <div className="flex items-center justify-between border-b border-[rgba(243,239,230,0.10)] pb-2.5">
                         <span className="text-sm font-medium text-[#F3EFE6]">Notifications</span>
                         <div className="flex items-center gap-3">
@@ -249,8 +255,9 @@ export function AppShell({
                           ))
                         )}
                       </div>
-                    </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 <div className="hidden sm:flex flex-col items-end text-right leading-tight">
@@ -300,8 +307,15 @@ export function AppShell({
           </div>
         </div>
 
-        {mobileNavOpen && session && (
-          <div className="border-b border-[rgba(243,239,230,0.12)] bg-[#151310] px-4 py-4 shadow-2xl md:hidden">
+        <AnimatePresence>
+          {mobileNavOpen && session && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              className="border-b border-[rgba(243,239,230,0.12)] bg-[#151310] px-4 py-4 shadow-2xl md:hidden"
+            >
             <div className="mb-3 border-b border-[rgba(243,239,230,0.10)] pb-3 text-sm">
               <div className="font-medium text-[#F3EFE6]">{session.user.full_name}</div>
               <div className="text-xs text-[#A8A095]">{session.organization.name}</div>
@@ -333,8 +347,9 @@ export function AppShell({
                 Sign out
               </button>
             </nav>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">

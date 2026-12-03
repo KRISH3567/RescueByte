@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Camera, CheckCircle2, Trash2, Upload, X } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import {
@@ -207,8 +208,15 @@ export function PhotoScanUpload({
         </p>
       )}
 
-      {cameraOpen && (
-        <div className="mt-4 overflow-hidden rounded-lg bg-[#0D0C0A]">
+      <AnimatePresence>
+        {cameraOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            className="mt-4 overflow-hidden rounded-lg bg-[#0D0C0A]"
+          >
           <video ref={videoRef} playsInline muted className="h-56 w-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
           <div className="flex items-center justify-between gap-3 px-4 py-3">
@@ -224,11 +232,20 @@ export function PhotoScanUpload({
               Capture photo
             </button>
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {previewUrl ? (
-        <div className="mt-5 flex flex-col gap-4 border-t border-[rgba(243,239,230,0.09)] pt-5 sm:flex-row sm:items-center">
+      <AnimatePresence mode="wait">
+        {previewUrl ? (
+          <motion.div
+            key="preview"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="mt-5 flex flex-col gap-4 border-t border-[rgba(243,239,230,0.09)] pt-5 sm:flex-row sm:items-center"
+          >
           <div className="aspect-[4/3] w-40 shrink-0 overflow-hidden rounded-lg bg-[#0D0C0A]">
             <img
               src={previewUrl}
@@ -275,12 +292,18 @@ export function PhotoScanUpload({
               </button>
             )}
           </div>
-        </div>
-      ) : (
-        <p className="mt-4 text-xs text-[#A8A095]">
-          Accepts JPEG, PNG, or WebP images. Location metadata is removed automatically on upload.
-        </p>
-      )}
+          </motion.div>
+        ) : (
+          <motion.p
+            key="hint"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="mt-4 text-xs text-[#A8A095]"
+          >
+            Accepts JPEG, PNG, or WebP images. Location metadata is removed automatically on upload.
+          </motion.p>
+        )}
+      </AnimatePresence>
 
       {attachError && (
         <p role="alert" className="mt-3 rounded-lg bg-[#F87171]/15 px-3.5 py-2.5 text-xs text-[#FCA5A5]">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { MotionConfig } from "motion/react";
 import { apiFetch, getCsrfToken, setCsrfToken } from "./api-client";
 
 export interface UserDto {
@@ -116,9 +117,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshSession]);
 
   return (
-    <AuthContext.Provider value={{ session, demoMode, loading, serverOffsetMs, refreshSession, applySession, logout }}>
-      {children}
-    </AuthContext.Provider>
+    <MotionConfig reducedMotion="user">
+      <AuthContext.Provider value={{ session, demoMode, loading, serverOffsetMs, refreshSession, applySession, logout }}>
+        {children}
+      </AuthContext.Provider>
+    </MotionConfig>
   );
 }
 

@@ -45,10 +45,10 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     // Unauthenticated / shows main dispatch content & Scan/Upload controls at y=0 (zero fake data)
     await donorPage.goto("/");
     await expect(
-      donorPage.getByRole("heading", { name: /Real-time surplus rescue with mandatory physical verification/i }),
+      donorPage.getByRole("heading", { name: /Surplus food rescue and handover verification/i }),
     ).toBeVisible();
-    await expect(donorPage.getByRole("button", { name: /Scan Photo/i })).toBeVisible();
-    await expect(donorPage.getByRole("button", { name: /Upload Photo/i })).toBeVisible();
+    await expect(donorPage.getByRole("button", { name: /Scan photo/i })).toBeVisible();
+    await expect(donorPage.getByRole("button", { name: /Upload photo/i })).toBeVisible();
     await expect(donorPage.getByText(/Sign in required/i)).toHaveCount(0);
 
     // Stage a photo right on / via Upload Photo before signing in -> carries into /donate
@@ -141,7 +141,7 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     await expect(volPage.getByText("Fresh Paneer Rice Bowls")).toBeVisible({ timeout: 6000 });
     await volPage.getByPlaceholder(/Record observed condition/i).fill("Sealed trays at 4.5C");
     await volPage.getByRole("button", { name: /Pass inspection/i }).click();
-    await expect(volPage.getByText("Inspection passed").first()).toBeVisible();
+    await expect(volPage.getByText("Ready for pickup").first()).toBeVisible();
 
     // Donor generates pickup code
     await expect(donorPage.getByRole("button", { name: /Generate pickup code/i })).toBeVisible({ timeout: 6000 });
@@ -150,9 +150,9 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     expect(codeText.length).toBe(6);
 
     // Volunteer verifies typed backup code
-    await volPage.getByPlaceholder(/Enter 6-char backup code/i).fill(codeText);
+    await volPage.getByPlaceholder(/Enter 6-character code/i).fill(codeText);
     await volPage.getByRole("button", { name: /Confirm pickup/i }).click();
-    await expect(volPage.getByText("Picked up").first()).toBeVisible();
+    await expect(volPage.getByText("In transit").first()).toBeVisible();
 
     // NGO opens detail and confirms delivery
     await ngoPage
@@ -163,7 +163,7 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
       .click();
     await ngoPage.waitForURL("**/donations/*");
     await ngoPage.getByRole("button", { name: /Confirm receipt/i }).click();
-    await expect(ngoPage.getByText("Completed").first()).toBeVisible();
+    await expect(ngoPage.getByText("Delivered").first()).toBeVisible();
 
     // Check Reports page shows exact clean rescued weight (10.0 kg — zero pre-seeded fake data)
     await ngoPage.goto("/reports");

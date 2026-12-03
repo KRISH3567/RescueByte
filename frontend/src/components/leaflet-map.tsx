@@ -88,15 +88,15 @@ export function DispatchLeafletMap({
   }, [centerLat, centerLng, markers, onSelectMarker]);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {tileWarning && (
-        <p className="border border-[rgba(245,158,11,0.38)] bg-[#181612] px-3 py-2 text-xs text-[#F59E0B]">
-          Map tiles could not load (offline or blocked). Coordinates and straight-line distances remain active in list view.
+        <p className="rounded-lg bg-[#C9A461]/12 px-3.5 py-2.5 text-xs text-[#E5C687]">
+          Map tiles could not load (offline or blocked). Coordinates and distances remain active in list view.
         </p>
       )}
       <div
         ref={containerRef}
-        className="h-80 w-full border border-[rgba(243,239,230,0.16)] bg-[#11100D]"
+        className="h-80 w-full overflow-hidden rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310]"
         aria-label="OpenStreetMap dispatch map"
       />
     </div>

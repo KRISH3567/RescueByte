@@ -6,11 +6,11 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ size = "md", href = "/" }: BrandLogoProps) {
-  const iconPx = size === "sm" ? 24 : 28;
+  const iconPx = size === "sm" ? 22 : 26;
   const wordmarkCls =
     size === "sm"
       ? "font-display text-[17px] tracking-tight text-[#F3EFE6]"
-      : "font-display text-[19px] tracking-tight text-[#F3EFE6]";
+      : "font-display text-[20px] tracking-tight text-[#F3EFE6]";
 
   return (
     <Link
@@ -25,21 +25,15 @@ export function BrandLogo({ size = "md", href = "/" }: BrandLogoProps) {
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <polygon
-          points="14,2.5 24,8.25 24,19.75 14,25.5 4,19.75 4,8.25"
+        <path
+          d="M14 3L23.5 8.5V19.5L14 25L4.5 19.5V8.5L14 3Z"
           stroke="#C9A461"
-          strokeWidth="1.25"
-        />
-        <polygon
-          points="14,6.5 20.5,10.25 20.5,17.75 14,21.5 7.5,17.75 7.5,10.25"
-          stroke="rgba(243, 239, 230, 0.24)"
-          strokeWidth="1"
+          strokeWidth="1.5"
         />
         <path
-          d="M11 14H17M14 11V17"
+          d="M9.5 14.5C9.5 11.8 11.7 9.5 14.5 9.5H18V13C18 15.8 15.8 18 13 18H9.5V14.5Z"
           stroke="#F3EFE6"
-          strokeWidth="1.25"
-          strokeLinecap="square"
+          strokeWidth="1.35"
         />
       </svg>
       <span className={wordmarkCls}>RescueByte</span>

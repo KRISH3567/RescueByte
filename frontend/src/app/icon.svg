@@ -1,14 +1,13 @@
 <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="28" height="28" fill="#0D0C0A" />
-  <polygon
-    points="14,3 23.5,8.5 23.5,19.5 14,25 4.5,19.5 4.5,8.5"
+  <rect width="28" height="28" rx="6" fill="#0D0C0A" />
+  <path
+    d="M14 3L23.5 8.5V19.5L14 25L4.5 19.5V8.5L14 3Z"
     stroke="#C9A461"
-    stroke-width="1.4"
+    stroke-width="1.5"
   />
   <path
-    d="M10 14H18M14 10V18"
+    d="M9.5 14.5C9.5 11.8 11.7 9.5 14.5 9.5H18V13C18 15.8 15.8 18 13 18H9.5V14.5Z"
     stroke="#F3EFE6"
-    stroke-width="1.25"
-    stroke-linecap="square"
+    stroke-width="1.35"
   />
 </svg>

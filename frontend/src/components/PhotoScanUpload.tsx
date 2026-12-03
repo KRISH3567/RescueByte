@@ -30,8 +30,8 @@ export function PhotoScanUpload({
   onAttachedToDonation,
   persistToSession = false,
   compact = false,
-  title = "Food visual inspection frame",
-  subtitle = "JPEG, PNG, or WebP up to 8 MB. EXIF metadata is stripped server-side before Gemini screening.",
+  title = "Food photo",
+  subtitle = "Attach a clear photo of the packaged trays or food containers before submission.",
 }: PhotoScanUploadProps) {
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const captureInputRef = useRef<HTMLInputElement | null>(null);
@@ -91,7 +91,7 @@ export function PhotoScanUpload({
     const startStream = async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
-          setCameraNotice("Live webcam API unavailable on this browser. Opening device camera input.");
+          setCameraNotice("Live camera unavailable in this browser; opening device photo picker.");
           setCameraOpen(false);
           captureInputRef.current?.click();
           return;
@@ -109,7 +109,7 @@ export function PhotoScanUpload({
         }
       } catch {
         if (!cancelled) {
-          setCameraNotice("Camera permission unavailable. Use Upload Photo or mobile capture.");
+          setCameraNotice("Camera access declined; choose a photo with Upload photo instead.");
           setCameraOpen(false);
           captureInputRef.current?.click();
         }
@@ -146,41 +146,35 @@ export function PhotoScanUpload({
   };
 
   return (
-    <div className="border border-[rgba(243,239,230,0.16)] bg-[#11100D] p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <span className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#C9A461]">
-            Photo Capture
-          </span>
-          <h3 className="mt-1 font-display text-lg text-[#F3EFE6]">{title}</h3>
-          {!compact && <p className="mt-1 text-xs text-[#9E978B]">{subtitle}</p>}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setCameraNotice("");
-              setCameraOpen((v) => !v);
-            }}
-            className="inline-flex min-h-11 items-center gap-2 border border-[#C9A461] bg-[#C9A461] px-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#0D0C0A] hover:bg-[#D6B472]"
-          >
-            {cameraOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Camera className="h-4 w-4" strokeWidth={1.5} />}
-            {cameraOpen ? "Close Scanner" : "Scan Photo"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => uploadInputRef.current?.click()}
-            className="inline-flex min-h-11 items-center gap-2 border border-[rgba(243,239,230,0.28)] bg-[#181612] px-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#F3EFE6] hover:border-[#C9A461] hover:text-[#C9A461]"
-          >
-            <Upload className="h-4 w-4" strokeWidth={1.5} />
-            Upload Photo
-          </button>
-        </div>
+    <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-5 sm:p-6">
+      <div className="space-y-2">
+        <h2 className="text-lg font-medium text-[#F3EFE6]">{title}</h2>
+        {!compact && <p className="text-sm leading-relaxed text-[#A8A095]">{subtitle}</p>}
       </div>
 
-      {/* Hidden inputs: standard gallery upload + native camera capture fallback */}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setCameraNotice("");
+            setCameraOpen((v) => !v);
+          }}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#C9A461] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+        >
+          {cameraOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Camera className="h-4 w-4" strokeWidth={1.5} />}
+          {cameraOpen ? "Close camera" : "Scan photo"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => uploadInputRef.current?.click()}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] px-4 text-sm font-medium text-[#F3EFE6] hover:border-[rgba(243,239,230,0.34)]"
+        >
+          <Upload className="h-4 w-4 text-[#A8A095]" strokeWidth={1.5} />
+          Upload photo
+        </button>
+      </div>
+
       <input
         ref={uploadInputRef}
         type="file"
@@ -208,92 +202,91 @@ export function PhotoScanUpload({
       />
 
       {cameraNotice && (
-        <p className="mt-3 border border-[rgba(245,158,11,0.35)] bg-[#181612] px-3 py-2 text-xs text-[#F59E0B]">
+        <p className="mt-4 rounded-lg bg-[#1D1A16] px-3.5 py-2.5 text-xs text-[#F59E0B]">
           {cameraNotice}
         </p>
       )}
 
       {cameraOpen && (
-        <div className="mt-4 border border-[rgba(201,164,97,0.35)] bg-[#0D0C0A]">
+        <div className="mt-4 overflow-hidden rounded-lg bg-[#0D0C0A]">
           <video ref={videoRef} playsInline muted className="h-56 w-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
-          <div className="flex items-center justify-between gap-3 border-t border-[rgba(243,239,230,0.14)] px-3 py-2.5">
-            <span className="font-mono-tabular text-[11px] text-[#9E978B]">
-              Frame food container clearly under bright lighting
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="text-xs text-[#A8A095]">
+              Hold steady with clear lighting on the food container
             </span>
             <button
               type="button"
               onClick={captureFrame}
-              className="inline-flex min-h-10 items-center gap-1.5 border border-[#C9A461] bg-[#C9A461] px-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#0D0C0A] hover:bg-[#D6B472]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#C9A461] px-4 text-xs font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
             >
               <Camera className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Capture Frame
+              Capture photo
             </button>
           </div>
         </div>
       )}
 
       {previewUrl ? (
-        <div className="mt-4 grid gap-4 border border-[rgba(243,239,230,0.14)] bg-[#0D0C0A] p-3 sm:grid-cols-[160px_1fr] sm:items-center">
-          <div className="relative aspect-[4/3] w-full overflow-hidden border border-[rgba(243,239,230,0.16)] bg-[#181612]">
+        <div className="mt-5 flex flex-col gap-4 border-t border-[rgba(243,239,230,0.09)] pt-5 sm:flex-row sm:items-center">
+          <div className="aspect-[4/3] w-40 shrink-0 overflow-hidden rounded-lg bg-[#0D0C0A]">
             <img
               src={previewUrl}
               alt="Selected surplus food preview"
               className="h-full w-full object-cover"
             />
           </div>
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-mono-tabular text-xs text-[#F3EFE6]">
-                {file ? `${file.name} (${(file.size / 1024).toFixed(0)} KB)` : "Captured frame ready"}
-              </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-sm font-medium text-[#F3EFE6] tabular-nums">
+                {file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : "Captured image ready"}
+              </span>
               <button
                 type="button"
                 onClick={() => void handleFileChosen(null)}
-                className="inline-flex items-center gap-1 border border-[rgba(243,239,230,0.2)] px-2.5 py-1 text-[11px] text-[#9E978B] hover:border-[#F87171] hover:text-[#F87171]"
+                className="inline-flex items-center gap-1 text-xs text-[#A8A095] hover:text-[#FCA5A5]"
               >
-                <Trash2 className="h-3 w-3" strokeWidth={1.5} />
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Remove
               </button>
             </div>
-            <p className="text-xs text-[#9E978B]">
+            <p className="text-xs leading-relaxed text-[#A8A095]">
               {uploading
-                ? "Uploading to backend and stripping EXIF metadata..."
+                ? "Uploading image and stripping EXIF metadata..."
                 : attachedId
-                  ? `Attached to listing #${attachedId} in backend storage.`
+                  ? "Photo uploaded and linked to this batch."
                   : donationId
-                    ? "Photo selected — click Attach to send to backend."
-                    : "Photo staged locally — sent automatically to backend on listing creation."}
+                    ? "Ready to upload when you save or click Attach."
+                    : "Ready to submit with your surplus food details."}
             </p>
             {attachedId && (
-              <div className="inline-flex items-center gap-1.5 font-mono-tabular text-xs text-[#6EE7B7]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6EE7B7]">
                 <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                Backend verified (#{attachedId})
+                Saved to batch
               </div>
             )}
             {donationId && file && !uploading && !attachedId && (
               <button
                 type="button"
                 onClick={() => void uploadToBackend(donationId, file)}
-                className="inline-flex min-h-10 items-center gap-1.5 border border-[#C9A461] bg-transparent px-3 text-xs font-medium text-[#C9A461] hover:bg-[#C9A461] hover:text-[#0D0C0A]"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#C9A461] px-3.5 text-xs font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
               >
-                Attach photo to #{donationId}
+                Save photo to batch
               </button>
             )}
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex items-center justify-between border border-dashed border-[rgba(243,239,230,0.2)] bg-[#0D0C0A] px-4 py-4 text-xs text-[#9E978B]">
-          <span>No image attached yet. Use Scan Photo or Upload Photo above.</span>
-          <span className="font-mono-tabular text-[11px] text-[#6E685E]">JPEG / PNG / WEBP</span>
-        </div>
+        <p className="mt-4 text-xs text-[#A8A095]">
+          Accepts JPEG, PNG, or WebP images. Location metadata is removed automatically on upload.
+        </p>
       )}
 
       {attachError && (
-        <p role="alert" className="mt-3 border border-[rgba(248,113,113,0.4)] bg-[#181612] px-3 py-2 text-xs text-[#F87171]">
+        <p role="alert" className="mt-3 rounded-lg bg-[#F87171]/15 px-3.5 py-2.5 text-xs text-[#FCA5A5]">
           {attachError}
         </p>
       )}
-    </div>
+    </section>
   );
 }

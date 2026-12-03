@@ -21,7 +21,7 @@ export function formatTimeRemaining(targetIso: string | null | undefined, server
   const now = Date.now() + serverOffsetMs;
   const diffMin = Math.floor((target - now) / 60000);
   if (diffMin <= 0) return "Elapsed";
-  if (diffMin < 60) return `${diffMin}m left`;
+  if (diffMin < 60) return `${diffMin} min left`;
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
   return `${h}h ${m.toString().padStart(2, "0")}m left`;
@@ -29,7 +29,7 @@ export function formatTimeRemaining(targetIso: string | null | undefined, server
 
 export function formatDistanceKm(km: number | null | undefined): string {
   if (km === null || km === undefined) return "—";
-  return `${km.toFixed(2)} km straight-line`;
+  return `${km.toFixed(1)} km away`;
 }
 
 export function toLocalDateInputValue(date: Date, tz = IST_TZ): string {
@@ -49,14 +49,14 @@ export const STATUS_META: Record<
   { label: string; tone: "neutral" | "forest" | "amber" | "error" }
 > = {
   DRAFT: { label: "Draft", tone: "neutral" },
-  PENDING_REVIEW: { label: "Admin review", tone: "amber" },
+  PENDING_REVIEW: { label: "Needs review", tone: "amber" },
   AVAILABLE: { label: "Available", tone: "forest" },
   REJECTED: { label: "Rejected", tone: "error" },
   CLAIMED: { label: "Claimed", tone: "amber" },
-  INSPECTION_PASSED: { label: "Inspection passed", tone: "forest" },
+  INSPECTION_PASSED: { label: "Ready for pickup", tone: "forest" },
   REJECTED_AT_PICKUP: { label: "Rejected at pickup", tone: "error" },
-  PICKED_UP: { label: "Picked up", tone: "forest" },
-  COMPLETED: { label: "Completed", tone: "forest" },
+  PICKED_UP: { label: "In transit", tone: "forest" },
+  COMPLETED: { label: "Delivered", tone: "forest" },
   DELIVERY_FAILED: { label: "Delivery failed", tone: "error" },
   CANCELLED: { label: "Cancelled", tone: "neutral" },
   EXPIRED: { label: "Expired", tone: "neutral" },

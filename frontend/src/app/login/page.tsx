@@ -2,17 +2,17 @@
 
 import React, { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { AuthMeDto, useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/app-shell";
 
 const STARTER_ACCOUNTS = [
-  { email: "donor@saffron.local", label: "Donor — Saffron Hearth Bakery", role: "DONOR" },
-  { email: "ngo@asha.local", label: "NGO Coordinator — Asha Community Kitchen", role: "NGO_COORDINATOR" },
-  { email: "volunteer@asha.local", label: "Volunteer — Vikram Singh (Asha)", role: "VOLUNTEER" },
-  { email: "admin@rescuebyte.local", label: "Admin — RescueByte Operations", role: "ADMIN" },
-  { email: "demo@rescuebyte.local", label: "Demo Operator", role: "DEMO_OPERATOR" },
+  { email: "donor@saffron.local", label: "Saffron Hearth Bakery", role: "Donor" },
+  { email: "ngo@asha.local", label: "Asha Community Kitchen", role: "Coordinator" },
+  { email: "volunteer@asha.local", label: "Vikram Singh (Asha)", role: "Volunteer" },
+  { email: "admin@rescuebyte.local", label: "RescueByte Operations", role: "Admin" },
+  { email: "demo@rescuebyte.local", label: "Demo Operator", role: "Demo" },
 ];
 
 function LoginFormContent() {
@@ -74,17 +74,14 @@ function LoginFormContent() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="border border-[rgba(243,239,230,0.16)] bg-[#11100D] p-6 sm:p-8">
-          <span className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#C9A461]">
-            Operator Access
-          </span>
-          <h1 className="mt-2 flex items-center gap-2 font-display text-2xl text-[#F3EFE6]">
+      <div className="grid gap-8 md:grid-cols-2">
+        <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-6 sm:p-8">
+          <h1 className="flex items-center gap-2.5 font-display text-2xl text-[#F3EFE6]">
             <KeyRound className="h-5 w-5 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
             Sign in to RescueByte
           </h1>
-          <p className="mt-2 text-sm text-[#9E978B]">
-            Sign in with your organization credentials. Sessions use secure HttpOnly cookies and CSRF protection.
+          <p className="mt-2 text-sm leading-relaxed text-[#A8A095]">
+            Enter your organization email and password to access dispatch, inspection, and handover tools.
           </p>
 
           <form onSubmit={onLogin} className="mt-6 space-y-4">
@@ -113,7 +110,7 @@ function LoginFormContent() {
             </label>
 
             {error && (
-              <p role="alert" className="border border-[rgba(248,113,113,0.4)] bg-[#181612] px-3 py-2 text-xs text-[#F87171]">
+              <p role="alert" className="rounded-lg bg-[#F87171]/15 px-3.5 py-2.5 text-xs text-[#FCA5A5]">
                 {error}
               </p>
             )}
@@ -121,27 +118,23 @@ function LoginFormContent() {
             <button
               type="submit"
               disabled={busy}
-              className="min-h-11 w-full border border-[#C9A461] bg-[#C9A461] px-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D0C0A] hover:bg-[#D6B472] disabled:opacity-50"
+              className="min-h-11 w-full rounded-lg bg-[#C9A461] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472] disabled:opacity-50"
             >
               {busy ? "Signing in..." : "Sign in"}
             </button>
           </form>
         </section>
 
-        <section className="border border-[rgba(243,239,230,0.16)] bg-[#11100D] p-6 sm:p-8">
-          <span className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#C9A461]">
-            {demoMode ? "Demo Controls" : "Starter Organizations"}
-          </span>
-          <h2 className="mt-2 flex items-center gap-2 font-display text-xl text-[#F3EFE6]">
-            <ShieldCheck className="h-4 w-4 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
-            {demoMode ? "Demo mode role switcher" : "Provisioned local accounts"}
+        <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-6 sm:p-8">
+          <h2 className="font-display text-xl text-[#F3EFE6]">
+            {demoMode ? "Quick role switch (demo)" : "Provisioned accounts"}
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-[#9E978B]">
+          <p className="mt-2 text-sm leading-relaxed text-[#A8A095]">
             {demoMode
-              ? "Active only when DEMO_MODE=true. Click any role below to switch immediately."
-              : "Fake donations are disabled (DEMO_MODE=false). Select an email below to pre-fill the login field, then enter your password."}
+              ? "Select any account below to switch operator roles immediately."
+              : "Click an organization below to populate the email field, then enter your password."}
           </p>
-          <div className="mt-5 space-y-2">
+          <div className="mt-5 divide-y divide-[rgba(243,239,230,0.08)]">
             {STARTER_ACCOUNTS.map((acct) => (
               <button
                 key={acct.email}
@@ -154,15 +147,13 @@ function LoginFormContent() {
                     setEmail(acct.email);
                   }
                 }}
-                className="flex min-h-11 w-full items-center justify-between border border-[rgba(243,239,230,0.16)] bg-[#0D0C0A] px-3.5 py-2 text-left text-xs hover:border-[#C9A461]"
+                className="flex min-h-12 w-full items-center justify-between px-2 py-2.5 text-left text-sm hover:bg-white/[0.03]"
               >
                 <div>
                   <div className="font-medium text-[#F3EFE6]">{acct.label}</div>
-                  <div className="font-mono-tabular text-[11px] text-[#9E978B]">{acct.email}</div>
+                  <div className="text-xs text-[#A8A095]">{acct.email}</div>
                 </div>
-                <span className="font-mono-tabular text-[11px] uppercase tracking-[0.12em] text-[#C9A461]">
-                  {acct.role}
-                </span>
+                <span className="text-xs font-medium text-[#C9A461]">{acct.role}</span>
               </button>
             ))}
           </div>
@@ -175,7 +166,7 @@ function LoginFormContent() {
 export default function LoginPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-8 text-sm text-[#9E978B]">Loading sign-in...</div>}>
+      <Suspense fallback={<div className="p-8 text-sm text-[#A8A095]">Loading sign-in...</div>}>
         <LoginFormContent />
       </Suspense>
     </AppShell>

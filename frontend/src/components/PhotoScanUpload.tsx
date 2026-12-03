@@ -56,11 +56,13 @@ export function PhotoScanUpload({
   const [uploading, setUploading] = useState(false);
   const [scanningPublic, setScanningPublic] = useState(false);
   const [publicScan, setPublicScan] = useState<PublicPhotoCheckDto | null>(null);
+  const [scanError, setScanError] = useState("");
   const [attachError, setAttachError] = useState("");
   const [attachedId, setAttachedId] = useState<number | null>(null);
 
   const runPublicScan = async (targetFile: File) => {
     setScanningPublic(true);
+    setScanError("");
     try {
       const fd = new FormData();
       fd.append("file", targetFile);
@@ -70,8 +72,12 @@ export function PhotoScanUpload({
       });
       setPublicScan(res);
       onPublicScanResult?.(res);
-    } catch {
-      // Keep staging flow working even if scan rate-limit/transient network issue occurs
+    } catch (err) {
+      setScanError(
+        err instanceof ApiError
+          ? err.message
+          : "Photo staged cleanly, but live AI scan timed out. Tap Re-scan photo to retry.",
+      );
     } finally {
       setScanningPublic(false);
     }
@@ -79,6 +85,7 @@ export function PhotoScanUpload({
 
   const handleFileChosen = async (chosen: File | null) => {
     setAttachError("");
+    setScanError("");
     setAttachedId(null);
     setPublicScan(null);
     onPublicScanResult?.(null);
@@ -242,7 +249,7 @@ export function PhotoScanUpload({
         </div>
 
         <p className="mt-3 text-xs text-[#6A726D]">
-          EXIF GPS stripped automatically before advisory screening.
+          Open to everyone — no login or verification needed to scan. EXIF GPS stripped automatically.
         </p>
       </div>
 
@@ -341,25 +348,54 @@ export function PhotoScanUpload({
               {uploading
                 ? "Uploading image and stripping EXIF metadata..."
                 : scanningPublic
-                  ? "Running free visual check on your food photo..."
+                  ? "Scanning photo with Google Gemini AI (no login required)..."
                   : attachedId
                     ? "Photo uploaded and linked to this batch."
                     : donationId
                       ? "Ready to upload when you save or click Attach."
-                      : "Ready to submit with your surplus food details."}
+                      : "Ready — scan result updates automatically for anyone."}
             </p>
             {publicScan && (
               <div
-                className={`rounded-lg border px-3 py-2 text-xs ${
+                className={`rounded-lg border px-3 py-2.5 text-xs ${
                   publicScan.visible_concern_flags.length > 0
                     ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
                     : "border-[#BBF7D0] bg-[#ECFDF3] text-[#14532D]"
                 }`}
               >
-                <div className="font-medium">{publicScan.advisory_note}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                  <span>
+                    {publicScan.visible_concern_flags.length > 0
+                      ? "NOT PASSED · Spoilage or Concern Flagged"
+                      : "PASSED · Safe Food Detected"}
+                  </span>
+                  {publicScan.confidence !== null && (
+                    <span className="font-num tabular-nums opacity-85">
+                      {Math.round(publicScan.confidence * 100)}% confidence
+                    </span>
+                  )}
+                </div>
+                {publicScan.food_labels.length > 0 && (
+                  <div className="mt-1 font-medium text-[#141715]">
+                    Detected: {publicScan.food_labels.slice(0, 4).join(" · ")}
+                  </div>
+                )}
+                <div className="mt-1">{publicScan.advisory_note}</div>
                 {publicScan.short_description && (
                   <div className="mt-1 text-[#48504B]">{publicScan.short_description}</div>
                 )}
+              </div>
+            )}
+            {scanError && !scanningPublic && file && enablePublicScan && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+                <span>{scanError}</span>
+                <button
+                  type="button"
+                  onClick={() => void runPublicScan(file)}
+                  className="font-semibold text-[#134E32] underline"
+                >
+                  Re-scan photo
+                </button>
               </div>
             )}
             {attachedId && (

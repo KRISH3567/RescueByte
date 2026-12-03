@@ -473,8 +473,8 @@ export default function DonateFoodPage() {
                 persistToSession
                 enablePublicScan
                 onPublicScanResult={setScanResult}
-                title="1. Food tray photo proof & AI edible check"
-                subtitle="Take a camera photo or upload from disk. AI checks whether food looks edible & safe before passing — sign in is only required on final Submit."
+                title="1. Food tray photo proof & open AI edible check"
+                subtitle="Open to everyone — scan with camera or upload a photo right now. Gemini AI checks freshness immediately with no login or verification needed."
               />
 
               {photo && scanResult && (

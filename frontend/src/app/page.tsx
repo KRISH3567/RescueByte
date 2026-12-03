@@ -399,20 +399,20 @@ export default function OverviewPage() {
                 caption: "Verified shops list surplus → NGOs claim inside 5 km → volunteers deliver safely",
               }}
               title="Photo intake & free food scan"
-              subtitle="Scan or upload a food photo free — sign in only when ready to assign an NGO."
+              subtitle="Open to anyone — scan or upload any food photo right now with Google Gemini AI (no login or verification needed)."
             />
 
             {stagedPreview && !targetAttachId && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
                 <span className="text-xs font-medium text-[#14532D]">
-                  {session ? "Photo ready for donation proof" : "Verify your shop to route this batch"}
+                  {session ? "Photo ready for donation proof" : "Photo ready — donate or set fair price openly with zero sign-in"}
                 </span>
                 <button
                   type="button"
-                  onClick={() => router.push(session ? "/donate" : "/login?tab=donor")}
+                  onClick={() => router.push("/donate")}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423]"
                 >
-                  {session ? "Donate & proof" : "Verify & donate"}
+                  {session ? "Donate & proof" : "Continue to Donate / Sell"}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
               </div>

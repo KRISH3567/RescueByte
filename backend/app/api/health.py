@@ -3,13 +3,15 @@
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import text
+from sqlalchemy import desc, func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import AuthContext, get_app_settings, get_auth_context
 from app.config import Settings
+from app.db.models import Donation, Organization
 from app.db.session import get_db
 from app.schemas.common import AppError
+from app.services.report_service import build_dashboard_summary
 
 router = APIRouter(tags=["system"])
 
@@ -72,3 +74,52 @@ def system_model_status(
     settings: Settings = Depends(get_app_settings),
 ) -> dict[str, object]:
     return compute_model_status(settings)
+
+
+@router.get("/public/overview")
+def public_overview(
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> dict[str, object]:
+    """Sanitized live operational summary for the main landing ledger (zero PII, zero addresses, zero codes)."""
+    summary = build_dashboard_summary(db, settings=settings)
+    verified_ngos = (
+        db.scalar(
+            select(func.count(Organization.id)).where(
+                Organization.org_type == "NGO",
+                Organization.verified_status == "VERIFIED",
+            )
+        )
+        or 0
+    )
+    available = db.scalars(
+        select(Donation)
+        .where(Donation.status == "AVAILABLE")
+        .order_by(desc(Donation.id))
+        .limit(12)
+    ).all()
+    listings = []
+    for d in available:
+        org = db.get(Organization, d.donor_org_id)
+        listings.append(
+            {
+                "id": d.id,
+                "food_name": d.food_name,
+                "category": d.category,
+                "diet_type": d.diet_type,
+                "storage_form": d.storage_form,
+                "weight_kg": d.weight_kg,
+                "pickup_area_hint": d.pickup_area_hint,
+                "pickup_deadline": d.pickup_deadline.isoformat(),
+                "use_by_at": d.use_by_at.isoformat(),
+                "has_photo": bool(d.photo_path),
+                "donor_org_name": org.name if org else "Verified Donor",
+                "status": d.status,
+            }
+        )
+    return {
+        "summary": summary,
+        "verified_ngos_count": int(verified_ngos),
+        "available_listings": listings,
+        "model_status": compute_model_status(settings),
+    }

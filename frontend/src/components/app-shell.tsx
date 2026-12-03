@@ -8,6 +8,8 @@ import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { formatIST } from "@/lib/format";
 import { useRescueEvents } from "@/lib/sse-client";
+import { BrandLogo } from "@/components/BrandLogo";
+import { DarkroomBackdrop } from "@/components/DarkroomBackdrop";
 
 interface NotificationItem {
   id: number;
@@ -19,42 +21,14 @@ interface NotificationItem {
   created_at: string;
 }
 
-export function RescueByteLogo() {
-  return (
-    <span className="inline-flex items-center gap-2.5">
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 28 28"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <rect x="2" y="4" width="24" height="20" rx="5" fill="#14532D" />
-        <path
-          d="M8.5 14.5C8.5 10.9 11.4 8 15 8H19.5V12.5C19.5 16.1 16.6 19 13 19H8.5V14.5Z"
-          fill="#FAF9F6"
-        />
-        <path
-          d="M11.5 16L16.5 11"
-          stroke="#166534"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="text-[17px] font-semibold tracking-tight text-[#1C2420]">
-        RescueByte
-      </span>
-    </span>
-  );
-}
-
 export function AppShell({
   children,
   onLiveRefresh,
+  allowPublic = false,
 }: {
   children: React.ReactNode;
   onLiveRefresh?: () => void;
+  allowPublic?: boolean;
 }) {
   const { session, loading, logout } = useAuth();
   const pathname = usePathname();
@@ -116,18 +90,30 @@ export function AppShell({
     { href: "/volunteer", label: "Volunteer task", roles: ["VOLUNTEER", "ADMIN"] },
     { href: "/review", label: "Review queue", roles: ["ADMIN"] },
     { href: "/reports", label: "Impact & EOD", roles: ["NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR"] },
-    { href: "/admin", label: "Admin & demo", roles: ["ADMIN", "DEMO_OPERATOR"] },
+    { href: "/admin", label: "Admin", roles: ["ADMIN", "DEMO_OPERATOR"] },
   ].filter((item) => !role || item.roles.includes(role));
 
   if (pathname === "/login") {
     return (
-      <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#1C2420]">
+      <div className="relative min-h-screen flex flex-col bg-[#0D0C0A] text-[#F3EFE6]">
+        <DarkroomBackdrop />
+        <header className="border-b border-[rgba(243,239,230,0.12)] bg-[#0D0C0A]/90 px-4 py-4 backdrop-blur-md sm:px-6">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+            <BrandLogo />
+            <Link
+              href="/"
+              className="text-xs uppercase tracking-[0.18em] text-[#9E978B] hover:text-[#C9A461]"
+            >
+              Return to dispatch ledger
+            </Link>
+          </div>
+        </header>
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-[#E7E5E4] bg-white py-4 px-6 text-xs text-[#5F6B63]">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <RescueByteLogo />
+        <footer className="border-t border-[rgba(243,239,230,0.12)] bg-[#0D0C0A] px-6 py-4 text-xs text-[#9E978B]">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+            <BrandLogo size="sm" />
             <span>
-              Advisory AI never certifies food safety. Physical inspection is required before pickup.
+              Gemini AI output is advisory only. Mandatory physical inspection is required before pickup.
             </span>
           </div>
         </footer>
@@ -136,22 +122,22 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#1C2420]">
+    <div className="relative min-h-screen flex flex-col bg-[#0D0C0A] text-[#F3EFE6]">
+      <DarkroomBackdrop />
+
       {session?.demo_mode && (
         <div
           role="status"
-          className="no-print border-b border-[#FDE68A] bg-[#FFFBEB] px-4 py-1.5 text-center text-xs font-medium text-[#92400E]"
+          className="no-print border-b border-[rgba(245,158,11,0.35)] bg-[#181612] px-4 py-1.5 text-center font-mono-tabular text-xs text-[#F59E0B]"
         >
-          DEMO DATA — Fictional local organizations and simulated clock offset ({session.clock_offset_minutes} min)
+          DEMO DATA ACTIVE — Simulated clock offset ({session.clock_offset_minutes} min)
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-30 h-16 border-b border-[#E7E5E4] bg-white">
+      <header className="no-print sticky top-0 z-30 h-[72px] border-b border-[rgba(243,239,230,0.12)] bg-[#0D0C0A]/90 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="shrink-0 focus-visible:outline-2">
-              <RescueByteLogo />
-            </Link>
+          <div className="flex items-center gap-7">
+            <BrandLogo />
             {session && (
               <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
                 {navLinks.map((item) => {
@@ -160,10 +146,10 @@ export function AppShell({
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+                      className={`border-b-2 px-3 py-2 text-sm font-medium ${
                         active
-                          ? "bg-[#F4F2ED] text-[#14532D]"
-                          : "text-[#5F6B63] hover:bg-[#F4F2ED] hover:text-[#1C2420]"
+                          ? "border-[#C9A461] text-[#F3EFE6]"
+                          : "border-transparent text-[#9E978B] hover:text-[#F3EFE6]"
                       }`}
                     >
                       {item.label}
@@ -179,11 +165,11 @@ export function AppShell({
               <>
                 <span
                   title="Real-time server stream status"
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E4] bg-[#FAF9F6] px-2.5 py-1 text-xs font-medium text-[#5F6B63]"
+                  className="hidden sm:inline-flex items-center gap-1.5 border border-[rgba(243,239,230,0.16)] bg-[#11100D] px-2.5 py-1 font-mono-tabular text-xs text-[#9E978B]"
                 >
                   <Radio
                     className={`h-3.5 w-3.5 ${
-                      sseState === "connected" ? "text-[#166534]" : "text-[#D97706]"
+                      sseState === "connected" ? "text-[#6EE7B7]" : "text-[#F59E0B]"
                     }`}
                     strokeWidth={1.5}
                     aria-hidden="true"
@@ -197,11 +183,11 @@ export function AppShell({
                     aria-label="Notifications"
                     aria-expanded={notifOpen}
                     onClick={() => setNotifOpen((v) => !v)}
-                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E7E5E4] bg-white text-[#1C2420] hover:bg-[#F4F2ED]"
+                    className="relative inline-flex h-10 w-10 items-center justify-center border border-[rgba(243,239,230,0.18)] bg-[#11100D] text-[#F3EFE6] hover:border-[#C9A461]"
                   >
                     <Bell className="h-4 w-4" strokeWidth={1.5} />
                     {unreadCount > 0 && (
-                      <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#14532D] px-1 font-mono-tabular text-[10px] font-medium text-white">
+                      <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center bg-[#C9A461] px-1 font-mono-tabular text-[10px] font-semibold text-[#0D0C0A]">
                         {unreadCount}
                       </span>
                     )}
@@ -211,16 +197,18 @@ export function AppShell({
                     <div
                       role="dialog"
                       aria-label="Notifications"
-                      className="absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[#E7E5E4] bg-white p-3 shadow-lg"
+                      className="absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right border border-[rgba(243,239,230,0.22)] bg-[#11100D] p-3.5 shadow-2xl"
                     >
-                      <div className="flex items-center justify-between border-b border-[#E7E5E4] pb-2">
-                        <span className="text-sm font-semibold text-[#1C2420]">Notifications</span>
+                      <div className="flex items-center justify-between border-b border-[rgba(243,239,230,0.14)] pb-2">
+                        <span className="font-mono-tabular text-xs uppercase tracking-[0.18em] text-[#C9A461]">
+                          Notifications
+                        </span>
                         <div className="flex items-center gap-2">
                           {unreadCount > 0 && (
                             <button
                               type="button"
                               onClick={markAllRead}
-                              className="text-xs font-medium text-[#14532D] hover:underline"
+                              className="text-xs font-medium text-[#C9A461] hover:underline"
                             >
                               Mark all read
                             </button>
@@ -229,7 +217,7 @@ export function AppShell({
                             type="button"
                             aria-label="Close notifications"
                             onClick={() => setNotifOpen(false)}
-                            className="rounded p-1 text-[#5F6B63] hover:bg-[#F4F2ED]"
+                            className="p-1 text-[#9E978B] hover:text-[#F3EFE6]"
                           >
                             <X className="h-4 w-4" strokeWidth={1.5} />
                           </button>
@@ -237,26 +225,26 @@ export function AppShell({
                       </div>
                       <div className="mt-2 max-h-80 space-y-2 overflow-y-auto">
                         {notifications.length === 0 ? (
-                          <p className="py-4 text-center text-xs text-[#5F6B63]">No notifications yet</p>
+                          <p className="py-4 text-center text-xs text-[#9E978B]">No notifications yet</p>
                         ) : (
                           notifications.map((n) => (
                             <div
                               key={n.id}
-                              className={`rounded-lg border p-2.5 text-xs ${
+                              className={`border p-2.5 text-xs ${
                                 n.read_at
-                                  ? "border-[#E7E5E4] bg-[#FAF9F6]"
-                                  : "border-[#BBF7D0] bg-[#ECFDF3]"
+                                  ? "border-[rgba(243,239,230,0.12)] bg-[#0D0C0A]"
+                                  : "border-[rgba(201,164,97,0.45)] bg-[#181612]"
                               }`}
                             >
-                              <div className="font-medium text-[#1C2420]">{n.title}</div>
-                              <div className="mt-0.5 text-[#5F6B63]">{n.body}</div>
-                              <div className="mt-1 flex items-center justify-between font-mono-tabular text-[11px] text-[#5F6B63]">
+                              <div className="font-medium text-[#F3EFE6]">{n.title}</div>
+                              <div className="mt-0.5 text-[#9E978B]">{n.body}</div>
+                              <div className="mt-1.5 flex items-center justify-between font-mono-tabular text-[11px] text-[#9E978B]">
                                 <span>{formatIST(n.created_at)}</span>
                                 {n.donation_id && (
                                   <Link
                                     href={`/donations/${n.donation_id}`}
                                     onClick={() => setNotifOpen(false)}
-                                    className="font-sans font-medium text-[#14532D] hover:underline"
+                                    className="font-sans font-medium text-[#C9A461] hover:underline"
                                   >
                                     Open #{n.donation_id}
                                   </Link>
@@ -271,8 +259,8 @@ export function AppShell({
                 </div>
 
                 <div className="hidden sm:flex flex-col items-end text-right leading-tight">
-                  <span className="text-xs font-medium text-[#1C2420]">{session.user.full_name}</span>
-                  <span className="text-[11px] text-[#5F6B63]">{session.organization.name}</span>
+                  <span className="text-xs font-medium text-[#F3EFE6]">{session.user.full_name}</span>
+                  <span className="text-[11px] text-[#9E978B]">{session.organization.name}</span>
                 </div>
 
                 <button
@@ -281,7 +269,7 @@ export function AppShell({
                     await logout();
                     router.push("/login");
                   }}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E7E5E4] bg-white px-3 text-xs font-medium text-[#1C2420] hover:bg-[#F4F2ED]"
+                  className="inline-flex h-10 items-center gap-1.5 border border-[rgba(243,239,230,0.2)] bg-[#11100D] px-3 text-xs font-medium text-[#F3EFE6] hover:border-[#C9A461]"
                 >
                   <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                   <span className="hidden sm:inline">Sign out</span>
@@ -292,28 +280,36 @@ export function AppShell({
                   aria-label="Toggle navigation menu"
                   aria-expanded={mobileNavOpen}
                   onClick={() => setMobileNavOpen((v) => !v)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E7E5E4] bg-white text-[#1C2420] md:hidden"
+                  className="inline-flex h-10 w-10 items-center justify-center border border-[rgba(243,239,230,0.2)] bg-[#11100D] text-[#F3EFE6] md:hidden"
                 >
                   {mobileNavOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Menu className="h-4 w-4" strokeWidth={1.5} />}
                 </button>
               </>
             ) : (
               !loading && (
-                <Link
-                  href="/login"
-                  className="inline-flex h-10 items-center rounded-lg bg-[#14532D] px-4 text-sm font-medium text-white hover:bg-[#166534]"
-                >
-                  Sign in
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/donate"
+                    className="hidden sm:inline-flex h-10 items-center border border-[rgba(243,239,230,0.24)] px-3.5 text-xs uppercase tracking-[0.14em] text-[#F3EFE6] hover:border-[#C9A461] hover:text-[#C9A461]"
+                  >
+                    Donate food
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="inline-flex h-10 items-center border border-[#C9A461] bg-[#C9A461] px-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D0C0A] hover:bg-[#D6B472]"
+                  >
+                    Sign in
+                  </Link>
+                </div>
               )
             )}
           </div>
         </div>
 
         {mobileNavOpen && session && (
-          <div className="border-b border-[#E7E5E4] bg-white px-4 py-3 shadow-md md:hidden">
-            <div className="mb-2 border-b border-[#E7E5E4] pb-2 text-xs text-[#5F6B63]">
-              <div className="font-medium text-[#1C2420]">{session.user.full_name}</div>
+          <div className="border-b border-[rgba(243,239,230,0.16)] bg-[#11100D] px-4 py-3 shadow-2xl md:hidden">
+            <div className="mb-2 border-b border-[rgba(243,239,230,0.14)] pb-2 text-xs text-[#9E978B]">
+              <div className="font-medium text-[#F3EFE6]">{session.user.full_name}</div>
               <div>{session.organization.name}</div>
             </div>
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
@@ -322,10 +318,10 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileNavOpen(false)}
-                  className={`flex min-h-11 items-center rounded-md px-3 text-sm font-medium ${
+                  className={`flex min-h-11 items-center border-l-2 px-3 text-sm font-medium ${
                     pathname === item.href
-                      ? "bg-[#F4F2ED] text-[#14532D]"
-                      : "text-[#1C2420] hover:bg-[#F4F2ED]"
+                      ? "border-[#C9A461] bg-[#181612] text-[#F3EFE6]"
+                      : "border-transparent text-[#9E978B] hover:text-[#F3EFE6]"
                   }`}
                 >
                   {item.label}
@@ -336,35 +332,46 @@ export function AppShell({
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        {loading ? (
-          <div className="rounded-xl border border-[#E7E5E4] bg-white p-8 text-sm text-[#5F6B63]">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {loading && !allowPublic ? (
+          <div className="border border-[rgba(243,239,230,0.14)] bg-[#11100D] p-8 text-sm text-[#9E978B]">
             Loading RescueByte workspace...
           </div>
-        ) : !session ? (
-          <div className="mx-auto max-w-md rounded-xl border border-[#E7E5E4] bg-white p-6">
-            <h1 className="text-lg font-semibold text-[#1C2420]">Sign in required</h1>
-            <p className="mt-2 text-sm text-[#5F6B63]">
-              Sign in with your RescueByte organization account to view listings and active handovers.
+        ) : !session && !allowPublic ? (
+          <div className="mx-auto max-w-lg border border-[rgba(243,239,230,0.18)] bg-[#11100D] p-6">
+            <span className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#C9A461]">
+              Operator Authentication
+            </span>
+            <h1 className="mt-2 font-display text-2xl text-[#F3EFE6]">Sign in to access this station</h1>
+            <p className="mt-2 text-sm text-[#9E978B]">
+              This operational workstation modifies verified chain-of-custody records and requires an authenticated organization session.
             </p>
-            <Link
-              href="/login"
-              className="mt-4 inline-flex h-11 items-center rounded-lg bg-[#14532D] px-4 text-sm font-medium text-white hover:bg-[#166534]"
-            >
-              Go to sign-in
-            </Link>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                href={`/login?next=${encodeURIComponent(pathname)}`}
+                className="inline-flex h-11 items-center border border-[#C9A461] bg-[#C9A461] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D0C0A] hover:bg-[#D6B472]"
+              >
+                Sign in to continue
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex h-11 items-center border border-[rgba(243,239,230,0.24)] px-4 text-xs uppercase tracking-[0.14em] text-[#F3EFE6] hover:border-[#C9A461]"
+              >
+                Live overview
+              </Link>
+            </div>
           </div>
         ) : (
           children
         )}
       </main>
 
-      <footer className="no-print border-t border-[#E7E5E4] bg-white px-4 py-4 text-xs text-[#5F6B63] sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <RescueByteLogo />
+      <footer className="no-print border-t border-[rgba(243,239,230,0.12)] bg-[#0D0C0A] px-4 py-5 text-xs text-[#9E978B] sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <BrandLogo size="sm" />
           <div className="flex flex-wrap items-center gap-4">
-            <span>ML unavailable: rules-based mode</span>
-            <span>AI output is advisory only; RescueByte does not certify regulatory compliance.</span>
+            <span className="font-mono-tabular text-[11px]">ML unavailable: rules-based mode</span>
+            <span>Gemini AI output is advisory only; RescueByte does not certify regulatory compliance.</span>
           </div>
         </div>
       </footer>

@@ -11,8 +11,8 @@
   5. **Demo Operator** (demo mode only): advances server clock and resets seeded demo database with explicit confirmation.
 
 ## Core Safety & Trust Contract
-- **No AI approval:** Visual AI (`AIProvider`: Amazon Bedrock Nova 2 Lite -> Google Gemini -> Offline Fallback) is strictly advisory. It can trigger an admin hold; it can never mark food safe to eat or approve a listing.
-- **No synthetic ML:** Eligibility uses deterministic Python rules with explicit rule IDs and policy version. UI states `"ML unavailable: rules-based mode"`.
+- **No AI approval:** Visual AI (`AIProvider`: Google Gemini -> Offline Fallback) is strictly advisory. It can trigger an admin hold; it can never mark food safe to eat or approve a listing.
+- **No synthetic ML or fake data:** `DEMO_MODE` defaults to `false` with zero fake pre-baked donations. Eligibility uses deterministic Python rules with explicit rule IDs and policy version. UI states `"ML unavailable: rules-based mode"`.
 - **Physical inspection gate:** Every pickup requires a passed human inspection (`FIT_TO_EAT` with all mandatory checks passed). Any failure locks out pickup (`REJECTED_AT_PICKUP`).
 - **Single-winner claiming & one-time handover:** Optimistic conditional claim + partial unique index + hashed single-use pickup token bound to donation, claim, and volunteer.
 - **Honest labeling:** Every metric, timestamp, and forecast is tagged as `Measured`, `Estimate`, `Donor supplied`, `System calculated`, `Model generated`, or `Demo simulated`. Zero regulatory compliance claims.

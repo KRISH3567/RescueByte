@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api import admin, auth, demo, donation_actions, donations, events, health, ngos, reports
 from app.clock import get_clock
 from app.config import get_settings
-from app.db.seed import ensure_schema, seed_demo_data
+from app.db.seed import ensure_schema, seed_accounts_only, seed_demo_data
 from app.db.session import get_db_manager
 from app.schemas.common import AppError, ErrorResponse
 from app.services.claim_service import run_timeout_sweep
@@ -30,9 +30,11 @@ async def lifespan(_app: FastAPI):
     settings.upload_path.mkdir(parents=True, exist_ok=True)
     db_manager = get_db_manager()
     ensure_schema(db_manager)
-    if settings.demo_mode:
-        with db_manager.SessionLocal() as db:
+    with db_manager.SessionLocal() as db:
+        if settings.demo_mode:
             seed_demo_data(db, settings=settings)
+        else:
+            seed_accounts_only(db)
 
     with db_manager.SessionLocal() as db:
         run_timeout_sweep(db, now=get_clock().now(), settings=settings)

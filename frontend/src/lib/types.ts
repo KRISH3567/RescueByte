@@ -118,3 +118,25 @@ export interface ModelStatusDto {
   policy_version: string;
   demo_mode: boolean;
 }
+
+export interface PublicListingDto {
+  id: number;
+  food_name: string;
+  category: string;
+  diet_type: string;
+  storage_form: string;
+  weight_kg: number;
+  pickup_area_hint: string;
+  pickup_deadline: string;
+  use_by_at: string;
+  has_photo: boolean;
+  donor_org_name: string;
+  status: string;
+}
+
+export interface PublicOverviewDto {
+  summary: DashboardSummaryDto;
+  verified_ngos_count: number;
+  available_listings: PublicListingDto[];
+  model_status: ModelStatusDto;
+}

@@ -44,7 +44,11 @@ export function InspectionForm({
         temperature_ok: tempOk,
         measured_weight_kg: Number(weightKg),
         fit_decision: effectiveFit,
-        notes: notes.trim() || (effectiveFit === "FIT_TO_EAT" ? "All physical checks passed." : "Failed physical inspection."),
+        notes:
+          notes.trim() ||
+          (effectiveFit === "FIT_TO_EAT"
+            ? "All physical checks passed."
+            : "Failed physical inspection."),
       };
       if (photo) {
         const fd = new FormData();
@@ -77,10 +81,16 @@ export function InspectionForm({
   ];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-[#E7E5E4] bg-white p-4 sm:p-5">
-      <div>
-        <h3 className="text-base font-semibold text-[#1C2420]">Physical pickup inspection</h3>
-        <p className="mt-1 text-xs text-[#5F6B63]">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 border border-[rgba(243,239,230,0.16)] bg-[#11100D] p-4 sm:p-5"
+    >
+      <div className="border-b border-[rgba(243,239,230,0.12)] pb-3">
+        <span className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#C9A461]">
+          Mandatory Gate
+        </span>
+        <h3 className="mt-1 font-display text-lg text-[#F3EFE6]">Physical pickup inspection</h3>
+        <p className="mt-1 text-xs text-[#9E978B]">
           Every mandatory check must pass before a handover code can be generated. Any failure blocks pickup.
         </p>
       </div>
@@ -91,17 +101,17 @@ export function InspectionForm({
             key={c.key}
             role="group"
             aria-label={c.label}
-            className="flex flex-col justify-between gap-2 rounded-lg border border-[#E7E5E4] bg-[#FAF9F6] p-3 sm:flex-row sm:items-center"
+            className="flex flex-col justify-between gap-2 border border-[rgba(243,239,230,0.14)] bg-[#0D0C0A] p-3 sm:flex-row sm:items-center"
           >
-            <span className="text-sm text-[#1C2420]">{c.label}</span>
+            <span className="text-sm text-[#F3EFE6]">{c.label}</span>
             <div className="flex shrink-0 gap-2">
               <button
                 type="button"
                 onClick={() => c.set(true)}
-                className={`min-h-11 min-w-20 rounded-lg border px-3 text-xs font-medium ${
+                className={`min-h-11 min-w-20 border px-3 text-xs font-medium ${
                   c.val
-                    ? "border-[#14532D] bg-[#14532D] text-white"
-                    : "border-[#E7E5E4] bg-white text-[#1C2420]"
+                    ? "border-[#C9A461] bg-[#C9A461] text-[#0D0C0A]"
+                    : "border-[rgba(243,239,230,0.2)] bg-[#11100D] text-[#9E978B]"
                 }`}
               >
                 Pass
@@ -112,10 +122,10 @@ export function InspectionForm({
                   c.set(false);
                   setFitDecision("UNFIT_REJECT");
                 }}
-                className={`min-h-11 min-w-20 rounded-lg border px-3 text-xs font-medium ${
+                className={`min-h-11 min-w-20 border px-3 text-xs font-medium ${
                   !c.val
-                    ? "border-[#B42318] bg-[#B42318] text-white"
-                    : "border-[#E7E5E4] bg-white text-[#1C2420]"
+                    ? "border-[#F87171] bg-[#F87171] text-[#0D0C0A]"
+                    : "border-[rgba(243,239,230,0.2)] bg-[#11100D] text-[#9E978B]"
                 }`}
               >
                 Fail
@@ -127,17 +137,17 @@ export function InspectionForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="font-medium text-[#1C2420]">Measured temp (°C)</span>
+          <span className="font-medium text-[#F3EFE6]">Measured temp (°C)</span>
           <input
             type="number"
             step="0.1"
             value={tempC}
             onChange={(e) => setTempC(e.target.value)}
-            className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+            className="mt-1 block h-11 w-full px-3 font-mono-tabular text-sm"
           />
         </label>
         <label className="block text-sm">
-          <span className="font-medium text-[#1C2420]">Measured weight (kg)</span>
+          <span className="font-medium text-[#F3EFE6]">Measured weight (kg)</span>
           <input
             type="number"
             step="0.1"
@@ -145,37 +155,37 @@ export function InspectionForm({
             required
             value={weightKg}
             onChange={(e) => setWeightKg(e.target.value)}
-            className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+            className="mt-1 block h-11 w-full px-3 font-mono-tabular text-sm"
           />
         </label>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="font-medium text-[#1C2420]">Fit decision</span>
+          <span className="font-medium text-[#F3EFE6]">Fit decision</span>
           <select
             value={effectiveFit}
             disabled={anyFailed}
             onChange={(e) => setFitDecision(e.target.value as "FIT_TO_EAT" | "UNFIT_REJECT")}
-            className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+            className="mt-1 block h-11 w-full bg-[#11100D] px-3 text-sm text-[#F3EFE6]"
           >
             <option value="FIT_TO_EAT">FIT_TO_EAT — Pass inspection</option>
             <option value="UNFIT_REJECT">UNFIT_REJECT — Block pickup</option>
           </select>
         </label>
         <label className="block text-sm">
-          <span className="font-medium text-[#1C2420]">Evidence photo (optional)</span>
+          <span className="font-medium text-[#F3EFE6]">Evidence photo (optional)</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-            className="mt-1 block h-11 w-full rounded-lg px-2 py-2 text-xs"
+            className="mt-1 block h-11 w-full px-2 py-2 text-xs"
           />
         </label>
       </div>
 
       <label className="block text-sm">
-        <span className="font-medium text-[#1C2420]">
+        <span className="font-medium text-[#F3EFE6]">
           Inspection notes {effectiveFit === "UNFIT_REJECT" ? "(reason required)" : ""}
         </span>
         <textarea
@@ -184,12 +194,12 @@ export function InspectionForm({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Record observed condition, container seal, and measured temperature"
-          className="mt-1 block w-full rounded-lg px-3 py-2 text-sm"
+          className="mt-1 block w-full px-3 py-2 text-sm"
         />
       </label>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF3F2] px-3 py-2 text-xs text-[#B42318]">
+        <p role="alert" className="border border-[rgba(248,113,113,0.4)] bg-[#181612] px-3 py-2 text-xs text-[#F87171]">
           {error}
         </p>
       )}
@@ -197,10 +207,10 @@ export function InspectionForm({
       <button
         type="submit"
         disabled={submitting}
-        className={`min-h-11 w-full rounded-lg px-4 text-sm font-medium text-white ${
+        className={`min-h-11 w-full border px-4 text-xs font-semibold uppercase tracking-[0.16em] ${
           effectiveFit === "UNFIT_REJECT"
-            ? "bg-[#B42318] hover:bg-[#991B1B]"
-            : "bg-[#14532D] hover:bg-[#166534]"
+            ? "border-[#F87171] bg-[#F87171] text-[#0D0C0A] hover:opacity-90"
+            : "border-[#C9A461] bg-[#C9A461] text-[#0D0C0A] hover:bg-[#D6B472]"
         }`}
       >
         {submitting

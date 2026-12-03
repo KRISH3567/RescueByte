@@ -1,12 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin, Upload } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import {
+  clearPendingPhoto,
+  loadPendingPhoto,
+  pendingPhotoToFile,
+} from "@/lib/pending-photo";
 import type { DonationDto } from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
+import { PhotoScanUpload } from "@/components/PhotoScanUpload";
 
 function defaultDateTimeLocal(offsetHours: number): string {
   const d = new Date(Date.now() + offsetHours * 3600 * 1000);
@@ -41,10 +47,23 @@ export default function DonateFoodPage() {
   const [windowStart, setWindowStart] = useState(() => defaultDateTimeLocal(0));
   const [pickupDeadline, setPickupDeadline] = useState(() => defaultDateTimeLocal(3));
   const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [noPhotoReason, setNoPhotoReason] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const staged = loadPendingPhoto();
+    if (staged) {
+      try {
+        setPhoto(pendingPhotoToFile(staged));
+        setPhotoPreview(staged.dataUrl);
+      } catch {
+        // ignore corrupted payload
+      }
+    }
+  }, []);
 
   const useBrowserLocation = () => {
     if (!navigator.geolocation) {
@@ -102,6 +121,7 @@ export default function DonateFoodPage() {
           method: "POST",
           body: fd,
         });
+        clearPendingPhoto();
       }
       if (submitNow) {
         await apiFetch(`/api/v1/donations/${created.id}/submit`, { method: "POST" });
@@ -122,49 +142,80 @@ export default function DonateFoodPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="border-b border-[#E7E5E4] pb-4">
-          <h1 className="text-2xl font-semibold text-[#1C2420]">List surplus food</h1>
-          <p className="mt-1 text-sm text-[#5F6B63]">
-            Donor-supplied handling facts are stored separately from AI advisory analysis and locked once claimed.
+        <div className="border-b border-[rgba(243,239,230,0.14)] pb-4">
+          <span className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#C9A461]">
+            Donor Workbench
+          </span>
+          <h1 className="mt-1 font-display text-3xl text-[#F3EFE6]">List surplus food</h1>
+          <p className="mt-1.5 text-sm text-[#9E978B]">
+            Donor-supplied handling facts are stored separately from Gemini visual screening and locked once claimed.
           </p>
         </div>
 
         {session?.user.role !== "DONOR" ? (
-          <p className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm text-[#92400E]">
+          <p className="border border-[rgba(245,158,11,0.38)] bg-[#181612] p-4 text-sm text-[#F59E0B]">
             Only verified DONOR accounts can submit food listings.
           </p>
         ) : (
-          <form onSubmit={(e) => handleSubmit(e, true)} className="space-y-6 rounded-xl border border-[#E7E5E4] bg-white p-5 sm:p-6">
+          <form onSubmit={(e) => handleSubmit(e, true)} className="space-y-6 border border-[rgba(243,239,230,0.16)] bg-[#11100D] p-5 sm:p-6">
+            <PhotoScanUpload
+              file={photo}
+              previewUrl={photoPreview}
+              onSelectFile={(f, url) => {
+                setPhoto(f);
+                setPhotoPreview(url);
+              }}
+              persistToSession
+              title="Food photo — Scan or Upload"
+              subtitle="Attached directly to your listing on submission. EXIF metadata is stripped automatically before Gemini analysis."
+            />
+
+            {!photo && (
+              <label className="block text-sm">
+                <span className="font-medium text-[#F3EFE6]">
+                  Reason if no photo (sends listing to admin review)
+                </span>
+                <input
+                  type="text"
+                  value={noPhotoReason}
+                  onChange={(e) => setNoPhotoReason(e.target.value)}
+                  placeholder="Optional if photo uploaded"
+                  className="mt-1.5 block h-11 w-full px-3 text-sm"
+                />
+              </label>
+            )}
+            {fieldErrors.photo && <span className="text-xs text-[#F87171]">{fieldErrors.photo[0]}</span>}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Food name *</span>
+                <span className="font-medium text-[#F3EFE6]">Food name *</span>
                 <input
                   type="text"
                   required
                   value={foodName}
                   onChange={(e) => setFoodName(e.target.value)}
                   placeholder="Vegetable Biryani Trays"
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Category *</span>
+                <span className="font-medium text-[#F3EFE6]">Category *</span>
                 <input
                   type="text"
                   required
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Diet type *</span>
+                <span className="font-medium text-[#F3EFE6]">Diet type *</span>
                 <select
                   value={dietType}
                   onChange={(e) => setDietType(e.target.value as typeof dietType)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full bg-[#11100D] px-3 text-sm text-[#F3EFE6]"
                 >
                   <option value="vegetarian">Vegetarian</option>
                   <option value="vegan">Vegan</option>
@@ -174,11 +225,11 @@ export default function DonateFoodPage() {
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Prepared or packaged *</span>
+                <span className="font-medium text-[#F3EFE6]">Prepared or packaged *</span>
                 <select
                   value={storageForm}
                   onChange={(e) => setStorageForm(e.target.value as typeof storageForm)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full bg-[#11100D] px-3 text-sm text-[#F3EFE6]"
                 >
                   <option value="PREPARED">Prepared food</option>
                   <option value="PACKAGED">Packaged food</option>
@@ -186,34 +237,34 @@ export default function DonateFoodPage() {
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Preparation / manufacture time *</span>
+                <span className="font-medium text-[#F3EFE6]">Preparation / manufacture time *</span>
                 <input
                   type="datetime-local"
                   required
                   value={preparedAt}
                   onChange={(e) => setPreparedAt(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Donor-declared use-by time *</span>
+                <span className="font-medium text-[#F3EFE6]">Donor-declared use-by time *</span>
                 <input
                   type="datetime-local"
                   required
                   value={useByAt}
                   onChange={(e) => setUseByAt(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                 />
-                {fieldErrors.use_by_at && <span className="text-xs text-[#B42318]">{fieldErrors.use_by_at[0]}</span>}
+                {fieldErrors.use_by_at && <span className="text-xs text-[#F87171]">{fieldErrors.use_by_at[0]}</span>}
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Storage method *</span>
+                <span className="font-medium text-[#F3EFE6]">Storage method *</span>
                 <select
                   value={storageMethod}
                   onChange={(e) => setStorageMethod(e.target.value as typeof storageMethod)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full bg-[#11100D] px-3 text-sm text-[#F3EFE6]"
                 >
                   <option value="cold">Cold-stored (≤ 7°C)</option>
                   <option value="ambient">Ambient</option>
@@ -223,17 +274,17 @@ export default function DonateFoodPage() {
 
               <div className="text-sm">
                 <label className="block">
-                  <span className="font-medium text-[#1C2420]">Temperature (°C)</span>
+                  <span className="font-medium text-[#F3EFE6]">Temperature (°C)</span>
                   <input
                     type="number"
                     step="0.1"
                     disabled={tempUnknown}
                     value={tempC}
                     onChange={(e) => setTempC(e.target.value)}
-                    className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm disabled:bg-[#F4F2ED]"
+                    className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm disabled:opacity-45"
                   />
                 </label>
-                <label className="mt-2 inline-flex items-center gap-2 text-xs text-[#5F6B63]">
+                <label className="mt-2 inline-flex items-center gap-2 text-xs text-[#9E978B]">
                   <input
                     type="checkbox"
                     checked={tempUnknown}
@@ -244,7 +295,7 @@ export default function DonateFoodPage() {
               </div>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Weight (kg) *</span>
+                <span className="font-medium text-[#F3EFE6]">Weight (kg) *</span>
                 <input
                   type="number"
                   step="0.1"
@@ -252,62 +303,62 @@ export default function DonateFoodPage() {
                   required
                   value={weightKg}
                   onChange={(e) => setWeightKg(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Allergens *</span>
+                <span className="font-medium text-[#F3EFE6]">Allergens *</span>
                 <input
                   type="text"
                   required
                   value={allergens}
                   onChange={(e) => setAllergens(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 text-sm"
                 />
               </label>
             </div>
 
             {storageForm === "PACKAGED" && (
-              <div className="grid gap-4 rounded-lg border border-[#E7E5E4] bg-[#FAF9F6] p-4 sm:grid-cols-2">
+              <div className="grid gap-4 border border-[rgba(243,239,230,0.14)] bg-[#0D0C0A] p-4 sm:grid-cols-2">
                 <label className="block text-sm sm:col-span-2">
-                  <span className="font-medium text-[#1C2420]">Ingredients *</span>
+                  <span className="font-medium text-[#F3EFE6]">Ingredients *</span>
                   <input
                     type="text"
                     required
                     value={ingredients}
                     onChange={(e) => setIngredients(e.target.value)}
-                    className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                    className="mt-1.5 block h-11 w-full px-3 text-sm"
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="font-medium text-[#1C2420]">Manufacturer *</span>
+                  <span className="font-medium text-[#F3EFE6]">Manufacturer *</span>
                   <input
                     type="text"
                     required
                     value={manufacturer}
                     onChange={(e) => setManufacturer(e.target.value)}
-                    className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                    className="mt-1.5 block h-11 w-full px-3 text-sm"
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="font-medium text-[#1C2420]">Batch number *</span>
+                  <span className="font-medium text-[#F3EFE6]">Batch number *</span>
                   <input
                     type="text"
                     required
                     value={batchNumber}
                     onChange={(e) => setBatchNumber(e.target.value)}
-                    className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                    className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="font-medium text-[#1C2420]">Original expiry *</span>
+                  <span className="font-medium text-[#F3EFE6]">Original expiry *</span>
                   <input
                     type="datetime-local"
                     required
                     value={originalExpiryAt}
                     onChange={(e) => setOriginalExpiryAt(e.target.value)}
-                    className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                    className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                   />
                 </label>
               </div>
@@ -315,145 +366,117 @@ export default function DonateFoodPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm sm:col-span-2">
-                <span className="font-medium text-[#1C2420]">Packaging condition *</span>
+                <span className="font-medium text-[#F3EFE6]">Packaging condition *</span>
                 <input
                   type="text"
                   required
                   value={packagingCondition}
                   onChange={(e) => setPackagingCondition(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Exact pickup address (hidden until claimed) *</span>
+                <span className="font-medium text-[#F3EFE6]">Exact pickup address (hidden until claimed) *</span>
                 <input
                   type="text"
                   required
                   value={pickupAddress}
                   onChange={(e) => setPickupAddress(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Approximate area (shown before claim) *</span>
+                <span className="font-medium text-[#F3EFE6]">Approximate area (shown before claim) *</span>
                 <input
                   type="text"
                   required
                   value={pickupAreaHint}
                   onChange={(e) => setPickupAreaHint(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Latitude *</span>
+                <span className="font-medium text-[#F3EFE6]">Latitude *</span>
                 <input
                   type="number"
                   step="any"
                   required
                   value={pickupLat}
                   onChange={(e) => setPickupLat(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                 />
               </label>
 
               <div className="flex items-end gap-2">
                 <label className="block flex-1 text-sm">
-                  <span className="font-medium text-[#1C2420]">Longitude *</span>
+                  <span className="font-medium text-[#F3EFE6]">Longitude *</span>
                   <input
                     type="number"
                     step="any"
                     required
                     value={pickupLng}
                     onChange={(e) => setPickupLng(e.target.value)}
-                    className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                    className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                   />
                 </label>
                 <button
                   type="button"
                   onClick={useBrowserLocation}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAF9F6] px-3 text-xs font-medium text-[#1C2420] hover:bg-[#F4F2ED]"
+                  className="inline-flex h-11 items-center gap-1.5 border border-[rgba(243,239,230,0.22)] bg-[#181612] px-3 text-xs font-medium text-[#F3EFE6] hover:border-[#C9A461]"
                 >
-                  <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
                   Locate
                 </button>
               </div>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Pickup window start *</span>
+                <span className="font-medium text-[#F3EFE6]">Pickup window start *</span>
                 <input
                   type="datetime-local"
                   required
                   value={windowStart}
                   onChange={(e) => setWindowStart(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                 />
               </label>
 
               <label className="block text-sm">
-                <span className="font-medium text-[#1C2420]">Pickup deadline *</span>
+                <span className="font-medium text-[#F3EFE6]">Pickup deadline *</span>
                 <input
                   type="datetime-local"
                   required
                   value={pickupDeadline}
                   onChange={(e) => setPickupDeadline(e.target.value)}
-                  className="mt-1 block h-11 w-full rounded-lg px-3 font-mono-tabular text-sm"
+                  className="mt-1.5 block h-11 w-full px-3 font-mono-tabular text-sm"
                 />
                 {fieldErrors.pickup_deadline && (
-                  <span className="text-xs text-[#B42318]">{fieldErrors.pickup_deadline[0]}</span>
+                  <span className="text-xs text-[#F87171]">{fieldErrors.pickup_deadline[0]}</span>
                 )}
               </label>
             </div>
 
-            <div className="space-y-3 rounded-lg border border-[#E7E5E4] bg-[#FAF9F6] p-4">
-              <label className="block text-sm">
-                <span className="flex items-center gap-2 font-medium text-[#1C2420]">
-                  <Upload className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
-                  Food photo (JPEG, PNG, WebP — EXIF GPS stripped automatically)
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-                  className="mt-2 block w-full rounded-lg bg-white px-3 py-2 text-xs"
-                />
-              </label>
-              {!photo && (
-                <label className="block text-sm">
-                  <span className="font-medium text-[#1C2420]">Reason if no photo (sends listing to admin review)</span>
-                  <input
-                    type="text"
-                    value={noPhotoReason}
-                    onChange={(e) => setNoPhotoReason(e.target.value)}
-                    placeholder="Optional if photo uploaded"
-                    className="mt-1 block h-11 w-full rounded-lg px-3 text-sm"
-                  />
-                </label>
-              )}
-              {fieldErrors.photo && <span className="text-xs text-[#B42318]">{fieldErrors.photo[0]}</span>}
-            </div>
-
             {error && (
-              <div role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF3F2] px-4 py-3 text-xs text-[#B42318]">
+              <div role="alert" className="border border-[rgba(248,113,113,0.4)] bg-[#181612] px-4 py-3 text-xs text-[#F87171]">
                 {error}
               </div>
             )}
 
-            <div className="flex flex-wrap justify-end gap-3">
+            <div className="flex flex-wrap justify-end gap-3 border-t border-[rgba(243,239,230,0.12)] pt-4">
               <button
                 type="button"
                 disabled={busy}
                 onClick={(e) => handleSubmit(e, false)}
-                className="min-h-11 rounded-lg border border-[#E7E5E4] bg-white px-4 text-sm font-medium text-[#1C2420] hover:bg-[#F4F2ED]"
+                className="min-h-11 border border-[rgba(243,239,230,0.24)] bg-[#0D0C0A] px-4 text-xs uppercase tracking-[0.14em] text-[#F3EFE6] hover:border-[#C9A461]"
               >
                 Save draft
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="min-h-11 rounded-lg bg-[#14532D] px-5 text-sm font-medium text-white hover:bg-[#166534] disabled:opacity-50"
+                className="min-h-11 border border-[#C9A461] bg-[#C9A461] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D0C0A] hover:bg-[#D6B472] disabled:opacity-50"
               >
                 {busy ? "Submitting..." : "Submit for review"}
               </button>

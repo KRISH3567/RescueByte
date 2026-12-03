@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     policy_version: str = "2026.12.v1"
     app_env: str = "development"
-    demo_mode: bool = True
+    demo_mode: bool = False
     session_secret: str = "dev-insecure-change-me-in-env-32bytes"
     cors_origins: str = "http://localhost:3000"
 

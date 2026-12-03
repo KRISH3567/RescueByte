@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_app_settings
+from app.api.deps import get_app_clock, get_app_settings
 from app.config import Settings
 from tests.conftest import login_client
 
@@ -64,3 +64,56 @@ def test_model_status_requires_auth_and_reports_fallback(client: TestClient):
     data = res.json()
     assert data["status"] == "FALLBACK"
     assert data["ml_status"] == "ML unavailable: rules-based mode"
+
+
+def test_public_overview_sanitized_and_seed_accounts_only(tmp_path):
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+
+    from app.clock import FixedClock
+    from app.db.models import Donation, ImpactEvent, Organization, User
+    from app.db.seed import ensure_schema, seed_accounts_only
+    from app.db.session import get_db_manager
+    from app.main import create_app
+
+    db_file = tmp_path / "clean_prod.db"
+    upload_dir = tmp_path / "uploads"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    clean_settings = Settings(
+        demo_mode=False,
+        database_url=f"sqlite:///{db_file.as_posix()}",
+        demo_database_url=f"sqlite:///{db_file.as_posix()}",
+        upload_dir=str(upload_dir),
+        session_secret="test-secret-32-bytes-long-rescuebyte",
+        ai_provider="fallback",
+        gemini_api_key="",
+    )
+    clock = FixedClock(datetime(2026, 12, 3, 9, 0, 0, tzinfo=UTC))
+    db_manager = get_db_manager()
+    db_manager.settings = clean_settings
+    db_manager.reconfigure(clean_settings.active_database_url)
+    ensure_schema(db_manager)
+    with db_manager.SessionLocal() as db:
+        seed_accounts_only(db, clock=clock)
+        assert db.scalar(select(func.count(Donation.id))) == 0
+        assert db.scalar(select(func.count(ImpactEvent.id))) == 0
+        assert db.scalar(select(func.count(Organization.id))) == 4
+        assert db.scalar(select(func.count(User.id))) == 5
+
+    app = create_app()
+    app.dependency_overrides[get_app_settings] = lambda: clean_settings
+    app.dependency_overrides[get_app_clock] = lambda: clock
+    try:
+        with TestClient(app) as c:
+            res = c.get("/api/v1/public/overview")
+            assert res.status_code == 200
+            body = res.json()
+            assert body["verified_ngos_count"] == 2
+            assert body["available_listings"] == []
+            assert body["summary"]["rescued_weight_kg"] == 0.0
+            assert body["model_status"]["demo_mode"] is False
+            for item in body["available_listings"]:
+                assert "pickup_address" not in item
+    finally:
+        db_manager.engine.dispose()

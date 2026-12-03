@@ -1,5 +1,14 @@
 <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="2" y="4" width="24" height="20" rx="5" fill="#14532D" />
-  <path d="M8.5 14.5C8.5 10.9 11.4 8 15 8H19.5V12.5C19.5 16.1 16.6 19 13 19H8.5V14.5Z" fill="#FAF9F6" />
-  <path d="M11.5 16L16.5 11" stroke="#166534" stroke-width="1.8" stroke-linecap="round" />
+  <rect width="28" height="28" fill="#0D0C0A" />
+  <polygon
+    points="14,3 23.5,8.5 23.5,19.5 14,25 4.5,19.5 4.5,8.5"
+    stroke="#C9A461"
+    stroke-width="1.4"
+  />
+  <path
+    d="M10 14H18M14 10V18"
+    stroke="#F3EFE6"
+    stroke-width="1.25"
+    stroke-linecap="square"
+  />
 </svg>

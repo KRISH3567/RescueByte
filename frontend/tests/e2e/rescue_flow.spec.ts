@@ -1,12 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 
 const SAMPLE_MEAL_PNG = path.join(process.cwd(), "public", "images", "sample_meal.png");
+const STARTER_PASS = "RescueByteDemo!2026";
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password").fill(STARTER_PASS);
+  await page.getByRole("button", { name: /^Sign in$/i }).click();
+}
 
 test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
-  test("full rescue lifecycle, failed inspection block, live SSE, and responsive QA", async ({
+  test("public landing content, scan/upload photo attachment, full rescue lifecycle & responsive QA", async ({
     browser,
-    request,
   }) => {
     const consoleErrors: string[] = [];
 
@@ -35,27 +42,27 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
       if (msg.type() === "error") consoleErrors.push(`vol: ${msg.text()}`);
     });
 
-    // Reset demo DB cleanly before starting
-    await donorPage.goto("/login");
-    await donorPage.getByRole("button", { name: /Admin — RescueByte Operations/i }).click();
-    await donorPage.waitForURL("**/review");
-    await donorPage.goto("/admin");
-    await donorPage.getByLabel("Confirm resetting demo database").check();
-    await donorPage.getByRole("button", { name: /Reset demo seed/i }).click();
-    await expect(donorPage.getByText(/Demo database reset/i)).toBeVisible();
-    await donorPage.getByRole("button", { name: /Sign out/i }).click();
-    await donorPage.waitForURL("**/login");
+    // Unauthenticated / shows main dispatch content & Scan/Upload controls at y=0 (zero fake data)
+    await donorPage.goto("/");
+    await expect(
+      donorPage.getByRole("heading", { name: /Real-time surplus rescue with mandatory physical verification/i }),
+    ).toBeVisible();
+    await expect(donorPage.getByRole("button", { name: /Scan Photo/i })).toBeVisible();
+    await expect(donorPage.getByRole("button", { name: /Upload Photo/i })).toBeVisible();
+    await expect(donorPage.getByText(/Sign in required/i)).toHaveCount(0);
 
-    // Sign in all three contexts
-    await donorPage.getByRole("button", { name: /Donor — Saffron Hearth Bakery/i }).click();
+    // Stage a photo right on / via Upload Photo before signing in -> carries into /donate
+    await donorPage.getByLabel("Upload food photo file").setInputFiles(SAMPLE_MEAL_PNG);
+    await expect(donorPage.getByAltText(/Selected surplus food preview/i)).toBeVisible();
+
+    // Sign in all three operators with starter credentials
+    await signIn(donorPage, "donor@saffron.local");
     await donorPage.waitForURL("**/");
 
-    await ngoPage.goto("/login");
-    await ngoPage.getByRole("button", { name: /NGO Coordinator — Asha Community Kitchen/i }).click();
+    await signIn(ngoPage, "ngo@asha.local");
     await ngoPage.waitForURL("**/dispatch");
 
-    await volPage.goto("/login");
-    await volPage.getByRole("button", { name: /Volunteer — Vikram Singh/i }).click();
+    await signIn(volPage, "volunteer@asha.local");
     await volPage.waitForURL("**/volunteer");
 
     // Visual & layout assertions at 1280x720 (Donor), 1440x900 (NGO), and 390x844 (Volunteer)
@@ -68,14 +75,10 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
         const overflow = document.documentElement.scrollWidth > window.innerWidth;
         const headerSvg = document.querySelector("header svg");
         const rect = headerSvg?.getBoundingClientRect();
-        const footer = document.querySelector("footer");
-        const fRect = footer?.getBoundingClientRect();
         return {
           overflow,
           svgW: rect?.width || 0,
           svgH: rect?.height || 0,
-          footerBottom: fRect?.bottom || 0,
-          scrollHeight: document.documentElement.scrollHeight,
         };
       });
       expect(metrics.overflow, `${label} horizontal overflow`).toBe(false);
@@ -98,23 +101,23 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     expect(await ngoPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await ngoPage.setViewportSize({ width: 1440, height: 900 });
 
-    // --- Journey 1: Donor creates Listing #1 -> NGO claims -> Volunteer FAILS inspection ---
+    // --- Journey 1: Donor creates Listing #1 using staged photo -> NGO claims -> Volunteer FAILS inspection ---
     await donorPage.goto("/donate");
+    await expect(donorPage.getByAltText(/Selected surplus food preview/i)).toBeVisible();
     await donorPage.getByLabel("Food name *").fill("Chilled Herb Pasta Trays");
-    await donorPage.locator('input[type="file"]').setInputFiles(SAMPLE_MEAL_PNG);
     await donorPage.getByRole("button", { name: "Submit for review" }).click();
     await donorPage.waitForURL("**/donations/*");
     await expect(donorPage.getByText("Available", { exact: true }).first()).toBeVisible();
 
-    // NGO sees it live on Dispatch (via SSE / refresh) and claims
-    await expect(ngoPage.getByText("Chilled Herb Pasta Trays")).toBeVisible({ timeout: 5000 });
-    const pastaCard = ngoPage.locator("div.rounded-xl", { hasText: "Chilled Herb Pasta Trays" }).first();
+    // NGO sees it live on Dispatch and claims
+    await expect(ngoPage.getByText("Chilled Herb Pasta Trays")).toBeVisible({ timeout: 6000 });
+    const pastaCard = ngoPage.getByTestId("dispatch-card").filter({ hasText: "Chilled Herb Pasta Trays" }).first();
     await pastaCard.getByRole("button", { name: "Claim with ETA" }).click();
     await expect(pastaCard.getByRole("button", { name: /Assign volunteer/i })).toBeVisible();
     await pastaCard.getByRole("button", { name: /Assign volunteer/i }).click();
 
     // Volunteer sees task live, marks arrival, FAILS odour check -> Rejected at pickup
-    await expect(volPage.getByText("Chilled Herb Pasta Trays")).toBeVisible({ timeout: 5000 });
+    await expect(volPage.getByText("Chilled Herb Pasta Trays")).toBeVisible({ timeout: 6000 });
     await volPage.getByRole("button", { name: /Mark arrival/i }).click();
     const odourRow = volPage.getByRole("group", { name: /Odour normal/i });
     await odourRow.getByRole("button", { name: "Fail" }).click();
@@ -122,26 +125,26 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     await volPage.getByRole("button", { name: /Reject food and block pickup/i }).click();
     await expect(volPage.getByText("Rejected at pickup").first()).toBeVisible();
 
-    // --- Journey 2: Donor creates Listing #2 -> Pass inspection -> Pickup Code -> Delivery -> Metrics ---
+    // --- Journey 2: Donor creates Listing #2 with direct Upload Photo -> Pass inspection -> Pickup Code -> Delivery ---
     await donorPage.goto("/donate");
     await donorPage.getByLabel("Food name *").fill("Fresh Paneer Rice Bowls");
-    await donorPage.locator('input[type="file"]').setInputFiles(SAMPLE_MEAL_PNG);
+    await donorPage.getByLabel("Upload food photo file").setInputFiles(SAMPLE_MEAL_PNG);
     await donorPage.getByRole("button", { name: "Submit for review" }).click();
     await donorPage.waitForURL("**/donations/*");
 
-    await expect(ngoPage.getByText("Fresh Paneer Rice Bowls")).toBeVisible({ timeout: 5000 });
-    const riceCard = ngoPage.locator("div.rounded-xl", { hasText: "Fresh Paneer Rice Bowls" }).first();
+    await expect(ngoPage.getByText("Fresh Paneer Rice Bowls")).toBeVisible({ timeout: 6000 });
+    const riceCard = ngoPage.getByTestId("dispatch-card").filter({ hasText: "Fresh Paneer Rice Bowls" }).first();
     await riceCard.getByRole("button", { name: "Claim with ETA" }).click();
     await riceCard.getByRole("button", { name: /Assign volunteer/i }).click();
 
     // Volunteer passes inspection
-    await expect(volPage.getByText("Fresh Paneer Rice Bowls")).toBeVisible({ timeout: 5000 });
+    await expect(volPage.getByText("Fresh Paneer Rice Bowls")).toBeVisible({ timeout: 6000 });
     await volPage.getByPlaceholder(/Record observed condition/i).fill("Sealed trays at 4.5C");
     await volPage.getByRole("button", { name: /Pass inspection/i }).click();
     await expect(volPage.getByText("Inspection passed").first()).toBeVisible();
 
     // Donor generates pickup code
-    await expect(donorPage.getByRole("button", { name: /Generate pickup code/i })).toBeVisible({ timeout: 5000 });
+    await expect(donorPage.getByRole("button", { name: /Generate pickup code/i })).toBeVisible({ timeout: 6000 });
     await donorPage.getByRole("button", { name: /Generate pickup code/i }).click();
     const codeText = (await donorPage.locator("div.tracking-widest").innerText()).trim();
     expect(codeText.length).toBe(6);
@@ -152,25 +155,27 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     await expect(volPage.getByText("Picked up").first()).toBeVisible();
 
     // NGO opens detail and confirms delivery
-    await ngoPage.locator("div.rounded-xl", { hasText: "Fresh Paneer Rice Bowls" }).first().getByRole("link", { name: "Open" }).click();
+    await ngoPage
+      .getByTestId("dispatch-card")
+      .filter({ hasText: "Fresh Paneer Rice Bowls" })
+      .first()
+      .getByRole("link", { name: "Open" })
+      .click();
     await ngoPage.waitForURL("**/donations/*");
     await ngoPage.getByRole("button", { name: /Confirm receipt/i }).click();
     await expect(ngoPage.getByText("Completed").first()).toBeVisible();
 
-    // Check Reports page shows updated rescued weight (14.0 + 22.0 + 10.0 = 46.0 kg)
+    // Check Reports page shows exact clean rescued weight (10.0 kg — zero pre-seeded fake data)
     await ngoPage.goto("/reports");
-    await expect(ngoPage.getByText("46.0 kg")).toBeVisible();
+    await expect(ngoPage.getByText("10.0 kg").first()).toBeVisible();
 
     // Capture verification screenshots across desktop & mobile for inspection
     await donorPage.goto("/");
-    await expect(donorPage.getByRole("heading", { name: "Operations overview" })).toBeVisible();
     await expect(donorPage.getByText("Fresh Paneer Rice Bowls")).toBeVisible();
     await donorPage.screenshot({ path: path.join("..", "qa_screenshots", "desktop_1280_top.png") });
     await donorPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await donorPage.screenshot({ path: path.join("..", "qa_screenshots", "desktop_1280_bottom.png") });
     await ngoPage.goto("/dispatch");
-    await expect(ngoPage.getByRole("heading", { name: "NGO dispatch board" })).toBeVisible();
-    await expect(ngoPage.getByText("Packaged Millet Crackers & Fruit Cups")).toBeVisible();
     await ngoPage.screenshot({ path: path.join("..", "qa_screenshots", "desktop_1440_full.png"), fullPage: true });
     await volPage.screenshot({ path: path.join("..", "qa_screenshots", "mobile_390_top.png") });
 

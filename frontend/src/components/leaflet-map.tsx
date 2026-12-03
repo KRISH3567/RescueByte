@@ -54,8 +54,8 @@ export function DispatchLeafletMap({
       leaflet
         .circleMarker([centerLat, centerLng], {
           radius: 8,
-          color: "#14532D",
-          fillColor: "#14532D",
+          color: "#C9A461",
+          fillColor: "#C9A461",
           fillOpacity: 0.9,
         })
         .addTo(mapInstance)
@@ -65,8 +65,8 @@ export function DispatchLeafletMap({
         const marker = leaflet
           .circleMarker([m.lat, m.lng], {
             radius: 7,
-            color: "#D97706",
-            fillColor: "#D97706",
+            color: "#F59E0B",
+            fillColor: "#F59E0B",
             fillOpacity: 0.85,
           })
           .addTo(mapInstance)
@@ -90,13 +90,13 @@ export function DispatchLeafletMap({
   return (
     <div className="space-y-2">
       {tileWarning && (
-        <p className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+        <p className="border border-[rgba(245,158,11,0.38)] bg-[#181612] px-3 py-2 text-xs text-[#F59E0B]">
           Map tiles could not load (offline or blocked). Coordinates and straight-line distances remain active in list view.
         </p>
       )}
       <div
         ref={containerRef}
-        className="h-80 w-full rounded-xl border border-[#E7E5E4] bg-[#F4F2ED]"
+        className="h-80 w-full border border-[rgba(243,239,230,0.16)] bg-[#11100D]"
         aria-label="OpenStreetMap dispatch map"
       />
     </div>

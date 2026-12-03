@@ -71,6 +71,151 @@ def reset_all_tables(db: Session) -> None:
     db.commit()
 
 
+def seed_accounts_only(
+    db: Session,
+    *,
+    clock: Clock | None = None,
+) -> dict[str, int]:
+    """Seed clean organization & user accounts with ZERO fake donations or fake rescue metrics."""
+    clk = clock or get_clock()
+    now = clk.now()
+
+    existing = db.scalar(select(Organization.id).limit(1))
+    if existing is not None:
+        return {"organizations": 0, "users": 0, "donations": 0}
+
+    pw_hash = hash_password(DEMO_PASSWORD)
+
+    platform_org = Organization(
+        name="RescueByte Civic Operations",
+        org_type="PLATFORM",
+        verified_status="VERIFIED",
+        fssai_number=None,
+        accepted_diet_types=[],
+        capacity_kg=0.0,
+        operating_hours_json={"open": "00:00", "close": "23:59"},
+        address="Civic Operations Desk, Bengaluru",
+        area_hint="Central Bengaluru",
+        latitude=12.9716,
+        longitude=77.5946,
+        is_demo=False,
+        created_at=now,
+    )
+    donor_saffron = Organization(
+        name="Saffron Hearth Bakery",
+        org_type="DONOR",
+        verified_status="VERIFIED",
+        fssai_number="11223344000101",
+        accepted_diet_types=["vegetarian", "egg", "vegan"],
+        capacity_kg=0.0,
+        operating_hours_json={"open": "06:00", "close": "23:00"},
+        address="42 Residency Road, Ashok Nagar, Bengaluru",
+        area_hint="Ashok Nagar",
+        latitude=12.9716,
+        longitude=77.5946,
+        is_demo=False,
+        created_at=now,
+    )
+    ngo_asha = Organization(
+        name="Asha Community Kitchen",
+        org_type="NGO",
+        verified_status="VERIFIED",
+        fssai_number="21223344000201",
+        accepted_diet_types=["vegetarian", "vegan", "egg", "non-vegetarian"],
+        capacity_kg=100.0,
+        operating_hours_json={"open": "00:00", "close": "23:59"},
+        address="14 Cambridge Road, Ulsoor, Bengaluru",
+        area_hint="Ulsoor",
+        latitude=12.9784,
+        longitude=77.6105,
+        is_demo=False,
+        created_at=now,
+    )
+    ngo_navjeevan = Organization(
+        name="Navjeevan Shelter Trust",
+        org_type="NGO",
+        verified_status="VERIFIED",
+        fssai_number="21223344000202",
+        accepted_diet_types=["vegetarian", "non-vegetarian", "egg", "vegan"],
+        capacity_kg=120.0,
+        operating_hours_json={"open": "00:00", "close": "23:59"},
+        address="9 Richmond Circle, Shantinagar, Bengaluru",
+        area_hint="Shantinagar",
+        latitude=12.9592,
+        longitude=77.5855,
+        is_demo=False,
+        created_at=now,
+    )
+    orgs = [platform_org, donor_saffron, ngo_asha, ngo_navjeevan]
+    db.add_all(orgs)
+    db.flush()
+
+    for org in orgs:
+        db.add(
+            Location(
+                organization_id=org.id,
+                label="Primary Kitchen / Hub",
+                address=org.address,
+                area_hint=org.area_hint,
+                latitude=org.latitude,
+                longitude=org.longitude,
+                created_at=now,
+            )
+        )
+
+    db.add_all(
+        [
+            User(
+                organization_id=donor_saffron.id,
+                email="donor@saffron.local",
+                full_name="Aarav Mehta",
+                role="DONOR",
+                password_hash=pw_hash,
+                is_active=True,
+                created_at=now,
+            ),
+            User(
+                organization_id=ngo_asha.id,
+                email="ngo@asha.local",
+                full_name="Priya Sharma",
+                role="NGO_COORDINATOR",
+                password_hash=pw_hash,
+                is_active=True,
+                created_at=now,
+            ),
+            User(
+                organization_id=ngo_asha.id,
+                email="volunteer@asha.local",
+                full_name="Vikram Singh",
+                role="VOLUNTEER",
+                password_hash=pw_hash,
+                is_active=True,
+                created_at=now,
+            ),
+            User(
+                organization_id=ngo_navjeevan.id,
+                email="ngo2@navjeevan.local",
+                full_name="Rohan Verma",
+                role="NGO_COORDINATOR",
+                password_hash=pw_hash,
+                is_active=True,
+                created_at=now,
+            ),
+            User(
+                organization_id=platform_org.id,
+                email="admin@rescuebyte.local",
+                full_name="Ananya Iyer",
+                role="ADMIN",
+                password_hash=pw_hash,
+                is_active=True,
+                created_at=now,
+            ),
+        ]
+    )
+    db.commit()
+    return {"organizations": len(orgs), "users": 5, "donations": 0}
+
+
 def seed_demo_data(
     db: Session,
     *,

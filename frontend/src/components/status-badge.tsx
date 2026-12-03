@@ -6,26 +6,26 @@ import { STATUS_META, formatTimeRemaining } from "@/lib/format";
 export function StatusBadge({ status }: { status: string }) {
   const meta = STATUS_META[status] || { label: status, tone: "neutral" as const };
   const toneClasses = {
-    neutral: "bg-[#F4F2ED] text-[#5F6B63] border-[#E7E5E4]",
-    forest: "bg-[#ECFDF3] text-[#14532D] border-[#BBF7D0]",
-    amber: "bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]",
-    error: "bg-[#FEF3F2] text-[#B42318] border-[#FECACA]",
+    neutral: "bg-[#181612] text-[#9E978B] border-[rgba(243,239,230,0.18)]",
+    forest: "bg-[#181612] text-[#6EE7B7] border-[rgba(110,231,183,0.32)]",
+    amber: "bg-[#181612] text-[#F59E0B] border-[rgba(245,158,11,0.38)]",
+    error: "bg-[#181612] text-[#F87171] border-[rgba(248,113,113,0.38)]",
   }[meta.tone];
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${toneClasses}`}
+      className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono-tabular text-[11px] uppercase tracking-[0.08em] ${toneClasses}`}
     >
       <span
         aria-hidden="true"
-        className={`h-1.5 w-1.5 rounded-full ${
+        className={`h-1.5 w-1.5 ${
           meta.tone === "forest"
-            ? "bg-[#166534]"
+            ? "bg-[#6EE7B7]"
             : meta.tone === "amber"
-              ? "bg-[#D97706]"
+              ? "bg-[#F59E0B]"
               : meta.tone === "error"
-                ? "bg-[#B42318]"
-                : "bg-[#5F6B63]"
+                ? "bg-[#F87171]"
+                : "bg-[#9E978B]"
         }`}
       />
       {meta.label}
@@ -44,10 +44,10 @@ export function CountdownChip({
 }) {
   const text = formatTimeRemaining(targetIso, serverOffsetMs);
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono-tabular text-xs text-[#5F6B63]">
-      <Clock className="h-3.5 w-3.5 text-[#5F6B63]" strokeWidth={1.5} aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 font-mono-tabular text-xs text-[#9E978B]">
+      <Clock className="h-3.5 w-3.5 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
       <span>{label}:</span>
-      <span className="font-medium text-[#1C2420]">{text}</span>
+      <span className="font-medium text-[#F3EFE6]">{text}</span>
     </span>
   );
 }

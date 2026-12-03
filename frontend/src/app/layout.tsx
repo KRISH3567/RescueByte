@@ -4,15 +4,15 @@ import { AuthProvider } from "@/lib/auth-context";
 import { ErrorBoundary } from "@/components/error-boundary";
 
 export const metadata: Metadata = {
-  title: "RescueByte — Real-Time Food Rescue Network",
+  title: "RescueByte — Surplus Food Dispatch & Verification",
   description:
-    "Surplus food rescue dispatch, mandatory physical inspection, and verified NGO handover platform.",
+    "Verified surplus food rescue ledger with mandatory physical inspection, one-time pickup tokens, and Gemini advisory screening.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#FAF9F6] text-[#1C2420]">
+      <body className="min-h-screen bg-[#0D0C0A] text-[#F3EFE6] antialiased">
         <ErrorBoundary>
           <AuthProvider>{children}</AuthProvider>
         </ErrorBoundary>

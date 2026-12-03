@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Mail, MapPin, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { formatIST } from "@/lib/format";
@@ -15,48 +15,30 @@ import type {
   DashboardSummaryDto,
   DonationDto,
   PublicListingDto,
+  PublicNgoOptionDto,
   PublicOverviewDto,
 } from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
 import { CountdownChip, StatusBadge } from "@/components/status-badge";
 
+const CORE_POINTS = [
+  "Free AI food photo scan — open to everyone",
+  "Verified donor shops — list batch with photo proof",
+  "Live 5 km NGO match & volunteer 5-check handover",
+] as const;
+
 const FOOD_SOURCES = [
-  {
-    title: "Shops & Bakeries",
-    detail: "Bread, buns, and fresh trays close to their use-by time that did not sell.",
-  },
-  {
-    title: "Hotels & Kitchens",
-    detail: "Clean untouched cooked dishes left after lunch or dinner service.",
-  },
-  {
-    title: "Offices & Events",
-    detail: "Sealed extra catering meals packed after meetings and gatherings.",
-  },
+  { label: "Bakeries", note: "Unsold daily loaves & packs" },
+  { label: "Kitchens", note: "Untouched surplus cooked trays" },
+  { label: "Events", note: "Sealed canteen meal boxes" },
 ] as const;
 
 const PROTOCOL_STEPS = [
-  {
-    num: "01",
-    title: "Free food photo check",
-    body: "Anyone can scan or upload a food photo with no sign-in to run an advisory visual check.",
-  },
-  {
-    num: "02",
-    title: "Donor shop verification & proof",
-    body: "Shops and donors verify their kitchen details, attach food proof, and submit the batch to NGOs.",
-  },
-  {
-    num: "03",
-    title: "NGO claim & volunteer 5 checks",
-    body: "A nearby NGO claims the batch and a registered volunteer arrives to run five physical quality checks.",
-  },
-  {
-    num: "04",
-    title: "Handover code & EOD reports",
-    body: "A one-time pickup code logs delivery straight into live dispatch, admin audit logs, and daily reports.",
-  },
+  { num: "01", title: "Scan food photo free", body: "Instant visual check with no login." },
+  { num: "02", title: "Verify shop & donate", body: "Attach tray proof to list food." },
+  { num: "03", title: "NGO & volunteer check", body: "Claim in 5 km and 5 physical checks." },
+  { num: "04", title: "Handover & live report", body: "One-time code updates impact log." },
 ] as const;
 
 export default function OverviewPage() {
@@ -66,6 +48,7 @@ export default function OverviewPage() {
   const [donations, setDonations] = useState<DonationDto[]>([]);
   const [publicOverview, setPublicOverview] = useState<PublicOverviewDto | null>(null);
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
+  const [ngos, setNgos] = useState<PublicNgoOptionDto[]>([]);
   const [error, setError] = useState("");
 
   const [stagedFile, setStagedFile] = useState<File | null>(null);
@@ -87,6 +70,8 @@ export default function OverviewPage() {
   const loadData = useCallback(async () => {
     if (authLoading) return;
     try {
+      const pub = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
+      setNgos(pub.verified_ngos || []);
       if (session) {
         const [dList, sum] = await Promise.all([
           apiFetch<DonationDto[]>("/api/v1/donations"),
@@ -96,7 +81,6 @@ export default function OverviewPage() {
         setSummary(sum);
         setPublicOverview(null);
       } else {
-        const pub = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
         setPublicOverview(pub);
         setSummary(pub.summary);
         setDonations([]);
@@ -132,63 +116,70 @@ export default function OverviewPage() {
 
   return (
     <AppShell allowPublic fullBleed onLiveRefresh={loadData}>
-      {/* 1. First Page Above-the-Fold Scene Hero: 2-3 Line Motive + Free Photo Intake Directly Inside First Viewport */}
-      <section className="relative w-full overflow-hidden bg-[#121714] text-[#F4F5F4]">
+      {/* 1. First Page Scene Hero: Ultra-Short Motive + Shield Palette + Top Free Photo Intake */}
+      <section className="relative w-full overflow-hidden bg-[#10281B] text-[#F4F6F4]">
         <img
           src="/images/backdrop-kitchen.webp"
-          alt="Stainless kitchen trays of cooked vegetables and herbs ready for food rescue"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-60"
+          alt="Stainless kitchen trays of cooked vegetables and herbs ready for rescue pickup"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(100deg, rgba(16, 21, 18, 0.96) 0%, rgba(16, 21, 18, 0.88) 52%, rgba(16, 21, 18, 0.72) 100%)",
+              "linear-gradient(105deg, rgba(13, 36, 24, 0.96) 0%, rgba(18, 52, 35, 0.86) 52%, rgba(16, 40, 27, 0.68) 100%)",
           }}
         />
 
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-12 lg:grid-cols-12 lg:px-8 lg:py-16">
-          {/* Left: Concise 2-3 Line Motive & Clear Paths */}
           <div className="space-y-5 lg:col-span-6">
             <p className="font-num text-xs font-medium text-[#E59F3E]">
-              Free food check · Verified donors · 5 km NGO & volunteer dispatch
+              Save near-expiry food · Feed nearby people
             </p>
             <h1 className="font-display text-3xl font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-5xl">
               Route surplus food to nearby NGOs before time runs out
             </h1>
-            <p className="max-w-xl text-[15.5px] leading-[1.6] text-[#DCE2DE]">
-              Good food goes to waste every day when use-by dates come near. RescueByte lets anyone scan food photos free, lets verified shops donate with proof, and sends local NGOs and volunteers within 5 km to share meals.
+            <p className="text-[15.5px] leading-relaxed text-[#DCE5DF]">
+              Don&apos;t throw fresh extra food out. Connect shops, verified NGOs, and volunteers within 5 km.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <ul className="space-y-2 text-sm text-[#EAF1EC]">
+              {CORE_POINTS.map((pt) => (
+                <li key={pt} className="flex items-center gap-2.5">
+                  <Check className="h-4 w-4 shrink-0 text-[#86EFAC]" strokeWidth={2} aria-hidden="true" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={session ? "/donate" : "/login?tab=donor"}
-                className="inline-flex min-h-11 items-center rounded-lg bg-[#E59F3E] px-5 py-2.5 text-sm font-semibold text-[#141715] hover:bg-[#EDA94C]"
+                className="inline-flex min-h-11 items-center rounded-lg bg-[#E59F3E] px-5 py-2.5 text-sm font-semibold text-[#111A15] hover:bg-[#EDA94C]"
               >
                 {session ? "Donate & attach proof" : "Verify shop & donate"}
               </Link>
               <Link
                 href={session?.user.role === "VOLUNTEER" ? "/volunteer" : "/login?tab=volunteer"}
-                className="inline-flex min-h-11 items-center rounded-lg border border-white/25 px-4 py-2.5 text-sm font-medium text-white hover:border-[#E59F3E] hover:text-[#E59F3E]"
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/25 px-4 py-2.5 text-sm font-medium text-white hover:border-[#86EFAC] hover:text-[#86EFAC]"
               >
-                {session?.user.role === "VOLUNTEER" ? "Volunteer tasks" : "Register as volunteer"}
+                {session?.user.role === "VOLUNTEER" ? "Volunteer tasks" : "Join volunteer"}
               </Link>
               <Link
-                href="/dispatch"
-                className="inline-flex min-h-11 items-center gap-1.5 px-2 py-2.5 text-sm font-medium text-[#D7DDD9] hover:text-white"
+                href="/login?tab=ngo"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2 py-2.5 text-sm font-medium text-[#86EFAC] hover:text-white"
               >
-                Live dispatch
+                Partner NGO
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
           </div>
 
-          {/* Right: Photo Intake Right Inside First Screen (Free Visual Check for All Visitors) */}
           <div id="photo-intake" className="space-y-3 lg:col-span-6">
             {attachableDonations.length > 0 && (
-              <label className="block text-xs font-medium text-[#D7DDD9]">
-                Attach photo to your open batch
+              <label className="block text-xs font-medium text-[#DCE5DF]">
+                Attach photo to open batch
                 <select
                   value={selectedDraftId}
                   onChange={(e) => setSelectedDraftId(e.target.value)}
@@ -216,22 +207,20 @@ export default function OverviewPage() {
               persistToSession={!targetAttachId}
               enablePublicScan={!targetAttachId}
               title="Photo intake & free food scan"
-              subtitle="Scan or upload any food tray photo free for visual screening—no account needed. Verify your shop only if you want to assign an NGO."
+              subtitle="Scan or upload any tray photo free — sign in only to assign an NGO."
             />
 
             {stagedPreview && !targetAttachId && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
                 <span className="text-xs font-medium text-[#14532D]">
-                  {session
-                    ? "Photo ready to submit with donation proof"
-                    : "Verify your shop details to route this food to an NGO"}
+                  {session ? "Photo ready for donation proof" : "Verify your shop to route this batch"}
                 </span>
                 <button
                   type="button"
                   onClick={() => router.push(session ? "/donate" : "/login?tab=donor")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#134E32] px-3.5 text-xs font-medium text-white hover:bg-[#0D3824]"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423]"
                 >
-                  {session ? "Donate & add proof" : "Verify & donate"}
+                  {session ? "Donate & proof" : "Verify & donate"}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
               </div>
@@ -240,61 +229,65 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* 2. Edge-to-Edge Main Sources Band */}
-      <section className="w-full border-b border-[#DCE0DD] bg-[#EAECEB]">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-8 sm:grid-cols-3 lg:px-8">
-          {FOOD_SOURCES.map((source) => (
-            <div key={source.title} className="space-y-1">
-              <div className="text-sm font-semibold text-[#141715]">{source.title}</div>
-              <p className="text-xs leading-relaxed text-[#48504B]">{source.detail}</p>
+      {/* 2. Emerald Shield Split Visual Showcase — Food Sources & Bold Tabular Impact */}
+      <section className="w-full bg-[#16462F] text-white">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:px-8">
+          <div className="overflow-hidden rounded-xl ring-1 ring-white/15 lg:col-span-5">
+            <img
+              src="/images/backdrop-harvest.webp"
+              alt="Fresh bread loaves, apples, and leafy greens ready for shelter rescue"
+              className="aspect-[16/9] w-full object-cover"
+            />
+          </div>
+
+          <div className="space-y-6 lg:col-span-7">
+            {summary && (
+              <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+                <div>
+                  <dt className="text-xs text-[#BCE0CA]">Rescued food</dt>
+                  <dd className="mt-1 font-num text-3xl font-semibold text-white tabular-nums">
+                    {summary.rescued_weight_kg.toFixed(1)} kg
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[#BCE0CA]">Meals served</dt>
+                  <dd className="mt-1 font-num text-3xl font-semibold text-[#E59F3E] tabular-nums">
+                    {summary.estimated_servings.toFixed(0)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[#BCE0CA]">Open batches</dt>
+                  <dd className="mt-1 font-num text-3xl font-semibold text-white tabular-nums">
+                    {activeCount}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[#BCE0CA]">Pass rate</dt>
+                  <dd className="mt-1 font-num text-3xl font-semibold text-[#86EFAC] tabular-nums">
+                    {summary.inspection_pass_rate !== null
+                      ? `${(summary.inspection_pass_rate * 100).toFixed(0)}%`
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+            )}
+
+            <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-5">
+              {FOOD_SOURCES.map((s) => (
+                <div key={s.label}>
+                  <div className="text-sm font-semibold text-[#E59F3E]">{s.label}</div>
+                  <div className="mt-0.5 text-xs text-[#DCE5DF]">{s.note}</div>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </section>
 
-      {/* 3. Open Telemetry & Hairline Batch Ledger */}
-      <div className="mx-auto max-w-7xl space-y-12 px-6 py-10 lg:px-8">
-        {summary && (
-          <dl className="grid grid-cols-2 gap-6 border-b border-[#DCE0DD] pb-8 lg:grid-cols-4">
-            <div className="min-w-0">
-              <dt className="text-xs font-medium text-[#48504B]">Rescued food</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#141715] tabular-nums">
-                {summary.rescued_weight_kg.toFixed(1)} kg
-              </dd>
-            </div>
-
-            <div className="min-w-0 lg:border-l lg:border-[#DCE0DD] lg:pl-6">
-              <dt className="text-xs font-medium text-[#48504B]">Estimated meals</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#141715] tabular-nums">
-                {summary.estimated_servings.toFixed(0)}
-              </dd>
-            </div>
-
-            <div className="min-w-0 lg:border-l lg:border-[#DCE0DD] lg:pl-6">
-              <dt className="text-xs font-medium text-[#48504B]">Active batches</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#141715] tabular-nums">
-                {activeCount}
-              </dd>
-            </div>
-
-            <div className="min-w-0 lg:border-l lg:border-[#DCE0DD] lg:pl-6">
-              <dt className="text-xs font-medium text-[#48504B]">Inspection pass rate</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#134E32] tabular-nums">
-                {summary.inspection_pass_rate !== null
-                  ? `${(summary.inspection_pass_rate * 100).toFixed(0)}%`
-                  : "—"}
-              </dd>
-            </div>
-          </dl>
-        )}
-
-        {error && (
-          <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
-            {error}
-          </p>
-        )}
-
-        <section>
+      {/* 3. Batches Ledger + Verified NGO Network & Contact Section */}
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-12 lg:px-8">
+        {/* Left: Live Active & Recent Batches */}
+        <section className="lg:col-span-7">
           <div className="mb-4 flex items-baseline justify-between gap-4">
             <h2 className="font-display text-2xl font-medium text-[#141715]">
               Active and recent batches
@@ -304,26 +297,30 @@ export default function OverviewPage() {
             </span>
           </div>
 
+          {error && (
+            <p role="alert" className="mb-4 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+              {error}
+            </p>
+          )}
+
           {session ? (
             donations.length === 0 ? (
-              <div className="border-y border-[#DCE0DD] py-10 text-center">
-                <p className="text-sm text-[#48504B]">
-                  No surplus batches recorded yet. Scan or upload a photo above to start one.
-                </p>
+              <div className="border-y border-[#DCE0DD] py-10 text-center text-sm text-[#48504B]">
+                No batches yet. Scan or upload a photo above to list food.
               </div>
             ) : (
               <div className="divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
                 {donations.map((d) => (
                   <div
                     key={d.id}
-                    className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
+                    className="flex flex-col justify-between gap-3 py-3.5 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span className="truncate text-sm font-medium text-[#141715]">{d.food_name}</span>
                         <StatusBadge status={d.status} />
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#48504B]">
+                      <div className="flex flex-wrap items-center gap-x-4 text-xs text-[#48504B]">
                         <span className="font-num tabular-nums">{d.weight_kg.toFixed(1)} kg</span>
                         <span>{d.diet_type}</span>
                         <span>{d.pickup_area_hint}</span>
@@ -344,7 +341,7 @@ export default function OverviewPage() {
                       )}
                       <Link
                         href={d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "/review" : `/donations/${d.id}`}
-                        className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#134E32] hover:text-[#0D3824]"
+                        className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#16462F] hover:text-[#0E2E1F]"
                       >
                         {d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "Review" : "Inspect"}
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -355,24 +352,22 @@ export default function OverviewPage() {
               </div>
             )
           ) : publicListings.length === 0 ? (
-            <div className="border-y border-[#DCE0DD] py-10 text-center">
-              <p className="text-sm text-[#48504B]">
-                No open batches available right now. Open Donate Food to submit a batch.
-              </p>
+            <div className="border-y border-[#DCE0DD] py-10 text-center text-sm text-[#48504B]">
+              No open batches right now. Donors can verify & post food above.
             </div>
           ) : (
             <div className="divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
               {publicListings.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
+                  className="flex flex-col justify-between gap-3 py-3.5 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="truncate text-sm font-medium text-[#141715]">{item.food_name}</span>
                       <StatusBadge status={item.status} />
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#48504B]">
+                    <div className="flex flex-wrap items-center gap-x-4 text-xs text-[#48504B]">
                       <span className="font-num tabular-nums">{item.weight_kg.toFixed(1)} kg</span>
                       <span>{item.diet_type}</span>
                       <span>{item.pickup_area_hint}</span>
@@ -385,7 +380,7 @@ export default function OverviewPage() {
                     </span>
                     <Link
                       href="/dispatch"
-                      className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#134E32] hover:text-[#0D3824]"
+                      className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#16462F] hover:text-[#0E2E1F]"
                     >
                       Dispatch
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -396,38 +391,105 @@ export default function OverviewPage() {
             </div>
           )}
         </section>
-      </div>
 
-      {/* 4. Full-Bleed Architectural Verification Band */}
-      <section className="w-full border-t border-white/10 bg-[#171E1A] text-[#F4F5F4]">
-        <div className="mx-auto max-w-7xl px-6 py-14 lg:px-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="font-display text-2xl font-medium text-white">
-              How every batch is verified
+        {/* Right: Verified NGO Network, Donor-NGO Matching & NGO Contact */}
+        <aside id="ngo-network" className="space-y-5 lg:col-span-5">
+          <div>
+            <p className="font-num text-xs font-medium text-[#9A4316]">NGO Network & Contact</p>
+            <h2 className="mt-1 font-display text-2xl font-medium text-[#141715]">
+              How NGOs & donors connect
             </h2>
-            <div className="flex flex-wrap items-center gap-5 text-sm">
+            <p className="mt-1 text-xs text-[#48504B]">
+              Batches auto-match verified NGOs within 5 km. Claiming unlocks pickup address and volunteer dispatch.
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#DCE0DD] rounded-xl border border-[#DCE0DD] bg-white">
+            {ngos.length === 0 ? (
+              <div className="p-4 text-xs text-[#48504B]">Partner NGOs online across 5 km pickup zones.</div>
+            ) : (
+              ngos.map((ngo) => (
+                <div key={ngo.id} className="flex items-start justify-between gap-3 p-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1.5 text-sm font-medium text-[#141715]">
+                      <ShieldCheck className="h-4 w-4 text-[#16462F]" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{ngo.name}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 text-xs text-[#48504B]">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                        {ngo.area_hint}
+                      </span>
+                      {ngo.capacity_kg && (
+                        <span className="font-num tabular-nums">{ngo.capacity_kg} kg cap</span>
+                      )}
+                      {ngo.operating_hours?.open && (
+                        <span className="font-num tabular-nums">
+                          {ngo.operating_hours.open}–{ngo.operating_hours.close}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    href="/dispatch"
+                    className="shrink-0 text-xs font-medium text-[#16462F] hover:underline"
+                  >
+                    Dispatch
+                  </Link>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#DCE0DD] bg-[#EAECEB] p-4 space-y-3">
+            <div className="text-xs font-semibold text-[#141715]">Onboard or contact RescueByte NGO Desk</div>
+            <div className="flex flex-wrap gap-2.5">
               <Link
-                href="/login?tab=volunteer"
-                className="font-medium text-[#D7DDD9] hover:text-white"
+                href="/login?tab=ngo"
+                className="inline-flex min-h-9 items-center rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423]"
               >
-                Join as volunteer
+                Register your NGO
               </Link>
               <Link
-                href="/donate"
-                className="inline-flex items-center gap-1.5 font-medium text-[#A7D8B8] hover:text-white"
+                href="/login?tab=donor"
+                className="inline-flex min-h-9 items-center rounded-lg border border-[#C4C9C5] bg-white px-3.5 text-xs font-medium text-[#141715] hover:border-[#16462F]"
               >
-                Start a batch
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                Verify donor shop
+              </Link>
+              <a
+                href="mailto:ops@rescuebyte.local"
+                className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-[#16462F] hover:underline"
+              >
+                <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                ops@rescuebyte.local
+              </a>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* 4. Compact 4-Step Verification Band */}
+      <section className="w-full border-t border-white/10 bg-[#10281B] text-[#F4F6F4]">
+        <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 className="font-display text-xl font-medium text-white">
+              How every batch moves
+            </h2>
+            <div className="flex flex-wrap items-center gap-5 text-xs font-medium">
+              <Link href="/reports" className="text-[#BCE0CA] hover:text-white">Reports</Link>
+              <Link href="/admin" className="text-[#BCE0CA] hover:text-white">Admin</Link>
+              <Link href="/login?tab=volunteer" className="text-[#E59F3E] hover:text-white">
+                Register volunteer →
               </Link>
             </div>
           </div>
 
-          <div className="mt-7 grid grid-cols-1 gap-8 border-t border-white/15 pt-7 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-6 border-t border-white/15 pt-6 lg:grid-cols-4">
             {PROTOCOL_STEPS.map((s) => (
-              <div key={s.num} className="space-y-2">
-                <div className="font-num text-sm font-medium text-[#E59F3E] tabular-nums">{s.num}</div>
-                <h3 className="font-display text-base font-medium text-white">{s.title}</h3>
-                <p className="text-xs leading-relaxed text-[#BFC6C1]">{s.body}</p>
+              <div key={s.num} className="space-y-1.5">
+                <div className="font-num text-xs font-semibold text-[#E59F3E] tabular-nums">{s.num}</div>
+                <div className="font-display text-sm font-medium text-white">{s.title}</div>
+                <p className="text-xs text-[#BCE0CA]">{s.body}</p>
               </div>
             ))}
           </div>

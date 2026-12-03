@@ -33,6 +33,19 @@ class VolunteerRegisterRequest(BaseModel):
     ngo_org_id: int | None = Field(default=None, gt=0)
 
 
+class NgoRegisterRequest(BaseModel):
+    ngo_name: str = Field(..., min_length=2, max_length=160)
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=255)
+    password: str = Field(..., min_length=8, max_length=200)
+    area_hint: str = Field(..., min_length=2, max_length=120)
+    address: str = Field(..., min_length=5, max_length=300)
+    registration_ref: str = Field(..., min_length=3, max_length=64)
+    capacity_kg: float = Field(default=60.0, gt=0, le=5000)
+    latitude: float = Field(default=12.9784, ge=-90, le=90)
+    longitude: float = Field(default=77.6105, ge=-180, le=180)
+
+
 class OrganizationOut(BaseModel):
     id: int
     name: str

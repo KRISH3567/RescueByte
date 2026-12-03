@@ -18,7 +18,7 @@ const STARTER_ACCOUNTS = [
 
 const LOCAL_ACCESS_CODE = "RescueByteDemo!2026";
 
-type AccessTab = "signin" | "donor" | "volunteer";
+type AccessTab = "signin" | "donor" | "volunteer" | "ngo";
 
 function LoginFormContent() {
   const { applySession, demoMode } = useAuth();
@@ -28,7 +28,7 @@ function LoginFormContent() {
   const initialTab = searchParams.get("tab");
 
   const [tab, setTab] = useState<AccessTab>(
-    initialTab === "donor" || initialTab === "volunteer" ? initialTab : "signin",
+    initialTab === "donor" || initialTab === "volunteer" || initialTab === "ngo" ? initialTab : "signin",
   );
 
   // Sign-in state
@@ -50,6 +50,16 @@ function LoginFormContent() {
   const [volPassword, setVolPassword] = useState("");
   const [ngoId, setNgoId] = useState("");
   const [ngos, setNgos] = useState<PublicNgoOptionDto[]>([]);
+
+  // Partner NGO registration state
+  const [ngoName, setNgoName] = useState("");
+  const [ngoCoordinator, setNgoCoordinator] = useState("");
+  const [ngoEmail, setNgoEmail] = useState("");
+  const [ngoPassword, setNgoPassword] = useState("");
+  const [ngoRegRef, setNgoRegRef] = useState("");
+  const [ngoArea, setNgoArea] = useState("Indiranagar");
+  const [ngoAddress, setNgoAddress] = useState("");
+  const [ngoCapacity, setNgoCapacity] = useState("80");
 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -156,6 +166,33 @@ function LoginFormContent() {
     }
   };
 
+  const onRegisterNgo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const data = await apiFetch<AuthMeDto>("/api/v1/auth/register-ngo", {
+        method: "POST",
+        body: JSON.stringify({
+          ngo_name: ngoName,
+          full_name: ngoCoordinator,
+          email: ngoEmail,
+          password: ngoPassword,
+          registration_ref: ngoRegRef,
+          area_hint: ngoArea,
+          address: ngoAddress,
+          capacity_kg: Number(ngoCapacity) || 80,
+        }),
+      });
+      applySession(data);
+      navigateAfterLogin(data.user.role);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "NGO registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onInstantRole = async (acctEmail: string) => {
     setError("");
     setBusy(true);
@@ -244,6 +281,22 @@ function LoginFormContent() {
             }`}
           >
             Register as volunteer
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "ngo"}
+            onClick={() => {
+              setError("");
+              setTab("ngo");
+            }}
+            className={`rounded-lg px-4 py-2 text-xs font-medium transition-colors ${
+              tab === "ngo"
+                ? "bg-[#134E32] text-white"
+                : "border border-[#DCE0DD] bg-[#F4F5F4] text-[#48504B] hover:text-[#141715]"
+            }`}
+          >
+            Partner NGO
           </button>
         </div>
       </div>
@@ -469,6 +522,123 @@ function LoginFormContent() {
                   className="min-h-11 w-full rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824] disabled:opacity-50"
                 >
                   {busy ? "Creating account..." : "Create volunteer profile"}
+                </button>
+              </form>
+            </>
+          )}
+
+          {tab === "ngo" && (
+            <>
+              <h2 className="font-display text-xl font-medium text-[#141715]">Partner as NGO / shelter</h2>
+              <p className="mt-1 text-xs text-[#48504B]">
+                Connect your community kitchen to claim nearby surplus food batches and assign pickup volunteers.
+              </p>
+              <form onSubmit={onRegisterNgo} className="mt-4 space-y-3">
+                <label className="block text-xs font-medium text-[#141715]">
+                  NGO / shelter name
+                  <input
+                    type="text"
+                    required
+                    value={ngoName}
+                    onChange={(e) => setNgoName(e.target.value)}
+                    placeholder="Seva Community Kitchen"
+                    className="mt-1 block h-10 w-full px-3 text-sm"
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-xs font-medium text-[#141715]">
+                    Coordinator name
+                    <input
+                      type="text"
+                      required
+                      value={ngoCoordinator}
+                      onChange={(e) => setNgoCoordinator(e.target.value)}
+                      placeholder="Meera Nair"
+                      className="mt-1 block h-10 w-full px-3 text-sm"
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-[#141715]">
+                    Reg / trust ID
+                    <input
+                      type="text"
+                      required
+                      value={ngoRegRef}
+                      onChange={(e) => setNgoRegRef(e.target.value)}
+                      placeholder="TRUST-4081"
+                      className="mt-1 block h-10 w-full px-3 text-sm"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-xs font-medium text-[#141715]">
+                    Service area
+                    <input
+                      type="text"
+                      required
+                      value={ngoArea}
+                      onChange={(e) => setNgoArea(e.target.value)}
+                      className="mt-1 block h-10 w-full px-3 text-sm"
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-[#141715]">
+                    Daily capacity (kg)
+                    <input
+                      type="number"
+                      min={1}
+                      max={5000}
+                      required
+                      value={ngoCapacity}
+                      onChange={(e) => setNgoCapacity(e.target.value)}
+                      className="mt-1 block h-10 w-full px-3 text-sm"
+                    />
+                  </label>
+                </div>
+                <label className="block text-xs font-medium text-[#141715]">
+                  Drop-off address
+                  <input
+                    type="text"
+                    required
+                    value={ngoAddress}
+                    onChange={(e) => setNgoAddress(e.target.value)}
+                    placeholder="12th Main, Indiranagar, Bengaluru"
+                    className="mt-1 block h-10 w-full px-3 text-sm"
+                  />
+                </label>
+                <label className="block text-xs font-medium text-[#141715]">
+                  Coordinator email
+                  <input
+                    type="email"
+                    required
+                    value={ngoEmail}
+                    onChange={(e) => setNgoEmail(e.target.value)}
+                    placeholder="coord@seva.local"
+                    className="mt-1 block h-10 w-full px-3 text-sm"
+                  />
+                </label>
+                <label className="block text-xs font-medium text-[#141715]">
+                  Password (8+ chars)
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={ngoPassword}
+                    onChange={(e) => setNgoPassword(e.target.value)}
+                    className="mt-1 block h-10 w-full px-3 text-sm"
+                  />
+                </label>
+
+                {error && (
+                  <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="min-h-11 w-full rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824] disabled:opacity-50"
+                >
+                  {busy ? "Registering NGO..." : "Register partner NGO"}
                 </button>
               </form>
             </>

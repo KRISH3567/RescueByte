@@ -125,7 +125,14 @@ def public_overview(
         "summary": summary,
         "verified_ngos_count": len(verified_ngo_rows),
         "verified_ngos": [
-            {"id": ngo.id, "name": ngo.name, "area_hint": ngo.area_hint}
+            {
+                "id": ngo.id,
+                "name": ngo.name,
+                "area_hint": ngo.area_hint,
+                "capacity_kg": ngo.capacity_kg,
+                "accepted_diet_types": ngo.accepted_diet_types,
+                "operating_hours": ngo.operating_hours_json,
+            }
             for ngo in verified_ngo_rows
         ],
         "available_listings": listings,

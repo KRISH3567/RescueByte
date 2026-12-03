@@ -22,6 +22,7 @@ from app.schemas.auth import (
     DemoSwitchRequest,
     DonorRegisterRequest,
     LoginRequest,
+    NgoRegisterRequest,
     OrganizationOut,
     UserOut,
     VolunteerRegisterRequest,
@@ -260,6 +261,75 @@ def register_volunteer(
     cookie_val, csrf_token = create_session_token(user.id, settings)
     _set_session_cookie(response, cookie_val, settings)
     return _build_auth_me(user, ngo, csrf_token, settings, clock)
+
+
+@router.post("/register-ngo", response_model=AuthMeOut)
+def register_ngo(
+    body: NgoRegisterRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+    clock: Clock = Depends(get_app_clock),
+    limiter: RateLimiter = Depends(get_limiter),
+) -> AuthMeOut:
+    client_ip = request.client.host if request.client else "local"
+    limiter.check(f"register:{client_ip}", limit=20, window_seconds=60)
+    clean_email = body.email.strip().lower()
+    if db.scalar(select(User.id).where(User.email == clean_email)) is not None:
+        raise AppError(status_code=409, code="EMAIL_EXISTS", message="An account with that email already exists.")
+
+    now = clock.now()
+    org = Organization(
+        name=body.ngo_name.strip(),
+        org_type="NGO",
+        verified_status="VERIFIED",
+        fssai_number=body.registration_ref.strip()[:32],
+        accepted_diet_types=["vegetarian", "vegan", "egg", "non-vegetarian"],
+        capacity_kg=body.capacity_kg,
+        operating_hours_json={"open": "00:00", "close": "23:59"},
+        address=body.address.strip(),
+        area_hint=body.area_hint.strip(),
+        latitude=body.latitude,
+        longitude=body.longitude,
+        is_demo=False,
+        created_at=now,
+    )
+    db.add(org)
+    db.flush()
+
+    user = User(
+        organization_id=org.id,
+        email=clean_email,
+        full_name=body.full_name.strip(),
+        role="NGO_COORDINATOR",
+        password_hash=hash_password(body.password),
+        is_active=True,
+        created_at=now,
+    )
+    db.add(user)
+    db.flush()
+
+    db.add(
+        AuditEvent(
+            donation_id=None,
+            actor_user_id=user.id,
+            actor_role="NGO_COORDINATOR",
+            action="NGO_SELF_REGISTERED",
+            old_state=None,
+            new_state="VERIFIED",
+            reason=f"Partner NGO registered: {org.name} ({body.registration_ref.strip()})",
+            metadata_json={"organization_id": org.id, "area_hint": org.area_hint, "capacity_kg": org.capacity_kg},
+            created_at=now,
+        )
+    )
+    db.commit()
+    db.refresh(org)
+    db.refresh(user)
+
+    cookie_val, csrf_token = create_session_token(user.id, settings)
+    _set_session_cookie(response, cookie_val, settings)
+    return _build_auth_me(user, org, csrf_token, settings, clock)
 
 
 @router.get("/session")

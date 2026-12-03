@@ -138,6 +138,9 @@ export interface PublicNgoOptionDto {
   id: number;
   name: string;
   area_hint: string;
+  capacity_kg?: number;
+  accepted_diet_types?: string[];
+  operating_hours?: { open?: string; close?: string };
 }
 
 export interface PublicPhotoCheckDto {

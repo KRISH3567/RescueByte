@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     demo_mode: bool = False
     session_secret: str = "dev-insecure-change-me-in-env-32bytes"
-    cors_origins: str = "http://localhost:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     database_url: str = "sqlite:///./data/rescuebyte.db"
     demo_database_url: str = "sqlite:///./data/rescuebyte_demo.db"

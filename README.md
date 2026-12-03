@@ -1,46 +1,61 @@
-# RescueByte — Google Gemini AI Food Verification & Fair-Price 5 km Rescue
+# RescueByte — Don't Waste Food: Google Gemini AI Verification & Fair-Price 5 km Rescue
 
 **Live Website:** [https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)  
 **AI Engine First:** Powered live by **Google Gemini Vision** (`google-genai`, `gemini-3.5-flash-lite`) inside Python 3.12 + FastAPI
 
-> **Safe surplus food for children — fair cost recovery for small retailers.**
->
-> RescueByte uses **Google Gemini AI first** to check whether surplus food photos look fresh and safe or spoiled before anything goes live. Once verified, small shops, bakeries, hotels, and markets can **sell excess food at a low fair price (recovering 35–45% value)** or **donate free** to verified **NGOs within 5 km**, who then deliver nutritious meals to children and shelters.
+---
+
+## Topic & What RescueByte Is About
+
+- **Topic:** *Don't waste safe food — sell surplus at a low fair price or donate free to NGOs who feed children.*
+- **What It Is About:** RescueByte is a food rescue and fair-price logistics platform that connects **small food retailers** (shops, bakeries, hotels, markets, caterers) with **verified NGOs within 5 km** and **local volunteers**. Before any food moves, **Google Gemini AI checks food safety first**.
+
+---
+
+## Problem Statement (Problems Faced by Users Today)
+
+1. **Financial Loss for Small Retailers & Kitchens:** Bakeries, grocery shops, markets, and hotels throw away unsold edible food every night — causing **100% financial loss** when free donation every day isn't affordable.
+2. **Tight Charity Budgets for NGOs:** Shelters and child feeding programs pay high retail food prices, limiting how many children they can feed each day.
+3. **Slow Trust & Safety Checks:** Manually checking food freshness across many small vendors takes time, while unsafe or spoiled batches risk health if unscreened.
+4. **Preventable Food Waste:** Fresh, edible meals end up in landfills while nearby communities within 5 km go hungry.
 
 ---
 
 ## 1. Google Gemini AI — Shown First & Built Into the Business Model
 
-Before any transaction or pickup happens, **Google Gemini Vision** inspects the food first:
+Before any transaction or pickup happens, **Google Gemini Vision** inspects the food photo **first**:
 
 1. **Instant Safety Check First (`POST /api/v1/public/photo-check`):**
-   - Anyone (shop owner, caterer, or volunteer) takes or uploads a food photo with zero login friction.
-   - The backend strips hidden GPS/EXIF metadata (`exif_stripped: true`) and sends the clean photo directly to **Google Gemini (`gemini-3.5-flash-lite`)**.
+   - Anyone (shop owner, caterer, or volunteer) takes or uploads a food photo with zero login required.
+   - The Python backend strips hidden GPS/EXIF metadata (`exif_stripped: true`) and sends the clean photo directly to **Google Gemini (`gemini-3.5-flash-lite`)**.
    - Fresh food receives a `PASSED` result and unlocks listing; spoiled or damaged food (such as discolored or rotten produce) is flagged (`NOT PASSED`) and blocked before reaching an NGO.
-2. **Why Gemini Makes the Business Model Work:**
-   - **Trust for NGO Buyers:** NGOs can safely procure low-cost excess food because Gemini AI pre-screens freshness first, followed by a mandatory **5-point physical volunteer audit**.
-   - **Speed for Small Retailers:** Shopkeepers and hotel kitchens get verified in seconds instead of waiting hours for manual paperwork.
-   - **Full Safety Chain:** **`01 Photo Verification (Gemini AI)` → `02 Verify with Volunteer (5-Check & OTP)` → `03 Delivered to Needed (≤ 5 km)`**.
+2. **Why Gemini Makes Both Charity & Business Work:**
+   - **Trust for NGO Buyers:** NGOs can safely buy or claim surplus food because Gemini AI pre-screens freshness first, followed by a mandatory **5-point physical volunteer audit**.
+   - **Speed for Small Retailers:** Shopkeepers and hotel kitchens get verified in seconds instead of waiting for manual inspections.
 
 *(Runs via `AIProviderCoordinator` in [`backend/app/services/ai_provider.py`](backend/app/services/ai_provider.py) with structured JSON verification in [`backend/app/api/donations.py`](backend/app/api/donations.py) and automatic offline fallback.)*
 
 ---
 
-## 2. Business Model — Simple & Helpful for Everyone
+## 2. How to Use RescueByte (Humanitarian + Business Model)
 
-RescueByte replaces two broken extremes (**100% landfill loss for sellers** or **expensive retail buying for NGOs**) with a **two-way Circular Fair-Price Market**:
+### How It Can Be Used (3 Simple Steps)
+1. **01 · Photo Verification (Gemini AI):** Snap or upload surplus food photo, enter weight (`kg`), and see the automatic fair-price guide — list **free (`₹0`)** or set a **low fair price**.
+2. **02 · Verify with Volunteer (5-Point Check & OTP):** A nearby NGO within **5 km** claims or negotiates the batch, and a local volunteer verifies odour, seal, packaging, label, and temperature plus single-use OTP handover.
+3. **03 · Delivered to Needed Children & Shelters:** Safe, fresh meals reach local children and community shelters inside **5 km** fast.
 
-- **Dynamic Weight-Based Fair Pricing:** Entering the batch weight (`kg`) and food form (prepared hot/chilled vs. packaged/dry) automatically calculates a transparent fair-price band (`NGO Budget Rate`, `Balanced Fair Price`, and `Seller Recovery Max`).
-- **Direct Negotiation or Free Donation:** Retailers can list surplus free (`₹0`), set an instant low price, or adjust offers; NGOs inside **5 km** can approve the price, propose a budget counter-offer, and message sellers directly.
+### Humanitarian Impact & Business Model (How It Helps Everyone)
 
-### Who Profits & How It Helps
+RescueByte brings together **humanitarian relief** and a **sustainable small-business model** in simple steps:
+- **Dynamic Weight-Based Fair Pricing:** Weight (`kg`) and storage form automatically calculate a fair-price band (`NGO Budget Rate`, `Balanced Fair Price`, and `Seller Recovery Max`) so pricing stays fair for both sides.
+- **Direct NGO–Seller Negotiation or Free Donation:** Retailers decide whether to donate free or recover ingredients cost; NGOs can accept, propose a lower budget offer, or contact the seller directly.
 
 | Who Uses RescueByte | Problem Today | How RescueByte Helps Simply |
 |---|---|---|
 | **Small Retailers, Bakeries, Shops & Hotels** | Unsold food at closing time goes straight into the bin — a total financial loss when free charity isn't affordable every day. | Recover **35–45% of food cost** by selling fresh, Gemini-vetted excess at a low fair price (or donate free whenever able). |
 | **Verified NGOs & Shelters (within 5 km)** | Buying daily ingredients at retail prices stretches shelter budgets thin and limits how many kids they can feed. | Buy or claim safe, Gemini-screened, 5-point inspected meals **3× cheaper** within 5 km — feeding more children on the same budget. |
 | **Local Volunteers** | Want a trustworthy, organized way to fight hunger without wasted trips. | Receive nearby pickup alerts (`≤ 5 km`), run a quick 5-point hygiene & temperature check, and confirm safe custody via 1-time OTP. |
-| **Children & People in Need** | High meal prices keep fresh, wholesome food out of reach. | Receive safe, wholesome, free or subsidized meals cleanly delivered within the same neighborhood. |
+| **Children & People in Need (Humanitarian Goal)** | High meal prices keep fresh, wholesome food out of reach. | Receive safe, wholesome, free or subsidized daily meals cleanly delivered in the same neighborhood. |
 
 ---
 

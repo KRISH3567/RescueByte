@@ -34,11 +34,13 @@
   --accent-bronze: #C9A461;
   --accent-bronze-hover: #D6B472;
   --status-confirmed: #6EE7B7;
-  --status-amber: #F59E0B;
+  --status-amber: #E5C687;
   --status-error: #FCA5A5;
-  --border-hairline: rgba(243, 239, 230, 0.11);
+  --border-hairline: rgba(243, 239, 230, 0.10);
   --border-strong: rgba(243, 239, 230, 0.22);
+  --shadow-panel: inset 0 1px 0 0 rgba(243, 239, 230, 0.06), 0 14px 36px -18px rgba(0, 0, 0, 0.72);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @theme inline {
@@ -53,7 +55,6 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: 16px;
-    overflow-x: clip;
     scroll-behavior: smooth;
     scrollbar-width: thin;
     scrollbar-color: rgba(201, 164, 97, 0.35) #0D0C0A;
@@ -63,8 +64,7 @@
 
   body {
     margin: 0;
-    min-height: 100vh;
-    overflow-x: clip;
+    min-height: 100dvh;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     caret-color: var(--accent-bronze);
@@ -72,12 +72,23 @@
 
   p {
     text-wrap: pretty;
+    line-height: 1.55;
   }
 
   h1,
   h2,
   h3 {
     text-wrap: balance;
+  }
+
+  h1 {
+    letter-spacing: -0.018em;
+    line-height: 1.12;
+  }
+
+  h2 {
+    letter-spacing: -0.012em;
+    line-height: 1.22;
   }
 
   ::selection {
@@ -114,7 +125,19 @@
     color: var(--text-primary);
     border: 1px solid var(--border-strong);
     border-radius: 8px;
+    font-size: 1rem;
     caret-color: var(--accent-bronze);
+    transition:
+      border-color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out);
+  }
+
+  @media (min-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 0.875rem;
+    }
   }
 
   input:focus,
@@ -146,24 +169,29 @@
 }
 
 .tabular-nums {
-  font-family: var(--font-sans);
   font-variant-numeric: lining-nums tabular-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.surface-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-panel);
 }
 
 button:not(:disabled),
 a[href] {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color 150ms var(--ease-out),
     border-color 150ms var(--ease-out),
     color 150ms var(--ease-out),
     opacity 150ms var(--ease-out),
-    transform 130ms var(--ease-out);
+    transform 150ms var(--ease-press);
 }
 
 button:not(:disabled):active {
-  transform: scale(0.98);
+  transform: scale(0.96);
 }
 
 @media (prefers-reduced-motion: reduce) {

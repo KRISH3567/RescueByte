@@ -147,20 +147,20 @@ export function PhotoScanUpload({
   };
 
   return (
-    <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-5 sm:p-6">
-      <div className="space-y-2">
-        <h2 className="text-lg font-medium text-[#F3EFE6]">{title}</h2>
+    <section className="surface-panel rounded-xl p-5 sm:p-6">
+      <div className="space-y-1.5">
+        <h2 className="text-base font-medium text-[#F3EFE6]">{title}</h2>
         {!compact && <p className="text-sm leading-relaxed text-[#A8A095]">{subtitle}</p>}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2.5">
         <button
           type="button"
           onClick={() => {
             setCameraNotice("");
             setCameraOpen((v) => !v);
           }}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#C9A461] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#C9A461] pl-3.5 pr-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
         >
           {cameraOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Camera className="h-4 w-4" strokeWidth={1.5} />}
           {cameraOpen ? "Close camera" : "Scan photo"}
@@ -169,7 +169,7 @@ export function PhotoScanUpload({
         <button
           type="button"
           onClick={() => uploadInputRef.current?.click()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] px-4 text-sm font-medium text-[#F3EFE6] hover:border-[rgba(243,239,230,0.34)]"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] pl-3.5 pr-4 text-sm font-medium text-[#F3EFE6] hover:border-[rgba(243,239,230,0.34)]"
         >
           <Upload className="h-4 w-4 text-[#A8A095]" strokeWidth={1.5} />
           Upload photo
@@ -203,19 +203,19 @@ export function PhotoScanUpload({
       />
 
       {cameraNotice && (
-        <p className="mt-4 rounded-lg bg-[#1D1A16] px-3.5 py-2.5 text-xs text-[#F59E0B]">
+        <p className="mt-4 rounded-lg border border-[#C9A461]/25 bg-[#1D1A16] px-3.5 py-2.5 text-xs text-[#E5C687]">
           {cameraNotice}
         </p>
       )}
 
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {cameraOpen && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-            className="mt-4 overflow-hidden rounded-lg bg-[#0D0C0A]"
+            className="mt-4 overflow-hidden rounded-lg border border-[rgba(243,239,230,0.12)] bg-[#0D0C0A]"
           >
           <video ref={videoRef} playsInline muted className="h-56 w-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
@@ -226,7 +226,7 @@ export function PhotoScanUpload({
             <button
               type="button"
               onClick={captureFrame}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#C9A461] px-4 text-xs font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#C9A461] pl-3.5 pr-4 text-xs font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
             >
               <Camera className="h-3.5 w-3.5" strokeWidth={1.5} />
               Capture photo
@@ -236,7 +236,7 @@ export function PhotoScanUpload({
         )}
       </AnimatePresence>
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false} mode="wait">
         {previewUrl ? (
           <motion.div
             key="preview"
@@ -246,7 +246,7 @@ export function PhotoScanUpload({
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
             className="mt-5 flex flex-col gap-4 border-t border-[rgba(243,239,230,0.09)] pt-5 sm:flex-row sm:items-center"
           >
-          <div className="aspect-[4/3] w-40 shrink-0 overflow-hidden rounded-lg bg-[#0D0C0A]">
+          <div className="aspect-[4/3] w-40 shrink-0 overflow-hidden rounded-lg bg-[#0D0C0A] ring-1 ring-inset ring-white/10">
             <img
               src={previewUrl}
               alt="Selected surplus food preview"

@@ -163,11 +163,11 @@ export default function NgoDispatchPage() {
         )}
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl bg-[#151310] p-8 text-center text-sm text-[#A8A095]">
+          <div className="surface-panel rounded-xl p-8 text-center text-sm text-[#A8A095]">
             No matching verified batches right now.
           </div>
         ) : (
-          <div className="divide-y divide-[rgba(243,239,230,0.08)] rounded-xl border border-[rgba(243,239,230,0.09)] bg-[#151310]">
+          <div className="surface-panel divide-y divide-[rgba(243,239,230,0.08)] rounded-xl">
             {filtered.map((d) => (
               <div
                 key={d.id}

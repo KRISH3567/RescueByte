@@ -45,7 +45,7 @@ export function AdvisoryPanel({
 }) {
   return (
     <div className="grid gap-5 md:grid-cols-2">
-      <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-5 sm:p-6">
+      <section className="surface-panel min-w-0 rounded-xl p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 border-b border-[rgba(243,239,230,0.09)] pb-3">
           <h2 className="flex items-center gap-2 text-base font-medium text-[#F3EFE6]">
             <ShieldAlert className="h-4 w-4 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
@@ -75,7 +75,7 @@ export function AdvisoryPanel({
         )}
       </section>
 
-      <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-5 sm:p-6">
+      <section className="surface-panel min-w-0 rounded-xl p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 border-b border-[rgba(243,239,230,0.09)] pb-3">
           <h2 className="flex items-center gap-2 text-base font-medium text-[#F3EFE6]">
             <Eye className="h-4 w-4 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />

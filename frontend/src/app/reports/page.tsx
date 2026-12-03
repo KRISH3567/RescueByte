@@ -113,28 +113,28 @@ export default function ReportsPage() {
         )}
 
         {summary && (
-          <dl className="flex flex-wrap gap-x-12 gap-y-4">
-            <div>
+          <dl className="grid grid-cols-2 gap-6 border-b border-[rgba(243,239,230,0.09)] pb-6 sm:grid-cols-4">
+            <div className="min-w-0">
               <dt className="text-xs text-[#A8A095]">Total rescued (measured)</dt>
-              <dd className="mt-1 text-2xl font-medium text-[#F3EFE6] tabular-nums">
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
                 {summary.rescued_weight_kg.toFixed(1)} kg
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#A8A095]">Estimated servings</dt>
-              <dd className="mt-1 text-2xl font-medium text-[#F3EFE6] tabular-nums">
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
                 {summary.estimated_servings.toFixed(0)}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#A8A095]">Rejection rate</dt>
-              <dd className="mt-1 text-2xl font-medium text-[#F3EFE6] tabular-nums">
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#F3EFE6] tabular-nums">
                 {summary.rejection_rate !== null ? `${(summary.rejection_rate * 100).toFixed(0)}%` : "—"}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#A8A095]">Median claim-to-delivery</dt>
-              <dd className="mt-1 text-2xl font-medium text-[#C9A461] tabular-nums">
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#C9A461] tabular-nums">
                 {summary.median_claim_to_delivery_min !== null ? `${summary.median_claim_to_delivery_min} min` : "—"}
               </dd>
             </div>
@@ -142,7 +142,7 @@ export default function ReportsPage() {
         )}
 
         {report && (
-          <section className="rounded-xl border border-[rgba(243,239,230,0.09)] bg-[#151310]">
+          <section className="surface-panel rounded-xl">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(243,239,230,0.09)] px-5 py-4 text-sm">
               <h2 className="font-medium text-[#F3EFE6]">
                 Daily ledger ({report.date}, {report.timezone})

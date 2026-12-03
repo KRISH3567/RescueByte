@@ -1,6 +1,6 @@
 # DESIGN.md — RescueByte Visual & Craft Specification
 
-> Grounded in `unslop`, `impeccable` (`craft-floor`, `typeset`, `mode-operate`), `ui-ux-pro-max`, `humanizer`, `awesome-oss-fonts`, and warm obsidian-bronze darkroom grading.
+> Grounded in `.agents/skills/{atelier-ui,anti-slop-design,better-ui,better-typography,design-how-ui-review}`, `unslop`, `impeccable`, `ui-ux-pro-max`, `humanizer`, `awesome-oss-fonts`, and warm obsidian-bronze darkroom grading.
 
 ## 1. Visual Direction
 - **Product:** RescueByte coordinates surplus food pickup and handover verification between commercial kitchens, coordinators, and volunteers.

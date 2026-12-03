@@ -136,7 +136,7 @@ export default function DonationDetailPage() {
           {error}
         </div>
       ) : !donation ? (
-        <div className="rounded-xl bg-[#151310] p-6 text-sm text-[#A8A095]">
+        <div className="surface-panel rounded-xl p-6 text-sm text-[#A8A095]">
           Loading batch details...
         </div>
       ) : (

@@ -133,22 +133,23 @@ export function AppShell({
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-30 h-16 border-b border-[rgba(243,239,230,0.09)] bg-[#0D0C0A]/90 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-30 h-16 border-b border-[rgba(243,239,230,0.09)] bg-[#0D0C0A]/92 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-8">
+          <div className="flex min-w-0 items-center gap-6">
             <BrandLogo />
             {session && (
-              <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
+              <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
                 {navLinks.map((item) => {
                   const active = pathname === item.href;
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`py-2 text-sm font-medium ${
+                      aria-current={active ? "page" : undefined}
+                      className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                         active
-                          ? "text-[#F3EFE6]"
-                          : "text-[#A8A095] hover:text-[#F3EFE6]"
+                          ? "border border-[rgba(243,239,230,0.11)] bg-[#1A1713] text-[#F3EFE6]"
+                          : "border border-transparent text-[#A8A095] hover:text-[#F3EFE6]"
                       }`}
                     >
                       {item.label}
@@ -179,7 +180,7 @@ export function AppShell({
                     )}
                   </button>
 
-                  <AnimatePresence>
+                  <AnimatePresence initial={false}>
                     {notifOpen && (
                       <motion.div
                         role="dialog"
@@ -188,7 +189,7 @@ export function AppShell({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -4, scale: 0.98 }}
                         transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-                        className="absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[rgba(243,239,230,0.14)] bg-[#151310] p-4 shadow-2xl"
+                        className="surface-panel overscroll-contain absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl p-4"
                       >
                       <div className="flex items-center justify-between border-b border-[rgba(243,239,230,0.10)] pb-2.5">
                         <span className="text-sm font-medium text-[#F3EFE6]">
@@ -214,7 +215,7 @@ export function AppShell({
                           </button>
                         </div>
                       </div>
-                      <div className="mt-2.5 max-h-80 space-y-2 overflow-y-auto">
+                      <div className="overscroll-contain mt-2.5 max-h-80 space-y-2 overflow-y-auto">
                         {notifications.length === 0 ? (
                           <p className="py-5 text-center text-sm text-[#A8A095]">No notifications yet</p>
                         ) : (
@@ -342,7 +343,7 @@ export function AppShell({
         </AnimatePresence>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {session && sseState === "offline" && (
           <div
             role="status"

@@ -180,7 +180,7 @@ export default function AdminControlsPage() {
           </section>
         )}
 
-        <section className="rounded-xl border border-[rgba(243,239,230,0.09)] bg-[#151310]">
+        <section className="surface-panel rounded-xl">
           <div className="border-b border-[rgba(243,239,230,0.09)] px-6 py-4">
             <h2 className="text-lg font-medium text-[#F3EFE6]">Organizations</h2>
           </div>
@@ -217,7 +217,7 @@ export default function AdminControlsPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-[rgba(243,239,230,0.09)] bg-[#151310]">
+        <section className="surface-panel rounded-xl">
           <div className="border-b border-[rgba(243,239,230,0.09)] px-6 py-4">
             <h2 className="text-lg font-medium text-[#F3EFE6]">Audit log</h2>
           </div>

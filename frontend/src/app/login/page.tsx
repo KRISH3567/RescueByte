@@ -75,7 +75,7 @@ function LoginFormContent() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <div className="grid gap-8 md:grid-cols-2">
-        <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-6 sm:p-8">
+        <section className="surface-panel min-w-0 rounded-xl p-6 sm:p-8">
           <h1 className="flex items-center gap-2.5 font-display text-2xl text-[#F3EFE6]">
             <KeyRound className="h-5 w-5 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
             Sign in to RescueByte
@@ -125,7 +125,7 @@ function LoginFormContent() {
           </form>
         </section>
 
-        <section className="rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-6 sm:p-8">
+        <section className="surface-panel min-w-0 rounded-xl p-6 sm:p-8">
           <h2 className="font-display text-xl text-[#F3EFE6]">
             {demoMode ? "Quick role switch (demo)" : "Provisioned accounts"}
           </h2>

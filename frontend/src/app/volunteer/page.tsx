@@ -85,13 +85,13 @@ export default function VolunteerTaskPage() {
         )}
 
         {tasks.length === 0 ? (
-          <div className="rounded-xl bg-[#151310] p-8 text-center text-sm text-[#A8A095]">
+          <div className="surface-panel rounded-xl p-8 text-center text-sm text-[#A8A095]">
             No pickup tasks assigned to you right now.
           </div>
         ) : (
           tasks.map((task) => (
             <div key={task.id} className="space-y-5">
-              <section className="space-y-3 rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-5">
+              <section className="surface-panel space-y-3 rounded-xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-medium text-[#F3EFE6]">{task.food_name}</h2>
                   <StatusBadge status={task.status} />

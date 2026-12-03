@@ -183,7 +183,7 @@ export default function DonateFoodPage() {
             )}
             {fieldErrors.photo && <span className="text-xs text-[#FCA5A5]">{fieldErrors.photo[0]}</span>}
 
-            <div className="space-y-6 rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-6">
+            <div className="surface-panel space-y-6 rounded-xl p-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
                   <span className="font-medium text-[#F3EFE6]">Food name *</span>

@@ -142,7 +142,7 @@ export default function DonateFoodPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-8">
-        <div className="border-b border-[#E5E2DC] pb-5">
+        <div className="border-b border-[#DCE0DD] pb-5">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">List surplus food</h1>
           <p className="mt-2 text-sm leading-relaxed text-[#4A554E]">
             Enter batch handling details and attach a photo. Exact pickup addresses stay private until an NGO claims the batch.
@@ -183,7 +183,7 @@ export default function DonateFoodPage() {
             )}
             {fieldErrors.photo && <span className="text-xs text-[#991B1B]">{fieldErrors.photo[0]}</span>}
 
-            <div className="border border-[#E5E2DC] bg-white space-y-6 rounded-xl p-6">
+            <div className="border border-[#DCE0DD] bg-[#FFFFFF] space-y-6 rounded-xl p-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
                   <span className="font-medium text-[#141917]">Food name *</span>
@@ -318,7 +318,7 @@ export default function DonateFoodPage() {
               </div>
 
               {storageForm === "PACKAGED" && (
-                <div className="grid gap-4 border-t border-[#E5E2DC] pt-5 sm:grid-cols-2">
+                <div className="grid gap-4 border-t border-[#DCE0DD] pt-5 sm:grid-cols-2">
                   <label className="block text-sm sm:col-span-2">
                     <span className="font-medium text-[#141917]">Ingredients *</span>
                     <input
@@ -362,7 +362,7 @@ export default function DonateFoodPage() {
                 </div>
               )}
 
-              <div className="grid gap-4 border-t border-[#E5E2DC] pt-5 sm:grid-cols-2">
+              <div className="grid gap-4 border-t border-[#DCE0DD] pt-5 sm:grid-cols-2">
                 <label className="block text-sm sm:col-span-2">
                   <span className="font-medium text-[#141917]">Packaging condition *</span>
                   <input

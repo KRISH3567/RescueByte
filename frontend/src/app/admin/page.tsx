@@ -107,7 +107,7 @@ export default function AdminControlsPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="border-b border-[#E5E2DC] pb-5">
+        <div className="border-b border-[#DCE0DD] pb-5">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">Organizations and audit log</h1>
           <p className="mt-1.5 text-sm text-[#4A554E]">
             Manage participating kitchens and NGO verification status, and inspect recorded state changes.
@@ -159,7 +159,7 @@ export default function AdminControlsPage() {
                 Reset clock
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-4 border-t border-[#E5E2DC] pt-4">
+            <div className="flex flex-wrap items-center gap-4 border-t border-[#DCE0DD] pt-4">
               <label className="inline-flex items-center gap-2 text-xs text-[#4A554E]">
                 <input
                   type="checkbox"
@@ -180,11 +180,11 @@ export default function AdminControlsPage() {
           </section>
         )}
 
-        <section className="border border-[#E5E2DC] bg-white rounded-xl">
-          <div className="border-b border-[#E5E2DC] px-6 py-4">
+        <section className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl">
+          <div className="border-b border-[#DCE0DD] px-6 py-4">
             <h2 className="text-lg font-medium text-[#141917]">Organizations</h2>
           </div>
-          <div className="divide-y divide-[#E5E2DC]">
+          <div className="divide-y divide-[#DCE0DD]">
             {orgs.map((o) => (
               <div key={o.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
                 <div>
@@ -217,13 +217,13 @@ export default function AdminControlsPage() {
           </div>
         </section>
 
-        <section className="border border-[#E5E2DC] bg-white rounded-xl">
-          <div className="border-b border-[#E5E2DC] px-6 py-4">
+        <section className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl">
+          <div className="border-b border-[#DCE0DD] px-6 py-4">
             <h2 className="text-lg font-medium text-[#141917]">Audit log</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E5E2DC] text-xs text-[#4A554E]">
+              <thead className="border-b border-[#DCE0DD] text-xs text-[#4A554E]">
                 <tr>
                   <th className="px-6 py-3 font-medium">Time (IST)</th>
                   <th className="px-6 py-3 font-medium">Actor</th>
@@ -232,7 +232,7 @@ export default function AdminControlsPage() {
                   <th className="px-6 py-3 font-medium">Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E2DC]">
+              <tbody className="divide-y divide-[#DCE0DD]">
                 {audits.map((a) => (
                   <tr key={a.id} className="hover:bg-[#F6F5F0]">
                     <td className="px-6 py-3 text-xs text-[#4A554E] tabular-nums">{formatIST(a.created_at)}</td>

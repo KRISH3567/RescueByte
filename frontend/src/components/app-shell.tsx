@@ -45,10 +45,12 @@ export function AppShell({
   children,
   onLiveRefresh,
   allowPublic = false,
+  fullBleed = false,
 }: {
   children: React.ReactNode;
   onLiveRefresh?: () => void;
   allowPublic?: boolean;
+  fullBleed?: boolean;
 }) {
   const { session, loading, logout, applySession } = useAuth();
   const pathname = usePathname();
@@ -128,9 +130,9 @@ export function AppShell({
 
   if (pathname === "/login") {
     return (
-      <div className="relative min-h-screen flex flex-col bg-[#F8F9F8] text-[#141917]">
+      <div className="relative min-h-screen flex flex-col bg-[#F4F5F4] text-[#141917]">
         <DarkroomBackdrop />
-        <header className="sticky top-0 z-30 h-16 border-b border-[#E3E6E3] bg-white/95 backdrop-blur-md">
+        <header className="sticky top-0 z-30 h-16 border-b border-[#DCE0DD] bg-[#FFFFFF]/95 backdrop-blur-md">
           <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
             <BrandLogo />
             <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
@@ -138,7 +140,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="text-sm font-medium text-[#4A554E] hover:text-[#141917]"
+                  className="text-sm font-medium text-[#48504B] hover:text-[#141917]"
                 >
                   {item.label}
                 </Link>
@@ -147,8 +149,8 @@ export function AppShell({
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10 lg:px-8">{children}</main>
-        <footer className="border-t border-[#E3E6E3] bg-[#0F291E] text-[#F8F9F8]">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-[#B8C7BE] lg:px-8">
+        <footer className="border-t border-[#262C28] bg-[#121714] text-[#FFFFFF]">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-[#C2D1C8] lg:px-8">
             <BrandLogo size="sm" tone="light" />
             <span>Advisory visual screening only; mandatory physical inspection precedes pickup handover.</span>
           </div>
@@ -158,11 +160,11 @@ export function AppShell({
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#F8F9F8] text-[#141917]">
+    <div className="relative min-h-screen flex flex-col bg-[#F4F5F4] text-[#141917]">
       <DarkroomBackdrop />
 
       {session?.demo_mode && (
-        <div role="status" className="no-print h-8 bg-[#0F291E] text-xs text-[#D8E2DC]">
+        <div role="status" className="no-print h-8 bg-[#121714] text-xs text-[#D8E2DC]">
           <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
             <span className="truncate font-medium">DEMO ENVIRONMENT — Seeded test records</span>
             <span className="hidden sm:inline font-num text-xs text-[#B8C7BE] tabular-nums">
@@ -172,7 +174,7 @@ export function AppShell({
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-30 h-16 border-b border-[#E3E6E3] bg-white/95 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-30 h-16 border-b border-[#DCE0DD] bg-[#FFFFFF]/95 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-6 xl:gap-8">
             <BrandLogo />
@@ -239,9 +241,9 @@ export function AppShell({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -4, scale: 0.98 }}
                         transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-                        className="overscroll-contain absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[#E3E6E3] bg-white p-4 shadow-xl"
+                        className="overscroll-contain absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[#DCE0DD] bg-[#FFFFFF] p-4 shadow-xl"
                       >
-                        <div className="flex items-center justify-between border-b border-[#E3E6E3] pb-2.5">
+                        <div className="flex items-center justify-between border-b border-[#DCE0DD] pb-2.5">
                           <span className="text-sm font-semibold text-[#141917]">
                             Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
                           </span>
@@ -259,7 +261,7 @@ export function AppShell({
                               type="button"
                               aria-label="Close notifications"
                               onClick={() => setNotifOpen(false)}
-                              className="rounded-md p-1 text-[#4A554E] hover:bg-[#EFF1EF] hover:text-[#141917]"
+                              className="rounded-md p-1 text-[#48504B] hover:bg-[#EAECEB] hover:text-[#141917]"
                             >
                               <X className="h-4 w-4" strokeWidth={1.75} />
                             </button>
@@ -267,15 +269,15 @@ export function AppShell({
                         </div>
                         <div className="overscroll-contain mt-2.5 max-h-80 space-y-2 overflow-y-auto">
                           {notifications.length === 0 ? (
-                            <p className="py-5 text-center text-sm text-[#4A554E]">No notifications yet</p>
+                            <p className="py-5 text-center text-sm text-[#48504B]">No notifications yet</p>
                           ) : (
                             notifications.map((n) => (
                               <div
                                 key={n.id}
                                 className={`rounded-lg border p-3 text-xs ${
                                   n.read_at
-                                    ? "border-[#E3E6E3] bg-[#F8F9F8] text-[#4A554E]"
-                                    : "border-[#BBF7D0] bg-[#ECFDF3] text-[#141917]"
+                                    ? "border-[#DCE0DD] bg-[#F4F5F4] text-[#48504B]"
+                                    : "border-[#A7F3D0] bg-[#ECFDF3] text-[#141917]"
                                 }`}
                               >
                                 <div className="font-semibold text-[#141917]">{n.title}</div>
@@ -316,20 +318,20 @@ export function AppShell({
                   </button>
 
                   {accountOpen && (
-                    <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#E3E6E3] bg-white p-2 shadow-xl">
-                      <div className="border-b border-[#E3E6E3] px-3 py-2 text-xs">
+                    <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#DCE0DD] bg-[#FFFFFF] p-2 shadow-xl">
+                      <div className="border-b border-[#DCE0DD] px-3 py-2 text-xs">
                         <div className="font-semibold text-[#141917]">{session.user.full_name}</div>
-                        <div className="text-[#4A554E]">{session.organization.name}</div>
+                        <div className="text-[#48504B]">{session.organization.name}</div>
                       </div>
 
-                      <div className="border-b border-[#E3E6E3] py-1">
+                      <div className="border-b border-[#DCE0DD] py-1">
                         {QUICK_ROLES.map((item) => (
                           <button
                             key={item.email}
                             type="button"
                             disabled={switchingRole}
                             onClick={() => void quickEnterRole(item.email)}
-                            className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-xs text-[#4A554E] hover:bg-[#F8F9F8] hover:text-[#141917]"
+                            className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-xs text-[#48504B] hover:bg-[#EAECEB] hover:text-[#141917]"
                           >
                             <span>Switch to {item.role}</span>
                           </button>
@@ -367,7 +369,7 @@ export function AppShell({
                 <div className="flex items-center gap-3">
                   <Link
                     href="/login"
-                    className="inline-flex h-9 items-center rounded-lg border border-[#D5D9D5] bg-white px-3.5 text-sm font-medium text-[#141917] hover:border-[#134E32] hover:text-[#134E32]"
+                    className="inline-flex h-9 items-center rounded-lg border border-[#C4C9C5] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#141917] hover:border-[#134E32] hover:text-[#134E32]"
                   >
                     Account access
                   </Link>
@@ -376,7 +378,7 @@ export function AppShell({
                     aria-label="Toggle navigation menu"
                     aria-expanded={mobileNavOpen}
                     onClick={() => setMobileNavOpen((v) => !v)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#141917] hover:bg-[#EFF1EF] lg:hidden"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#141917] hover:bg-[#EAECEB] lg:hidden"
                   >
                     {mobileNavOpen ? <X className="h-5 w-5" strokeWidth={1.75} /> : <Menu className="h-5 w-5" strokeWidth={1.75} />}
                   </button>
@@ -393,12 +395,12 @@ export function AppShell({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-              className="overscroll-contain border-b border-[#E3E6E3] bg-white px-6 py-4 shadow-xl lg:hidden"
+              className="overscroll-contain border-b border-[#DCE0DD] bg-[#FFFFFF] px-6 py-4 shadow-xl lg:hidden"
             >
               {session && (
-                <div className="mb-3 border-b border-[#E3E6E3] pb-3 text-sm">
+                <div className="mb-3 border-b border-[#DCE0DD] pb-3 text-sm">
                   <div className="font-semibold text-[#141917]">{session.user.full_name}</div>
-                  <div className="text-xs text-[#4A554E]">{session.organization.name}</div>
+                  <div className="text-xs text-[#48504B]">{session.organization.name}</div>
                 </div>
               )}
               <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
@@ -410,7 +412,7 @@ export function AppShell({
                     className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
                       pathname === item.href
                         ? "bg-[#ECFDF3] text-[#134E32]"
-                        : "text-[#4A554E] hover:bg-[#F8F9F8] hover:text-[#141917]"
+                        : "text-[#48504B] hover:bg-[#EAECEB] hover:text-[#141917]"
                     }`}
                   >
                     {item.label}
@@ -435,16 +437,24 @@ export function AppShell({
         </AnimatePresence>
       </header>
 
-      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-6 py-10 lg:px-8">
+      <main
+        className={
+          fullBleed
+            ? "w-full min-w-0 flex-1"
+            : "mx-auto w-full min-w-0 max-w-7xl flex-1 px-6 py-8 lg:px-8"
+        }
+      >
         {loading && !allowPublic ? (
-          <div className="rounded-xl border border-[#E3E6E3] bg-white p-8 text-sm text-[#4A554E]">
-            Loading workspace...
+          <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+            <div className="rounded-xl border border-[#DCE0DD] bg-white p-8 text-sm text-[#48504B]">
+              Loading workspace...
+            </div>
           </div>
         ) : !session && !allowPublic ? (
-          <div className="mx-auto max-w-2xl space-y-6 rounded-xl border border-[#E3E6E3] bg-white p-8">
+          <div className="mx-auto max-w-2xl space-y-6 rounded-xl border border-[#DCE0DD] bg-white p-8">
             <div className="space-y-2">
-              <h1 className="font-display text-2xl font-bold text-[#141917]">Choose an operator workspace</h1>
-              <p className="text-sm text-[#4A554E]">
+              <h1 className="font-display text-2xl font-semibold text-[#141715]">Choose an operator workspace</h1>
+              <p className="text-sm text-[#48504B]">
                 No manual password entry needed for local verification—pick a role below to open this route directly, or use custom sign-in.
               </p>
             </div>
@@ -455,24 +465,24 @@ export function AppShell({
                   type="button"
                   disabled={switchingRole}
                   onClick={() => void quickEnterRole(item.email)}
-                  className="flex items-center justify-between rounded-lg border border-[#E3E6E3] bg-[#F8F9F8] px-4 py-3 text-left hover:border-[#134E32] hover:bg-white"
+                  className="flex items-center justify-between rounded-lg border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3 text-left hover:border-[#134E32] hover:bg-white"
                 >
                   <div>
-                    <div className="text-sm font-semibold text-[#141917]">{item.role}</div>
-                    <div className="text-xs text-[#4A554E]">{item.org}</div>
+                    <div className="text-sm font-semibold text-[#141715]">{item.role}</div>
+                    <div className="text-xs text-[#48504B]">{item.org}</div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-4 border-t border-[#E3E6E3] pt-4 text-xs">
+            <div className="flex items-center gap-4 border-t border-[#DCE0DD] pt-4 text-xs">
               <Link
                 href={`/login?next=${encodeURIComponent(pathname)}`}
                 className="font-semibold text-[#134E32] hover:underline"
               >
                 Use custom credentials
               </Link>
-              <Link href="/" className="text-[#4A554E] hover:text-[#141917]">
+              <Link href="/" className="text-[#48504B] hover:text-[#141715]">
                 Return Home
               </Link>
             </div>
@@ -482,7 +492,7 @@ export function AppShell({
         )}
       </main>
 
-      <footer className="no-print border-t border-[#E3E6E3] bg-[#0F291E] text-[#F8F9F8]">
+      <footer className="no-print border-t border-white/10 bg-[#121714] text-[#F4F5F4]">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-8 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="space-y-2">
             <BrandLogo size="sm" tone="light" />

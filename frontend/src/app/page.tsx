@@ -21,26 +21,41 @@ import { AppShell } from "@/components/app-shell";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
 import { CountdownChip, StatusBadge } from "@/components/status-badge";
 
+const FOOD_SOURCES = [
+  {
+    title: "Shops & Bakeries",
+    detail: "Bread, buns, and fresh trays close to their use-by time that did not sell.",
+  },
+  {
+    title: "Hotels & Kitchens",
+    detail: "Clean untouched cooked dishes left after daily lunch or dinner service.",
+  },
+  {
+    title: "Offices & Events",
+    detail: "Extra sealed catering meals packed from work canteens and gatherings.",
+  },
+] as const;
+
 const PROTOCOL_STEPS = [
   {
     num: "01",
-    title: "Log and photograph batch",
-    body: "Enter weight, temperature, deadline, and tray photo; location EXIF is removed on upload.",
+    title: "Take or upload a photo",
+    body: "Share food weight, temperature, pickup deadline, and a clear tray photo. GPS details are removed right away.",
   },
   {
     num: "02",
-    title: "Advisory AI and rules gate",
-    body: "Cloud vision flags visible spoilage or seal concerns; rules enforce temperature and deadline holds.",
+    title: "Automated safety screening",
+    body: "Vision review checks for spoilage or open seals, while strict time and temperature rules hold risky items.",
   },
   {
     num: "03",
-    title: "5 km NGO claim and check",
-    body: "Nearby NGO claims with ETA; an assigned volunteer arrives and passes five on-site safety checks.",
+    title: "Nearby NGO claim & 5 checks",
+    body: "A verified NGO within 5 km claims the batch and sends a volunteer to check smell, temperature, and packing.",
   },
   {
     num: "04",
-    title: "One-time handover custody",
-    body: "Passing inspections unlock a single-use pickup code; verified delivery logs directly into daily totals.",
+    title: "Safe handover with code",
+    body: "Passing the five physical checks unlocks a one-time pickup code so meals reach people who need food safely.",
   },
 ] as const;
 
@@ -116,80 +131,158 @@ export default function OverviewPage() {
     : publicListings.length;
 
   return (
-    <AppShell allowPublic onLiveRefresh={loadData}>
-      <div className="space-y-12">
-        {/* 1. Editorial Hero (Cabinet Grotesk Display + Satoshi Copy + Unobstructed Kitchen Photo) */}
-        <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-6">
-            <p className="font-num text-xs font-medium text-[#134E32]">
-              Surplus food recovery across verified 5 km local zones
+    <AppShell allowPublic fullBleed onLiveRefresh={loadData}>
+      {/* 1. Full-Bleed Scene Hero (Edge-to-Edge Editorial Photography, Calm Left Scrim, Zero Floating Boxes) */}
+      <section className="relative w-full overflow-hidden bg-[#121714] text-[#F4F5F4]">
+        <img
+          src="/images/backdrop-kitchen.webp"
+          alt="Stainless kitchen catering trays ready for food rescue pickup"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(16, 21, 18, 0.96) 0%, rgba(16, 21, 18, 0.88) 46%, rgba(16, 21, 18, 0.35) 100%)",
+          }}
+        />
+
+        <div className="relative mx-auto max-w-7xl px-6 py-16 sm:py-20 lg:px-8 lg:py-24">
+          <div className="max-w-2xl space-y-6">
+            <p className="font-num text-xs font-medium text-[#A7D8B8]">
+              Surplus kitchen food rescue within 5 km
             </p>
-            <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-[-0.032em] text-[#141917] lg:text-[50px]">
-              Route surplus food to nearby NGOs before time runs out.
+            <h1 className="font-display text-4xl font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-5xl">
+              Route surplus food to nearby NGOs before time runs out
             </h1>
-            <p className="text-[16px] leading-[1.6] text-[#4A554E]">
-              Hotels, bakeries, and caterers list surplus batches in seconds. Cloud vision screens photos, nearby NGOs claim within 5 km, and volunteers complete five physical checks before handover.
+            <p className="max-w-xl text-base leading-[1.65] text-[#D7DDD9]">
+              Every day, good cooked food and fresh baked items go to waste because no one buys them before their use-by time. RescueByte lets shops and kitchens give that extra food to nearby NGOs, so volunteers can share it with people who need meals.
             </p>
-            <div className="flex flex-wrap items-center gap-5">
+
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               <Link
                 href="/donate"
-                className="inline-flex items-center rounded-lg bg-[#134E32] px-5 py-3 text-sm font-medium text-white hover:bg-[#0D3824]"
+                className="inline-flex min-h-11 items-center rounded-lg bg-[#F4F5F4] px-5 py-2.5 text-sm font-semibold text-[#141715] hover:bg-white"
               >
-                List surplus food
+                Donate extra food
               </Link>
               <Link
                 href="/dispatch"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141917] hover:text-[#134E32]"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2 py-2.5 text-sm font-medium text-[#F4F5F4] hover:text-[#A7D8B8]"
               >
-                View dispatch queue
+                View live dispatch
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
-            <div className="grid grid-cols-3 gap-4 border-t border-[#E3E6E3] pt-5 font-num text-xs text-[#4A554E]">
-              <span>5.0 km match radius</span>
-              <span>5-check arrival audit</span>
-              <span>1-time handover code</span>
-            </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-xl border border-[#E3E6E3] bg-white">
-              <img
-                src="/images/backdrop-kitchen.webp"
-                alt="Commercial kitchen stainless trays prepared for cold-chain food rescue"
-                className="aspect-[16/10] w-full object-cover"
-              />
-            </div>
+          {/* Open typographic food sources baseline inside full-bleed hero */}
+          <div className="mt-12 grid max-w-4xl grid-cols-1 gap-6 border-t border-white/15 pt-7 sm:grid-cols-3">
+            {FOOD_SOURCES.map((source) => (
+              <div key={source.title} className="space-y-1">
+                <div className="text-sm font-medium text-white">{source.title}</div>
+                <p className="text-xs leading-relaxed text-[#BFC6C1]">{source.detail}</p>
+              </div>
+            ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* 2. Uncut Sans Open Typographic Telemetry Row (Zero Boxy Borders) */}
+      {/* 2. Edge-to-Edge Top Band: Photo Intake First */}
+      <section
+        id="photo-intake"
+        className="w-full border-b border-[#DCE0DD] bg-[#EAECEB]"
+      >
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-12 lg:grid-cols-12 lg:items-center lg:px-8">
+          <div className="space-y-4 lg:col-span-5">
+            <p className="font-num text-xs font-medium text-[#134E32]">Step 1 · Photo intake</p>
+            <h2 className="font-display text-2xl font-medium text-[#141715] sm:text-3xl">
+              Snap or upload your food photo first
+            </h2>
+            <p className="text-sm leading-relaxed text-[#48504B]">
+              Take a quick photo of your packed trays or pick one from your device. Location details are stripped automatically and your photo stays ready for the donation form.
+            </p>
+
+            {attachableDonations.length > 0 && (
+              <label className="block pt-1 text-xs font-medium text-[#48504B]">
+                Attach photo to existing draft batch
+                <select
+                  value={selectedDraftId}
+                  onChange={(e) => setSelectedDraftId(e.target.value)}
+                  className="mt-1.5 block h-11 w-full bg-white px-3 text-base text-[#141715] sm:text-sm"
+                >
+                  <option value="">Stage for new listing form</option>
+                  {attachableDonations.map((d) => (
+                    <option key={d.id} value={String(d.id)}>
+                      {d.food_name} (Batch {d.id})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {stagedPreview && !targetAttachId && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-3">
+                <span className="text-xs font-medium text-[#15803D]">Photo staged for listing form</span>
+                <button
+                  type="button"
+                  onClick={() => router.push("/donate")}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#134E32] px-3.5 text-xs font-medium text-white hover:bg-[#0D3824]"
+                >
+                  Continue
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-7">
+            <PhotoScanUpload
+              file={stagedFile}
+              previewUrl={stagedPreview}
+              onSelectFile={(f, url) => {
+                setStagedFile(f);
+                setStagedPreview(url);
+              }}
+              donationId={targetAttachId}
+              onAttachedToDonation={() => void loadData()}
+              persistToSession={!targetAttachId}
+              title="Photo intake"
+              subtitle="Capture or choose a food tray photograph to attach before listing submission."
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Open Architectural Metrics & Hairline Batch Ledger */}
+      <div className="mx-auto max-w-7xl space-y-12 px-6 py-12 lg:px-8">
         {summary && (
-          <dl className="grid grid-cols-2 gap-6 border-y border-[#E3E6E3] py-7 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-6 border-b border-[#DCE0DD] pb-9 lg:grid-cols-4">
             <div className="min-w-0">
-              <dt className="text-xs font-medium text-[#4A554E]">Rescued food</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-semibold leading-none tracking-[-0.025em] text-[#141917] tabular-nums">
+              <dt className="text-xs font-medium text-[#48504B]">Rescued food</dt>
+              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#141715] tabular-nums">
                 {summary.rescued_weight_kg.toFixed(1)} kg
               </dd>
             </div>
 
-            <div className="min-w-0 lg:border-l lg:border-[#E3E6E3] lg:pl-6">
-              <dt className="text-xs font-medium text-[#4A554E]">Estimated meals</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-semibold leading-none tracking-[-0.025em] text-[#141917] tabular-nums">
+            <div className="min-w-0 lg:border-l lg:border-[#DCE0DD] lg:pl-6">
+              <dt className="text-xs font-medium text-[#48504B]">Estimated meals</dt>
+              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#141715] tabular-nums">
                 {summary.estimated_servings.toFixed(0)}
               </dd>
             </div>
 
-            <div className="min-w-0 lg:border-l lg:border-[#E3E6E3] lg:pl-6">
-              <dt className="text-xs font-medium text-[#4A554E]">Active batches</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-semibold leading-none tracking-[-0.025em] text-[#141917] tabular-nums">
+            <div className="min-w-0 lg:border-l lg:border-[#DCE0DD] lg:pl-6">
+              <dt className="text-xs font-medium text-[#48504B]">Active batches</dt>
+              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#141715] tabular-nums">
                 {activeCount}
               </dd>
             </div>
 
-            <div className="min-w-0 lg:border-l lg:border-[#E3E6E3] lg:pl-6">
-              <dt className="text-xs font-medium text-[#4A554E]">Inspection pass rate</dt>
-              <dd className="mt-1.5 font-num text-[34px] font-semibold leading-none tracking-[-0.025em] text-[#134E32] tabular-nums">
+            <div className="min-w-0 lg:border-l lg:border-[#DCE0DD] lg:pl-6">
+              <dt className="text-xs font-medium text-[#48504B]">Inspection pass rate</dt>
+              <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#134E32] tabular-nums">
                 {summary.inspection_pass_rate !== null
                   ? `${(summary.inspection_pass_rate * 100).toFixed(0)}%`
                   : "—"}
@@ -204,188 +297,137 @@ export default function OverviewPage() {
           </p>
         )}
 
-        {/* 3. Two-Column Operations Desk */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-          {/* Left: Clean Editorial Ledger */}
-          <section className="lg:col-span-8">
-            <div className="mb-3 flex items-baseline justify-between gap-4">
-              <h2 className="font-display text-2xl font-bold text-[#141917]">
-                Active and recent batches
-              </h2>
-              <span className="font-num text-xs text-[#6E7872] tabular-nums">
-                {session ? `${donations.length} listed` : `${publicListings.length} open`}
-              </span>
-            </div>
+        <section>
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 className="font-display text-2xl font-medium text-[#141715]">
+              Active and recent batches
+            </h2>
+            <span className="font-num text-xs text-[#6A726D] tabular-nums">
+              {session ? `${donations.length} listed` : `${publicListings.length} open`}
+            </span>
+          </div>
 
-            {session ? (
-              donations.length === 0 ? (
-                <div className="border-y border-[#E3E6E3] py-10 text-center">
-                  <p className="text-sm text-[#4A554E]">
-                    No surplus batches recorded yet. Stage a photo on the right to start one.
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-[#E3E6E3] border-y border-[#E3E6E3]">
-                  {donations.map((d) => (
-                    <div
-                      key={d.id}
-                      className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-[#EFF1EF]/60 sm:flex-row sm:items-center sm:px-2"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="truncate text-sm font-semibold text-[#141917]">{d.food_name}</span>
-                          <StatusBadge status={d.status} />
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4A554E]">
-                          <span className="font-num tabular-nums">{d.weight_kg.toFixed(1)} kg</span>
-                          <span>{d.diet_type}</span>
-                          <span>{d.pickup_area_hint}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-4">
-                        {!["COMPLETED", "REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED", "CANCELLED", "EXPIRED"].includes(d.status) ? (
-                          <CountdownChip
-                            targetIso={d.claim_deadline || d.pickup_deadline}
-                            serverOffsetMs={serverOffsetMs}
-                            label="Due"
-                          />
-                        ) : (
-                          <span className="font-num text-xs text-[#6E7872] tabular-nums">
-                            {formatIST(d.pickup_deadline)}
-                          </span>
-                        )}
-                        <Link
-                          href={d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "/review" : `/donations/${d.id}`}
-                          className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[#134E32] hover:text-[#0D3824]"
-                        >
-                          {d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "Review" : "Inspect"}
-                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
-            ) : publicListings.length === 0 ? (
-              <div className="border-y border-[#E3E6E3] py-10 text-center">
-                <p className="text-sm text-[#4A554E]">
-                  No open batches available right now. Open Donate Food to submit a batch.
+          {session ? (
+            donations.length === 0 ? (
+              <div className="border-y border-[#DCE0DD] py-10 text-center">
+                <p className="text-sm text-[#48504B]">
+                  No surplus batches recorded yet. Stage a photo above to start one.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#E3E6E3] border-y border-[#E3E6E3]">
-                {publicListings.map((item) => (
+              <div className="divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
+                {donations.map((d) => (
                   <div
-                    key={item.id}
-                    className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-[#EFF1EF]/60 sm:flex-row sm:items-center sm:px-2"
+                    key={d.id}
+                    className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="truncate text-sm font-semibold text-[#141917]">{item.food_name}</span>
-                        <StatusBadge status={item.status} />
+                        <span className="truncate text-sm font-medium text-[#141715]">{d.food_name}</span>
+                        <StatusBadge status={d.status} />
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4A554E]">
-                        <span className="font-num tabular-nums">{item.weight_kg.toFixed(1)} kg</span>
-                        <span>{item.diet_type}</span>
-                        <span>{item.pickup_area_hint}</span>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#48504B]">
+                        <span className="font-num tabular-nums">{d.weight_kg.toFixed(1)} kg</span>
+                        <span>{d.diet_type}</span>
+                        <span>{d.pickup_area_hint}</span>
                       </div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-4">
-                      <span className="font-num text-xs text-[#6E7872] tabular-nums">
-                        {formatIST(item.pickup_deadline)}
-                      </span>
+                      {!["COMPLETED", "REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED", "CANCELLED", "EXPIRED"].includes(d.status) ? (
+                        <CountdownChip
+                          targetIso={d.claim_deadline || d.pickup_deadline}
+                          serverOffsetMs={serverOffsetMs}
+                          label="Due"
+                        />
+                      ) : (
+                        <span className="font-num text-xs text-[#6A726D] tabular-nums">
+                          {formatIST(d.pickup_deadline)}
+                        </span>
+                      )}
                       <Link
-                        href="/dispatch"
-                        className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[#134E32] hover:text-[#0D3824]"
+                        href={d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "/review" : `/donations/${d.id}`}
+                        className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#134E32] hover:text-[#0D3824]"
                       >
-                        Dispatch
+                        {d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "Review" : "Inspect"}
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </Link>
                     </div>
                   </div>
                 ))}
               </div>
-            )}
-          </section>
-
-          {/* Right: Clean Surplus Intake */}
-          <aside className="space-y-4 lg:col-span-4">
-            {attachableDonations.length > 0 && (
-              <label className="block text-xs font-medium text-[#4A554E]">
-                Attach photo to batch
-                <select
-                  value={selectedDraftId}
-                  onChange={(e) => setSelectedDraftId(e.target.value)}
-                  className="mt-1.5 block h-11 w-full bg-white px-3 text-base text-[#141917] sm:text-sm"
+            )
+          ) : publicListings.length === 0 ? (
+            <div className="border-y border-[#DCE0DD] py-10 text-center">
+              <p className="text-sm text-[#48504B]">
+                No open batches available right now. Open Donate Food to submit a batch.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
+              {publicListings.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
                 >
-                  <option value="">Stage for new listing form</option>
-                  {attachableDonations.map((d) => (
-                    <option key={d.id} value={String(d.id)}>
-                      {d.food_name} (Batch {d.id})
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="truncate text-sm font-medium text-[#141715]">{item.food_name}</span>
+                      <StatusBadge status={item.status} />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#48504B]">
+                      <span className="font-num tabular-nums">{item.weight_kg.toFixed(1)} kg</span>
+                      <span>{item.diet_type}</span>
+                      <span>{item.pickup_area_hint}</span>
+                    </div>
+                  </div>
 
-            <PhotoScanUpload
-              file={stagedFile}
-              previewUrl={stagedPreview}
-              onSelectFile={(f, url) => {
-                setStagedFile(f);
-                setStagedPreview(url);
-              }}
-              donationId={targetAttachId}
-              onAttachedToDonation={() => void loadData()}
-              persistToSession={!targetAttachId}
-              title="Photo intake"
-              subtitle="Capture or choose a food tray photograph to attach before listing submission."
-            />
+                  <div className="flex shrink-0 items-center gap-4">
+                    <span className="font-num text-xs text-[#6A726D] tabular-nums">
+                      {formatIST(item.pickup_deadline)}
+                    </span>
+                    <Link
+                      href="/dispatch"
+                      className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#134E32] hover:text-[#0D3824]"
+                    >
+                      Dispatch
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
-            {stagedPreview && !targetAttachId && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-3">
-                <span className="text-xs font-medium text-[#15803D]">Photo staged for listing form</span>
-                <button
-                  type="button"
-                  onClick={() => router.push("/donate")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#134E32] px-3.5 text-xs font-medium text-white hover:bg-[#0D3824]"
-                >
-                  Continue
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              </div>
-            )}
-          </aside>
-        </div>
-
-        {/* 4. Deep Forest Verification Band */}
-        <section className="rounded-2xl bg-[#0F291E] p-8 text-[#F8F9F8] lg:p-10">
+      {/* 4. Full-Bleed Architectural Verification Band */}
+      <section className="w-full border-t border-white/10 bg-[#171E1A] text-[#F4F5F4]">
+        <div className="mx-auto max-w-7xl px-6 py-14 lg:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="font-display text-2xl font-bold text-[#F8F9F8]">
+            <h2 className="font-display text-2xl font-medium text-white">
               How every batch is verified
             </h2>
             <Link
               href="/donate"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#86EFAC] hover:text-white"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A7D8B8] hover:text-white"
             >
               Start a batch
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-8 border-t border-white/15 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 grid grid-cols-1 gap-8 border-t border-white/15 pt-7 sm:grid-cols-2 lg:grid-cols-4">
             {PROTOCOL_STEPS.map((s) => (
               <div key={s.num} className="space-y-2">
-                <div className="font-num text-sm font-semibold text-[#86EFAC] tabular-nums">{s.num}</div>
-                <h3 className="font-display text-base font-bold text-[#F8F9F8]">{s.title}</h3>
-                <p className="text-xs leading-relaxed text-[#B8C7BE]">{s.body}</p>
+                <div className="font-num text-sm font-medium text-[#A7D8B8] tabular-nums">{s.num}</div>
+                <h3 className="font-display text-base font-medium text-white">{s.title}</h3>
+                <p className="text-xs leading-relaxed text-[#BFC6C1]">{s.body}</p>
               </div>
             ))}
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </AppShell>
   );
 }

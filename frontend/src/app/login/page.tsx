@@ -78,12 +78,12 @@ function LoginFormContent() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl py-6">
-      <div className="mb-8 border-b border-[#E3E6E3] pb-6">
+    <div className="mx-auto max-w-5xl rounded-2xl border border-[#DCE0DD] bg-[#FFFFFF] p-8 shadow-sm">
+      <div className="mb-8 border-b border-[#DCE0DD] pb-6">
         <h1 className="font-display text-3xl font-bold tracking-[-0.025em] text-[#141917]">
           Operator access
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#4A554E]">
+        <p className="mt-2 max-w-2xl text-sm text-[#48504B]">
           Select an organization profile on the right to enter immediately without typing a password, or sign in with specific credentials on the left.
         </p>
       </div>
@@ -132,23 +132,23 @@ function LoginFormContent() {
           </form>
         </section>
 
-        <section className="border-t border-[#E3E6E3] pt-8 md:col-span-7 md:border-l md:border-t-0 md:pl-10 md:pt-0">
+        <section className="border-t border-[#DCE0DD] pt-8 md:col-span-7 md:border-l md:border-t-0 md:pl-10 md:pt-0">
           <h2 className="font-display text-xl font-bold text-[#141917]">Instant role switch</h2>
-          <p className="mt-1.5 text-sm text-[#4A554E]">
+          <p className="mt-1.5 text-sm text-[#48504B]">
             Click any verified workspace profile to open that role view immediately.
           </p>
-          <div className="mt-5 divide-y divide-[#E3E6E3] border-y border-[#E3E6E3]">
+          <div className="mt-5 divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
             {STARTER_ACCOUNTS.map((acct) => (
               <button
                 key={acct.email}
                 type="button"
                 disabled={busy}
                 onClick={() => void onInstantRole(acct.email)}
-                className="flex min-h-14 w-full items-center justify-between px-2 py-3 text-left text-sm transition-colors hover:bg-[#EFF1EF]/70"
+                className="flex min-h-14 w-full items-center justify-between px-2 py-3 text-left text-sm transition-colors hover:bg-[#EAECEB]/65"
               >
                 <div>
                   <div className="font-semibold text-[#141917]">{acct.label}</div>
-                  <div className="font-num text-xs text-[#4A554E]">{acct.email}</div>
+                  <div className="font-num text-xs text-[#48504B]">{acct.email}</div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#134E32]">
                   {acct.role}

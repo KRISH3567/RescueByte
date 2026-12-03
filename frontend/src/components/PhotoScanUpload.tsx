@@ -147,10 +147,10 @@ export function PhotoScanUpload({
   };
 
   return (
-    <section className="rounded-xl border border-dashed border-[#C7C2B8] bg-white p-6">
+    <section className="rounded-xl border border-dashed border-[#B7BDB9] bg-white p-6">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold text-[#141917]">{title}</h2>
-        {!compact && <p className="text-xs leading-relaxed text-[#4A554E]">{subtitle}</p>}
+        <h2 className="font-display text-lg font-semibold text-[#141715]">{title}</h2>
+        {!compact && <p className="text-xs leading-relaxed text-[#48504B]">{subtitle}</p>}
       </div>
 
       <div className="mt-4">
@@ -170,14 +170,14 @@ export function PhotoScanUpload({
           <button
             type="button"
             onClick={() => uploadInputRef.current?.click()}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D8D4CC] bg-white px-4 text-sm font-medium text-[#141917] hover:border-[#134E32]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#C4C9C5] bg-[#F4F5F4] px-4 text-sm font-medium text-[#141715] hover:border-[#134E32] hover:bg-white"
           >
-            <Upload className="h-4 w-4 text-[#4A554E]" strokeWidth={1.75} />
+            <Upload className="h-4 w-4 text-[#48504B]" strokeWidth={1.75} />
             Upload photo
           </button>
         </div>
 
-        <p className="mt-3 text-xs text-[#6E7872]">
+        <p className="mt-3 text-xs text-[#6A726D]">
           EXIF GPS stripped automatically before advisory screening.
         </p>
       </div>

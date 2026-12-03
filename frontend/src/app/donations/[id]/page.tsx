@@ -136,12 +136,12 @@ export default function DonationDetailPage() {
           {error}
         </div>
       ) : !donation ? (
-        <div className="border border-[#E5E2DC] bg-white rounded-xl p-6 text-sm text-[#4A554E]">
+        <div className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl p-6 text-sm text-[#4A554E]">
           Loading batch details...
         </div>
       ) : (
         <div className="space-y-8">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2DC] pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE0DD] pb-5">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">{donation.food_name}</h1>
@@ -178,8 +178,8 @@ export default function DonationDetailPage() {
           )}
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <section className="space-y-5 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6 lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-[#E5E2DC] pb-3">
+            <section className="space-y-5 rounded-xl border border-[#DCE0DD] bg-[#FFFFFF] p-6 lg:col-span-2">
+              <div className="flex items-center justify-between border-b border-[#DCE0DD] pb-3">
                 <h2 className="text-lg font-medium text-[#141917]">Handling details</h2>
                 <span className="text-xs text-[#4A554E]">
                   {donation.facts_locked_at ? "Locked on claim" : "Donor supplied"}
@@ -243,8 +243,8 @@ export default function DonationDetailPage() {
               )}
             </section>
 
-            <section className="space-y-4 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6">
-              <h2 className="border-b border-[#E5E2DC] pb-3 text-lg font-medium text-[#141917]">
+            <section className="space-y-4 rounded-xl border border-[#DCE0DD] bg-[#FFFFFF] p-6">
+              <h2 className="border-b border-[#DCE0DD] pb-3 text-lg font-medium text-[#141917]">
                 Timeline (IST)
               </h2>
               <dl className="space-y-2.5 text-sm tabular-nums">
@@ -331,7 +331,7 @@ export default function DonationDetailPage() {
           )}
 
           {isClaimingNgo && donation.status === "PICKED_UP" && (
-            <section className="space-y-4 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6">
+            <section className="space-y-4 rounded-xl border border-[#DCE0DD] bg-[#FFFFFF] p-6">
               <h2 className="text-lg font-medium text-[#141917]">Confirm NGO delivery receipt</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
@@ -382,7 +382,7 @@ export default function DonationDetailPage() {
           )}
 
           {isClaimingNgo && donation.status === "COMPLETED" && (
-            <form onSubmit={saveDistribution} className="space-y-4 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6">
+            <form onSubmit={saveDistribution} className="space-y-4 rounded-xl border border-[#DCE0DD] bg-[#FFFFFF] p-6">
               <h2 className="text-lg font-medium text-[#141917]">Record community distribution</h2>
               <div className="grid gap-4 sm:grid-cols-3">
                 <label className="block text-sm">
@@ -419,7 +419,7 @@ export default function DonationDetailPage() {
 
           {isOwnerDonor &&
             ["DRAFT", "PENDING_REVIEW", "AVAILABLE", "CLAIMED", "INSPECTION_PASSED"].includes(donation.status) && (
-              <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-4">
+              <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-[#DCE0DD] bg-[#FFFFFF] p-4">
                 <input
                   type="text"
                   value={cancelReason}
@@ -439,7 +439,7 @@ export default function DonationDetailPage() {
 
           {showLabel && labelData && (
             <section className="rounded-xl border border-[#D97706] bg-[#FFFFFF] p-6">
-              <div className="flex items-center justify-between border-b border-[#E5E2DC] pb-3">
+              <div className="flex items-center justify-between border-b border-[#DCE0DD] pb-3">
                 <h2 className="text-lg font-medium text-[#141917]">
                   Printable handover label
                 </h2>

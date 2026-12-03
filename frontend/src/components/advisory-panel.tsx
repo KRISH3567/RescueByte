@@ -45,8 +45,8 @@ export function AdvisoryPanel({
 }) {
   return (
     <div className="grid gap-5 md:grid-cols-2">
-      <section className="border border-[#E5E2DC] bg-white min-w-0 rounded-xl p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2 border-b border-[#E5E2DC] pb-3">
+      <section className="border border-[#DCE0DD] bg-[#FFFFFF] min-w-0 rounded-xl p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 border-b border-[#DCE0DD] pb-3">
           <h2 className="flex items-center gap-2 text-base font-medium text-[#141917]">
             <ShieldAlert className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
             Eligibility rules
@@ -75,8 +75,8 @@ export function AdvisoryPanel({
         )}
       </section>
 
-      <section className="border border-[#E5E2DC] bg-white min-w-0 rounded-xl p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2 border-b border-[#E5E2DC] pb-3">
+      <section className="border border-[#DCE0DD] bg-[#FFFFFF] min-w-0 rounded-xl p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 border-b border-[#DCE0DD] pb-3">
           <h2 className="flex items-center gap-2 text-base font-medium text-[#141917]">
             <Eye className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
             Photo screening
@@ -111,7 +111,7 @@ export function AdvisoryPanel({
                 </ul>
               </div>
             )}
-            <p className="border-t border-[#E5E2DC] pt-3 text-xs text-[#4A554E]">
+            <p className="border-t border-[#DCE0DD] pt-3 text-xs text-[#4A554E]">
               {ai.limitations}
             </p>
           </div>

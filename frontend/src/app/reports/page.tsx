@@ -64,7 +64,7 @@ export default function ReportsPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E2DC] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCE0DD] pb-5">
           <div>
             <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">Impact and daily report</h1>
             <p className="mt-1.5 text-sm text-[#4A554E]">
@@ -113,7 +113,7 @@ export default function ReportsPage() {
         )}
 
         {summary && (
-          <dl className="grid grid-cols-2 gap-6 border-b border-[#E5E2DC] pb-6 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-6 border-b border-[#DCE0DD] pb-6 sm:grid-cols-4">
             <div className="min-w-0">
               <dt className="text-xs text-[#4A554E]">Total rescued (measured)</dt>
               <dd className="mt-1 text-2xl font-medium tracking-tight text-[#141917] tabular-nums">
@@ -142,8 +142,8 @@ export default function ReportsPage() {
         )}
 
         {report && (
-          <section className="border border-[#E5E2DC] bg-white rounded-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DC] px-5 py-4 text-sm">
+          <section className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE0DD] px-5 py-4 text-sm">
               <h2 className="font-medium text-[#141917]">
                 Daily ledger ({report.date}, {report.timezone})
               </h2>
@@ -153,7 +153,7 @@ export default function ReportsPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E5E2DC] text-xs text-[#4A554E]">
+                <thead className="border-b border-[#DCE0DD] text-xs text-[#4A554E]">
                   <tr>
                     <th className="px-5 py-3 font-medium">Food item</th>
                     <th className="px-5 py-3 font-medium">Donor</th>
@@ -163,7 +163,7 @@ export default function ReportsPage() {
                     <th className="px-5 py-3 text-right font-medium">Received (kg)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E2DC]">
+                <tbody className="divide-y divide-[#DCE0DD]">
                   {report.rows.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-5 py-8 text-center text-[#4A554E]">

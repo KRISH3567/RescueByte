@@ -71,7 +71,7 @@ export default function VolunteerTaskPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="mx-auto max-w-xl space-y-6">
-        <div className="border-b border-[#E5E2DC] pb-4">
+        <div className="border-b border-[#DCE0DD] pb-4">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">Pickup tasks</h1>
           <p className="mt-1.5 text-sm text-[#4A554E]">
             Mark arrival at the kitchen, complete physical inspection, and verify the handover code.
@@ -85,13 +85,13 @@ export default function VolunteerTaskPage() {
         )}
 
         {tasks.length === 0 ? (
-          <div className="border border-[#E5E2DC] bg-white rounded-xl p-8 text-center text-sm text-[#4A554E]">
+          <div className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl p-8 text-center text-sm text-[#4A554E]">
             No pickup tasks assigned to you right now.
           </div>
         ) : (
           tasks.map((task) => (
             <div key={task.id} className="space-y-5">
-              <section className="border border-[#E5E2DC] bg-white space-y-3 rounded-xl p-5">
+              <section className="border border-[#DCE0DD] bg-[#FFFFFF] space-y-3 rounded-xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-medium text-[#141917]">{task.food_name}</h2>
                   <StatusBadge status={task.status} />
@@ -107,7 +107,7 @@ export default function VolunteerTaskPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E2DC] pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE0DD] pt-3">
                   {!["COMPLETED", "REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED", "CANCELLED", "EXPIRED"].includes(task.status) ? (
                     <CountdownChip
                       targetIso={task.claim_deadline || task.pickup_deadline}

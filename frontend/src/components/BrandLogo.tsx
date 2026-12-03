@@ -8,7 +8,7 @@ interface BrandLogoProps {
 
 export function BrandLogo({ size = "md", tone = "dark", href = "/" }: BrandLogoProps) {
   const iconPx = size === "sm" ? 24 : 28;
-  const textColor = tone === "light" ? "text-[#F8F9F8]" : "text-[#141917]";
+  const textColor = tone === "light" ? "text-[#FFFFFF]" : "text-[#141917]";
 
   return (
     <Link
@@ -22,8 +22,8 @@ export function BrandLogo({ size = "md", tone = "dark", href = "/" }: BrandLogoP
         height={iconPx}
         className={
           tone === "light"
-            ? "shrink-0 rounded-md bg-white object-contain p-0.5"
-            : "shrink-0 rounded-md object-contain"
+            ? "shrink-0 rounded-md bg-[#FFFFFF] object-contain p-0.5"
+            : "shrink-0 rounded-md object-contain mix-blend-multiply"
         }
         style={{ width: iconPx, height: iconPx }}
       />

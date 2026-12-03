@@ -92,7 +92,7 @@ export default function NgoDispatchPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E2DC] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCE0DD] pb-5">
           <div>
             <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">NGO dispatch board</h1>
             <p className="mt-1.5 text-sm text-[#4A554E]">
@@ -112,7 +112,7 @@ export default function NgoDispatchPage() {
               <option value="egg">Egg</option>
               <option value="non-vegetarian">Non-vegetarian</option>
             </select>
-            <div className="inline-flex rounded-lg bg-[#FFFFFF] p-1 border border-[#E5E2DC]">
+            <div className="inline-flex rounded-lg bg-[#FFFFFF] p-1 border border-[#DCE0DD]">
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
@@ -163,11 +163,11 @@ export default function NgoDispatchPage() {
         )}
 
         {filtered.length === 0 ? (
-          <div className="border border-[#E5E2DC] bg-white rounded-xl p-8 text-center text-sm text-[#4A554E]">
+          <div className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl p-8 text-center text-sm text-[#4A554E]">
             No matching verified batches right now.
           </div>
         ) : (
-          <div className="border border-[#E5E2DC] bg-white divide-y divide-[#E5E2DC] rounded-xl">
+          <div className="border border-[#DCE0DD] bg-[#FFFFFF] divide-y divide-[#DCE0DD] rounded-xl">
             {filtered.map((d) => (
               <div
                 key={d.id}

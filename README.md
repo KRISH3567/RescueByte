@@ -1,5 +1,8 @@
 # RescueByte — Surplus Food Rescue, Advisory AI Screening & 5 km Dispatch Platform
 
+**Live Deployed Website:** [https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)  
+**Blueprint Dashboard:** `https://dashboard.render.com/blueprint/exs-dc8ocrvf3r2c73fh48n0`
+
 [![Deploy Full Stack to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/krish3567/RescueByte)
 
 > **Don't waste the food — give it to NGOs who feed people in need.**

@@ -51,7 +51,7 @@ class Settings(BaseSettings):
 
     # Dual Cloud Vision AI (FR-03)
     ai_provider: Literal["auto", "bedrock", "gemini", "fallback"] = "auto"
-    ai_timeout_seconds: float = 8.0
+    ai_timeout_seconds: float = 15.0
     ai_version: str = "advisory-v1"
     aws_region: str = "us-east-1"
     bedrock_model_id: str = "global.amazon.nova-2-lite-v1:0"

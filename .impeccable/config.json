@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-03T10:35:13.117Z",
+        "reason": "user confirmed: PRD.md section 14 and approved DESIGN.md specify Plus Jakarta Sans"
+      }
+    ]
+  }
+}

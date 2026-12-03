@@ -15,7 +15,8 @@ export default defineConfig({
       command: "..\\backend\\.venv\\Scripts\\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000",
       cwd: "../backend",
       url: "http://127.0.0.1:8000/api/v1/health",
-      reuseExistingServer: true,
+      env: { AI_PROVIDER: "fallback" },
+      reuseExistingServer: false,
       timeout: 30000,
     },
     {

@@ -29,7 +29,6 @@ const DESKTOP_NAV = [
   { href: "/volunteer", label: "Volunteer" },
   { href: "/review", label: "Review Queue" },
   { href: "/reports", label: "Reports" },
-  { href: "/admin", label: "Admin" },
 ];
 
 const QUICK_ROLES = [

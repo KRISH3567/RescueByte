@@ -25,13 +25,13 @@ import { CountdownChip, StatusBadge } from "@/components/status-badge";
 const CORE_POINTS = [
   "Free AI food photo scan — open to everyone",
   "Verified donor shops — list batch with photo proof",
-  "Live 5 km NGO match & volunteer 5-check handover",
+  "Volunteers check quality in person within 5 km",
 ] as const;
 
 const FOOD_SOURCES = [
-  { label: "Bakeries", note: "Unsold daily loaves & packs" },
-  { label: "Kitchens", note: "Untouched surplus cooked trays" },
-  { label: "Events", note: "Sealed canteen meal boxes" },
+  { label: "Bakeries", note: "Unsold loaves & daily packs" },
+  { label: "Kitchens", note: "Fresh extra cooked food trays" },
+  { label: "Events", note: "Sealed extra catering meals" },
 ] as const;
 
 const PROTOCOL_STEPS = [
@@ -116,32 +116,35 @@ export default function OverviewPage() {
 
   return (
     <AppShell allowPublic fullBleed onLiveRefresh={loadData}>
-      {/* 1. First Page Scene Hero: Ultra-Short Motive + Shield Palette + Top Free Photo Intake */}
+      {/* 1. Hero Above the Fold: Colored Simple Motive + Meaningful Rescue Photograph */}
       <section className="relative w-full overflow-hidden bg-[#10281B] text-[#F4F6F4]">
         <img
           src="/images/backdrop-kitchen.webp"
-          alt="Stainless kitchen trays of cooked vegetables and herbs ready for rescue pickup"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-35"
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(105deg, rgba(13, 36, 24, 0.96) 0%, rgba(18, 52, 35, 0.86) 52%, rgba(16, 40, 27, 0.68) 100%)",
+              "linear-gradient(105deg, rgba(13, 36, 24, 0.96) 0%, rgba(18, 52, 35, 0.9) 55%, rgba(16, 40, 27, 0.78) 100%)",
           }}
         />
 
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-12 lg:grid-cols-12 lg:px-8 lg:py-16">
           <div className="space-y-5 lg:col-span-6">
             <p className="font-num text-xs font-medium text-[#E59F3E]">
-              Save near-expiry food · Feed nearby people
+              Rescue surplus food · Zero waste
             </p>
-            <h1 className="font-display text-3xl font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-5xl">
-              Route surplus food to nearby NGOs before time runs out
+            <h1 className="font-display text-3xl font-medium leading-[1.1] tracking-[-0.028em] text-white sm:text-5xl">
+              Don&apos;t waste the food —{" "}
+              <span className="text-[#E59F3E]">give it to NGOs</span>{" "}
+              <span className="text-[#86EFAC]">who feed people in need</span>
             </h1>
             <p className="text-[15.5px] leading-relaxed text-[#DCE5DF]">
-              Don&apos;t throw fresh extra food out. Connect shops, verified NGOs, and volunteers within 5 km.
+              Fresh extra food reaches nearby shelters within 5 km instead of going to waste.
             </p>
 
             <ul className="space-y-2 text-sm text-[#EAF1EC]">
@@ -176,9 +179,35 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          <div id="photo-intake" className="space-y-3 lg:col-span-6">
+          <div className="space-y-2.5 lg:col-span-6">
+            <div className="overflow-hidden rounded-xl ring-1 ring-white/20 shadow-2xl">
+              <img
+                src="/images/backdrop-harvest.webp"
+                alt="Fresh bread loaves, crisp greens, and orchard fruit shared with local NGOs"
+                className="aspect-[16/10] w-full object-cover"
+              />
+            </div>
+            <p className="font-num text-xs text-[#BCE0CA]">
+              Kitchens share extra food → verified NGOs claim in 5 km → volunteers deliver safely
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Photo Intake & Free Food Scan Band (Placed cleanly below the Hero Mission Visual) */}
+      <section id="photo-intake" className="w-full border-b border-[#DCE0DD] bg-[#EAECEB]">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-6 py-10 lg:grid-cols-12 lg:px-8">
+          <div className="space-y-3 lg:col-span-5">
+            <p className="font-num text-xs font-medium text-[#16462F]">Free tool · Open for anyone</p>
+            <h2 className="font-display text-2xl font-medium text-[#141715] sm:text-3xl">
+              Free AI food scan & photo intake
+            </h2>
+            <p className="text-sm text-[#48504B]">
+              Scan or upload a food photo to check freshness free. Verify your shop only if you want to assign an NGO.
+            </p>
+
             {attachableDonations.length > 0 && (
-              <label className="block text-xs font-medium text-[#DCE5DF]">
+              <label className="block pt-1 text-xs font-medium text-[#48504B]">
                 Attach photo to open batch
                 <select
                   value={selectedDraftId}
@@ -194,21 +223,6 @@ export default function OverviewPage() {
                 </select>
               </label>
             )}
-
-            <PhotoScanUpload
-              file={stagedFile}
-              previewUrl={stagedPreview}
-              onSelectFile={(f, url) => {
-                setStagedFile(f);
-                setStagedPreview(url);
-              }}
-              donationId={targetAttachId}
-              onAttachedToDonation={() => void loadData()}
-              persistToSession={!targetAttachId}
-              enablePublicScan={!targetAttachId}
-              title="Photo intake & free food scan"
-              subtitle="Scan or upload any tray photo free — sign in only to assign an NGO."
-            />
 
             {stagedPreview && !targetAttachId && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
@@ -226,21 +240,30 @@ export default function OverviewPage() {
               </div>
             )}
           </div>
+
+          <div className="lg:col-span-7">
+            <PhotoScanUpload
+              file={stagedFile}
+              previewUrl={stagedPreview}
+              onSelectFile={(f, url) => {
+                setStagedFile(f);
+                setStagedPreview(url);
+              }}
+              donationId={targetAttachId}
+              onAttachedToDonation={() => void loadData()}
+              persistToSession={!targetAttachId}
+              enablePublicScan={!targetAttachId}
+              title="Photo intake & free food scan"
+              subtitle="Take a picture or upload from your device — EXIF location is stripped automatically."
+            />
+          </div>
         </div>
       </section>
 
-      {/* 2. Emerald Shield Split Visual Showcase — Food Sources & Bold Tabular Impact */}
+      {/* 3. Emerald Shield Impact & Sources Band */}
       <section className="w-full bg-[#16462F] text-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:px-8">
-          <div className="overflow-hidden rounded-xl ring-1 ring-white/15 lg:col-span-5">
-            <img
-              src="/images/backdrop-harvest.webp"
-              alt="Fresh bread loaves, apples, and leafy greens ready for shelter rescue"
-              className="aspect-[16/9] w-full object-cover"
-            />
-          </div>
-
-          <div className="space-y-6 lg:col-span-7">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-6 py-9 lg:grid-cols-12 lg:px-8">
+          <div className="lg:col-span-7">
             {summary && (
               <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
                 <div>
@@ -271,22 +294,21 @@ export default function OverviewPage() {
                 </div>
               </dl>
             )}
+          </div>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-5">
-              {FOOD_SOURCES.map((s) => (
-                <div key={s.label}>
-                  <div className="text-sm font-semibold text-[#E59F3E]">{s.label}</div>
-                  <div className="mt-0.5 text-xs text-[#DCE5DF]">{s.note}</div>
-                </div>
-              ))}
-            </div>
+          <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            {FOOD_SOURCES.map((s) => (
+              <div key={s.label}>
+                <div className="text-sm font-semibold text-[#E59F3E]">{s.label}</div>
+                <div className="mt-0.5 text-xs text-[#DCE5DF]">{s.note}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 3. Batches Ledger + Verified NGO Network & Contact Section */}
+      {/* 4. Batches Ledger + Verified NGO Network & Contact Section */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-12 lg:px-8">
-        {/* Left: Live Active & Recent Batches */}
         <section className="lg:col-span-7">
           <div className="mb-4 flex items-baseline justify-between gap-4">
             <h2 className="font-display text-2xl font-medium text-[#141715]">
@@ -392,7 +414,6 @@ export default function OverviewPage() {
           )}
         </section>
 
-        {/* Right: Verified NGO Network, Donor-NGO Matching & NGO Contact */}
         <aside id="ngo-network" className="space-y-5 lg:col-span-5">
           <div>
             <p className="font-num text-xs font-medium text-[#9A4316]">NGO Network & Contact</p>
@@ -400,7 +421,7 @@ export default function OverviewPage() {
               How NGOs & donors connect
             </h2>
             <p className="mt-1 text-xs text-[#48504B]">
-              Batches auto-match verified NGOs within 5 km. Claiming unlocks pickup address and volunteer dispatch.
+              NGOs claim nearby food within 5 km. Claiming unlocks pickup address and volunteer delivery.
             </p>
           </div>
 
@@ -468,7 +489,7 @@ export default function OverviewPage() {
         </aside>
       </div>
 
-      {/* 4. Compact 4-Step Verification Band */}
+      {/* 5. Compact 4-Step Verification Band */}
       <section className="w-full border-t border-white/10 bg-[#10281B] text-[#F4F6F4]">
         <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
@@ -476,8 +497,8 @@ export default function OverviewPage() {
               How every batch moves
             </h2>
             <div className="flex flex-wrap items-center gap-5 text-xs font-medium">
+              <Link href="/dispatch" className="text-[#BCE0CA] hover:text-white">Live Dispatch</Link>
               <Link href="/reports" className="text-[#BCE0CA] hover:text-white">Reports</Link>
-              <Link href="/admin" className="text-[#BCE0CA] hover:text-white">Admin</Link>
               <Link href="/login?tab=volunteer" className="text-[#E59F3E] hover:text-white">
                 Register volunteer →
               </Link>

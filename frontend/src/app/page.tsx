@@ -133,21 +133,21 @@ export default function OverviewPage() {
           }}
         />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-12 lg:grid-cols-12 lg:px-8 lg:py-16">
-          <div className="space-y-5 lg:col-span-6">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-6 py-8 lg:grid-cols-12 lg:px-8 lg:py-11">
+          <div className="space-y-4 lg:col-span-6">
             <p className="font-num text-xs font-medium text-[#E59F3E]">
               Rescue surplus food · Zero waste
             </p>
-            <h1 className="font-display text-3xl font-medium leading-[1.1] tracking-[-0.028em] text-white sm:text-5xl">
+            <h1 className="font-display text-3xl font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-[42px]">
               Don&apos;t waste the food —{" "}
               <span className="text-[#E59F3E]">give it to NGOs</span>{" "}
               <span className="text-[#86EFAC]">who feed people in need</span>
             </h1>
-            <p className="text-[15.5px] leading-relaxed text-[#DCE5DF]">
+            <p className="text-[15px] leading-relaxed text-[#DCE5DF]">
               Fresh extra food reaches nearby shelters within 5 km instead of going to waste.
             </p>
 
-            <ul className="space-y-2 text-sm text-[#EAF1EC]">
+            <ul className="space-y-1.5 text-sm text-[#EAF1EC]">
               {CORE_POINTS.map((pt) => (
                 <li key={pt} className="flex items-center gap-2.5">
                   <Check className="h-4 w-4 shrink-0 text-[#86EFAC]" strokeWidth={2} aria-hidden="true" />
@@ -156,22 +156,22 @@ export default function OverviewPage() {
               ))}
             </ul>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href={session ? "/donate" : "/login?tab=donor"}
-                className="inline-flex min-h-11 items-center rounded-lg bg-[#E59F3E] px-5 py-2.5 text-sm font-semibold text-[#111A15] hover:bg-[#EDA94C]"
+                className="inline-flex min-h-10 items-center rounded-lg bg-[#E59F3E] px-5 py-2 text-sm font-semibold text-[#111A15] hover:bg-[#EDA94C]"
               >
                 {session ? "Donate & attach proof" : "Verify shop & donate"}
               </Link>
               <Link
                 href={session?.user.role === "VOLUNTEER" ? "/volunteer" : "/login?tab=volunteer"}
-                className="inline-flex min-h-11 items-center rounded-lg border border-white/25 px-4 py-2.5 text-sm font-medium text-white hover:border-[#86EFAC] hover:text-[#86EFAC]"
+                className="inline-flex min-h-10 items-center rounded-lg border border-white/25 px-4 py-2 text-sm font-medium text-white hover:border-[#86EFAC] hover:text-[#86EFAC]"
               >
                 {session?.user.role === "VOLUNTEER" ? "Volunteer tasks" : "Join volunteer"}
               </Link>
               <Link
                 href="/login?tab=ngo"
-                className="inline-flex min-h-11 items-center gap-1.5 px-2 py-2.5 text-sm font-medium text-[#86EFAC] hover:text-white"
+                className="inline-flex min-h-10 items-center gap-1.5 px-2 py-2 text-sm font-medium text-[#86EFAC] hover:text-white"
               >
                 Partner NGO
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -179,40 +179,32 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          <div className="space-y-2.5 lg:col-span-6">
-            <div className="overflow-hidden rounded-xl ring-1 ring-white/20 shadow-2xl">
-              <img
-                src="/images/backdrop-harvest.webp"
-                alt="Fresh bread loaves, crisp greens, and orchard fruit shared with local NGOs"
-                className="aspect-[16/10] w-full object-cover"
-              />
+          {/* Right inside First Screen: Compact Visual Mission Photo + Photo Intake / Free AI Food Scan */}
+          <div id="photo-intake" className="space-y-3.5 lg:col-span-6">
+            <div className="overflow-hidden rounded-xl ring-1 ring-white/20 shadow-lg">
+              <div className="relative h-36 sm:h-40 w-full">
+                <img
+                  src="/images/backdrop-harvest.webp"
+                  alt="Fresh bread loaves, crisp greens, and orchard fruit shared with local NGOs"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C1D14]/90 via-[#0C1D14]/25 to-transparent"
+                />
+                <p className="absolute bottom-2.5 left-3.5 right-3.5 font-num text-[11px] font-medium text-[#EAF1EC]">
+                  Kitchens share extra food → verified NGOs claim in 5 km → volunteers deliver safely
+                </p>
+              </div>
             </div>
-            <p className="font-num text-xs text-[#BCE0CA]">
-              Kitchens share extra food → verified NGOs claim in 5 km → volunteers deliver safely
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Photo Intake & Free Food Scan Band (Placed cleanly below the Hero Mission Visual) */}
-      <section id="photo-intake" className="w-full border-b border-[#DCE0DD] bg-[#EAECEB]">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-6 py-10 lg:grid-cols-12 lg:px-8">
-          <div className="space-y-3 lg:col-span-5">
-            <p className="font-num text-xs font-medium text-[#16462F]">Free tool · Open for anyone</p>
-            <h2 className="font-display text-2xl font-medium text-[#141715] sm:text-3xl">
-              Free AI food scan & photo intake
-            </h2>
-            <p className="text-sm text-[#48504B]">
-              Scan or upload a food photo to check freshness free. Verify your shop only if you want to assign an NGO.
-            </p>
 
             {attachableDonations.length > 0 && (
-              <label className="block pt-1 text-xs font-medium text-[#48504B]">
+              <label className="block text-xs font-medium text-[#DCE5DF]">
                 Attach photo to open batch
                 <select
                   value={selectedDraftId}
                   onChange={(e) => setSelectedDraftId(e.target.value)}
-                  className="mt-1.5 block h-10 w-full bg-white px-3 text-sm text-[#141715]"
+                  className="mt-1 block h-9 w-full bg-white px-3 text-sm text-[#141715]"
                 >
                   <option value="">Free photo scan / new donation draft</option>
                   {attachableDonations.map((d) => (
@@ -224,24 +216,6 @@ export default function OverviewPage() {
               </label>
             )}
 
-            {stagedPreview && !targetAttachId && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
-                <span className="text-xs font-medium text-[#14532D]">
-                  {session ? "Photo ready for donation proof" : "Verify your shop to route this batch"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => router.push(session ? "/donate" : "/login?tab=donor")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423]"
-                >
-                  {session ? "Donate & proof" : "Verify & donate"}
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-7">
             <PhotoScanUpload
               file={stagedFile}
               previewUrl={stagedPreview}
@@ -253,9 +227,26 @@ export default function OverviewPage() {
               onAttachedToDonation={() => void loadData()}
               persistToSession={!targetAttachId}
               enablePublicScan={!targetAttachId}
+              compact
               title="Photo intake & free food scan"
-              subtitle="Take a picture or upload from your device — EXIF location is stripped automatically."
+              subtitle="Scan or upload a food photo free — sign in only to assign an NGO."
             />
+
+            {stagedPreview && !targetAttachId && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-3.5 py-2">
+                <span className="text-xs font-medium text-[#14532D]">
+                  {session ? "Photo ready for donation proof" : "Verify your shop to route this batch"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => router.push(session ? "/donate" : "/login?tab=donor")}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#16462F] px-3 text-xs font-medium text-white hover:bg-[#103423]"
+                >
+                  {session ? "Donate & proof" : "Verify & donate"}
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </section>

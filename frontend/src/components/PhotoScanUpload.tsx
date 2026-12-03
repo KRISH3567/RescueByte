@@ -175,13 +175,19 @@ export function PhotoScanUpload({
   };
 
   return (
-    <section className="rounded-xl border border-dashed border-[#B7BDB9] bg-white p-6">
+    <section
+      className={
+        compact
+          ? "rounded-xl border border-dashed border-[#B7BDB9] bg-white p-4 sm:p-5"
+          : "rounded-xl border border-dashed border-[#B7BDB9] bg-white p-6"
+      }
+    >
       <div className="space-y-1">
         <h2 className="font-display text-lg font-semibold text-[#141715]">{title}</h2>
-        {!compact && <p className="text-xs leading-relaxed text-[#48504B]">{subtitle}</p>}
+        <p className="text-xs leading-relaxed text-[#48504B]">{subtitle}</p>
       </div>
 
-      <div className="mt-4">
+      <div className={compact ? "mt-3" : "mt-4"}>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"

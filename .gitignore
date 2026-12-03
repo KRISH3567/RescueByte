@@ -12,6 +12,8 @@
 backend/data/
 backend/uploads/
 uploads/
+data/
+.impeccable/
 
 # Python
 __pycache__/
@@ -28,6 +30,7 @@ frontend/.next/
 frontend/out/
 frontend/playwright-report/
 frontend/test-results/
+frontend/tsconfig.tsbuildinfo
 qa_screenshots/
 
 # OS / IDE

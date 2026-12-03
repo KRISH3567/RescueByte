@@ -11,8 +11,9 @@ import {
   loadPendingPhoto,
   pendingPhotoToFile,
 } from "@/lib/pending-photo";
-import type { DonationDto } from "@/lib/types";
+import type { DonationDto, PublicContactResponseDto, PublicPhotoCheckDto } from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
+import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
 
 function defaultDateTimeLocal(offsetHours: number): string {
@@ -50,9 +51,20 @@ export default function DonateFoodPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [noPhotoReason, setNoPhotoReason] = useState("");
+  const [scanResult, setScanResult] = useState<PublicPhotoCheckDto | null>(null);
+  const [guestContactName, setGuestContactName] = useState("");
+  const [guestContactEmail, setGuestContactEmail] = useState("");
+  const [guestContactPhone, setGuestContactPhone] = useState("");
+  const [compensationMode, setCompensationMode] = useState<"free" | "fair_price">("fair_price");
+  const [fairPriceInr, setFairPriceInr] = useState("");
+  const [lowCostChildDist, setLowCostChildDist] = useState(true);
+  const [emailSentNotice, setEmailSentNotice] = useState<PublicContactResponseDto | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [authPrompt, setAuthPrompt] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const PENDING_DONATION_KEY = "rescuebyte_pending_donate_form_v1";
 
   useEffect(() => {
     const staged = loadPendingPhoto();
@@ -63,6 +75,39 @@ export default function DonateFoodPage() {
       } catch {
         // ignore corrupted payload
       }
+    }
+    try {
+      const savedRaw = sessionStorage.getItem(PENDING_DONATION_KEY);
+      if (savedRaw) {
+        const s = JSON.parse(savedRaw) as Record<string, string | boolean>;
+        if (typeof s.foodName === "string") setFoodName(s.foodName);
+        if (typeof s.category === "string") setCategory(s.category);
+        if (s.dietType === "vegetarian" || s.dietType === "non-vegetarian" || s.dietType === "egg" || s.dietType === "vegan") {
+          setDietType(s.dietType);
+        }
+        if (s.storageForm === "PREPARED" || s.storageForm === "PACKAGED") setStorageForm(s.storageForm);
+        if (typeof s.preparedAt === "string") setPreparedAt(s.preparedAt);
+        if (typeof s.useByAt === "string") setUseByAt(s.useByAt);
+        if (s.storageMethod === "cold" || s.storageMethod === "hot" || s.storageMethod === "ambient") {
+          setStorageMethod(s.storageMethod);
+        }
+        if (typeof s.tempC === "string") setTempC(s.tempC);
+        if (typeof s.tempUnknown === "boolean") setTempUnknown(s.tempUnknown);
+        if (typeof s.weightKg === "string") setWeightKg(s.weightKg);
+        if (typeof s.allergens === "string") setAllergens(s.allergens);
+        if (typeof s.packagingCondition === "string") setPackagingCondition(s.packagingCondition);
+        if (typeof s.pickupAddress === "string") setPickupAddress(s.pickupAddress);
+        if (typeof s.pickupAreaHint === "string") setPickupAreaHint(s.pickupAreaHint);
+        if (typeof s.pickupLat === "string") setPickupLat(s.pickupLat);
+        if (typeof s.pickupLng === "string") setPickupLng(s.pickupLng);
+        if (typeof s.windowStart === "string") setWindowStart(s.windowStart);
+        if (typeof s.pickupDeadline === "string") setPickupDeadline(s.pickupDeadline);
+        if (typeof s.noPhotoReason === "string") setNoPhotoReason(s.noPhotoReason);
+        if (typeof s.guestContactName === "string") setGuestContactName(s.guestContactName);
+        if (typeof s.guestContactEmail === "string") setGuestContactEmail(s.guestContactEmail);
+      }
+    } catch {
+      // ignore storage parse failure
     }
   }, []);
 
@@ -88,10 +133,111 @@ export default function DonateFoodPage() {
     );
   };
 
+  const saveFormDraftLocally = () => {
+    try {
+      sessionStorage.setItem(
+        PENDING_DONATION_KEY,
+        JSON.stringify({
+          foodName,
+          category,
+          dietType,
+          storageForm,
+          preparedAt,
+          useByAt,
+          storageMethod,
+          tempC,
+          tempUnknown,
+          weightKg,
+          allergens,
+          packagingCondition,
+          pickupAddress,
+          pickupAreaHint,
+          pickupLat,
+          pickupLng,
+          windowStart,
+          pickupDeadline,
+          noPhotoReason,
+          guestContactName,
+          guestContactEmail,
+        }),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const notifyOwnerAboutDonation = async (batchId?: number) => {
+    const senderName = session ? session.user.full_name : guestContactName.trim() || "Public Surplus Donor";
+    const senderEmail = session ? session.user.email : guestContactEmail.trim() || "ks19782008@gmail.com";
+    const aiNote = scanResult
+      ? scanResult.visible_concern_flags.length > 0
+        ? `AI Check: NOT PASSED (${scanResult.visible_concern_flags.join(", ")})`
+        : `AI Check: PASSED (${scanResult.short_description || "Looks edible"})`
+      : photo
+        ? "Photo attached for inspection"
+        : "No photo attached (coordinator check requested)";
+    const priceLine =
+      compensationMode === "fair_price"
+        ? `Compensation: Fair-price NGO stipend${fairPriceInr.trim() ? ` (₹${fairPriceInr.trim()} requested)` : " (NGO fair-price valuation)"}`
+        : "Compensation: Free community surplus donation";
+    const childDistLine = lowCostChildDist
+      ? "Distribution Plan: Approved for low-cost meal distribution to children & shelters"
+      : "Distribution Plan: Standard NGO shelter dispatch";
+    return apiFetch<PublicContactResponseDto>("/api/v1/public/contact", {
+      method: "POST",
+      body: JSON.stringify({
+        sender_name: senderName,
+        sender_email: senderEmail,
+        role_type: "Surplus Food Donation Submission",
+        organization_name: session ? session.organization.name : guestContactName.trim() || "Local Kitchen / Donor",
+        area_hint: pickupAreaHint || "Local Pickup Zone",
+        message: `${batchId ? `Batch #${batchId} · ` : ""}Food: ${foodName} (${category}) | Diet: ${dietType} | Weight: ${weightKg} kg | Condition: ${packagingCondition} | Expiry/Use-by: ${useByAt} | Pickup: ${pickupAddress || pickupAreaHint} | ${priceLine} | ${childDistLine} | ${aiNote}. Next step: Coordinator approval -> NGO claim & volunteer dispatch.`,
+      }),
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent, submitNow: boolean) => {
     e.preventDefault();
     setError("");
     setFieldErrors({});
+    setAuthPrompt(false);
+    setEmailSentNotice(null);
+
+    if (photo && scanResult && scanResult.visible_concern_flags.length > 0) {
+      setError(
+        `AI Food Safety Check: NOT PASSED (${scanResult.visible_concern_flags.join(", ")}). Spoiled or unsafe food cannot be passed for pickup. Upload a verified safe batch photo or contact the coordinator.`,
+      );
+      return;
+    }
+
+    if (submitNow && !photo && !noPhotoReason.trim()) {
+      setError(
+        "Please upload a food tray photo so AI can scan and verify the food looks safe and edible before submission (or provide a coordinator review reason).",
+      );
+      return;
+    }
+
+    if (!session && (!guestContactName.trim() || !guestContactEmail.trim())) {
+      setError(
+        "Enter your full name and email under Person & Contact Details below so we can verify your identity and email your donation summary to ks19782008@gmail.com.",
+      );
+      return;
+    }
+
+    saveFormDraftLocally();
+
+    if (!session) {
+      setAuthPrompt(true);
+      if (guestContactName.trim() && guestContactEmail.trim()) {
+        try {
+          const emailRes = await notifyOwnerAboutDonation();
+          setEmailSentNotice(emailRes);
+        } catch {
+          // keep authPrompt visible even if offline notice fails
+        }
+      }
+      return;
+    }
     setBusy(true);
     try {
       const payload = {
@@ -140,6 +286,13 @@ export default function DonateFoodPage() {
         await apiFetch(`/api/v1/donations/${created.id}/submit`, {
           method: "POST",
         });
+        void notifyOwnerAboutDonation(created.id).catch(() => {});
+      }
+
+      try {
+        sessionStorage.removeItem(PENDING_DONATION_KEY);
+      } catch {
+        // ignore
       }
 
       router.push(`/donations/${created.id}`);
@@ -156,44 +309,118 @@ export default function DonateFoodPage() {
   };
 
   return (
-    <AppShell fullBleed>
-      <section className="w-full border-b border-white/10 bg-[#10281B] text-[#F4F6F4]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-6 px-6 py-9 lg:px-8">
-          <div className="max-w-2xl space-y-2">
-            <p className="font-num text-xs font-medium tracking-[0.04em] uppercase text-[#C4D6CC]">
-              Donor Intake · Step-by-Step Verification
-            </p>
-            <h1 className="font-display text-3xl font-medium leading-tight tracking-[-0.025em] text-white sm:text-4xl">
-              Post a real surplus food batch
-            </h1>
-            <p className="text-sm text-[#D8E3DC]">
-              Enter your kitchen’s exact measured weights, storage temperature, and sealed container proof. Verified NGOs within 5 km see your batch once cleared.
-            </p>
-          </div>
-          {session && (
-            <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs">
+    <AppShell allowPublic fullBleed>
+      <PageBannerOverlay
+        imageSrc="/images/backdrop-kitchen.webp"
+        eyebrow="Donor Intake · Step-by-Step Verification"
+        title="Post a real surplus food batch"
+        subtitle="Enter your kitchen's exact measured weights, storage temperature, and sealed container proof. Verified NGOs within 5 km see your batch once cleared."
+        rightSlot={
+          session ? (
+            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-xs backdrop-blur-md">
               <div className="text-[#BCE0CA]">Verified Donor Kitchen</div>
               <div className="mt-0.5 font-medium text-white">{session.organization.name}</div>
               <div className="mt-0.5 font-num text-[#E59F3E]">{session.organization.area_hint}</div>
             </div>
-          )}
-        </div>
-      </section>
+          ) : (
+            <Link
+              href="/login?tab=donor&next=/donate"
+              className="inline-flex min-h-10 items-center rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C]"
+            >
+              Sign in / Verify shop to submit
+            </Link>
+          )
+        }
+      />
 
       <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
-        {session && session.user.role !== "DONOR" && (
-          <div className="mb-6 rounded-2xl border border-[#DCE0DD] bg-white p-6 text-sm text-[#48504B] shadow-sm">
-            Only Donor accounts can submit surplus food listings. Signed in as{" "}
-            <span className="font-medium text-[#141715]">{session.user.full_name}</span> ({session.user.role}).{" "}
-            <Link href="/dispatch" className="font-medium text-[#134E32] hover:underline">
-              Open Live Dispatch instead →
-            </Link>
+        <div className="mb-6 grid gap-4 rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm sm:grid-cols-2">
+          <div className="border-l-2 border-[#134E32] pl-4 space-y-1">
+            <div className="text-xs font-semibold uppercase tracking-[0.04em] text-[#134E32]">
+              How Much Food Can Be Donated · Accepted
+            </div>
+            <p className="max-w-[54ch] text-xs leading-relaxed text-[#48504B]">
+              <strong>0.5 kg to 250 kg per batch</strong> matching nearby 5 km NGO kitchen capacity: cooked meals, sealed bakery packs, dry staples, and chilled catering trays.
+            </p>
           </div>
-        )}
+          <div className="border-l-2 border-[#991B1B] pl-4 space-y-1">
+            <div className="text-xs font-semibold uppercase tracking-[0.04em] text-[#991B1B]">
+              How Much Cannot Be Donated · Blocked Automatically
+            </div>
+            <p className="max-w-[54ch] text-xs leading-relaxed text-[#48504B]">
+              <strong>Under 0.5 kg plate scraps</strong>, partially eaten food, expired goods, or items flagged by AI photo verification. Open to everyone to submit.
+            </p>
+          </div>
+        </div>
 
-        {session && session.user.role === "DONOR" && (
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
             <form onSubmit={(e) => handleSubmit(e, true)} className="space-y-6 lg:col-span-8">
+              <section className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-4">
+                <div className="border-b border-[#DCE0DD] pb-3">
+                  <h2 className="font-display text-lg font-medium text-[#141715]">
+                    Donate Option &amp; Fair-Price NGO Stipend
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#48504B]">
+                    Donate prepared meals, grains, packaged groceries, or surplus items. Verified NGOs can offer a fair-price stipend and distribute meals at low cost to children.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setCompensationMode("fair_price")}
+                    className={`rounded-xl border p-4 text-left transition-colors ${
+                      compensationMode === "fair_price"
+                        ? "border-[#134E32] bg-[#ECFDF3]"
+                        : "border-[#DCE0DD] bg-[#F8FAF9] hover:border-[#9AB5A4]"
+                    }`}
+                  >
+                    <div className="text-sm font-semibold text-[#141715]">Donate With Fair-Price NGO Stipend</div>
+                    <p className="mt-1 text-xs text-[#48504B]">
+                      NGO provides fair-price compensation after inspection and distributes low-cost meals to children.
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCompensationMode("free")}
+                    className={`rounded-xl border p-4 text-left transition-colors ${
+                      compensationMode === "free"
+                        ? "border-[#134E32] bg-[#ECFDF3]"
+                        : "border-[#DCE0DD] bg-[#F8FAF9] hover:border-[#9AB5A4]"
+                    }`}
+                  >
+                    <div className="text-sm font-semibold text-[#141715]">Free Surplus Food Donation</div>
+                    <p className="mt-1 text-xs text-[#48504B]">
+                      Contribute surplus food free of cost directly to verified nearby shelters within 5 km.
+                    </p>
+                  </button>
+                </div>
+
+                {compensationMode === "fair_price" && (
+                  <div className="grid gap-4 border-t border-[#DCE0DD] pt-4 sm:grid-cols-2">
+                    <label className="block text-sm">
+                      <span className="font-medium text-[#141917]">Expected fair-price stipend (₹, optional)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="10"
+                        value={fairPriceInr}
+                        onChange={(e) => setFairPriceInr(e.target.value)}
+                        placeholder="Leave blank for NGO fair-price offer"
+                        className="mt-1.5 block h-11 w-full px-3 text-sm tabular-nums"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2.5 self-end pb-2.5 text-xs font-medium text-[#141715]">
+                      <input
+                        type="checkbox"
+                        checked={lowCostChildDist}
+                        onChange={(e) => setLowCostChildDist(e.target.checked)}
+                      />
+                      Approve for low-cost meal distribution to children
+                    </label>
+                  </div>
+                )}
+              </section>
+
               <PhotoScanUpload
                 file={photo}
                 previewUrl={photoPreview}
@@ -202,9 +429,28 @@ export default function DonateFoodPage() {
                   setPhotoPreview(url);
                 }}
                 persistToSession
-                title="1. Food tray photo proof"
-                subtitle="Take a fresh camera photo or upload from disk. EXIF GPS metadata is stripped automatically before review."
+                enablePublicScan
+                onPublicScanResult={setScanResult}
+                title="1. Food tray photo proof & AI edible check"
+                subtitle="Take a camera photo or upload from disk. AI checks whether food looks edible & safe before passing — sign in is only required on final Submit."
               />
+
+              {photo && scanResult && (
+                <div
+                  className={`rounded-xl border px-4 py-3 text-xs ${
+                    scanResult.visible_concern_flags.length > 0
+                      ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
+                      : "border-[#BBF7D0] bg-[#ECFDF3] text-[#14532D]"
+                  }`}
+                >
+                  <div className="font-semibold">
+                    {scanResult.visible_concern_flags.length > 0
+                      ? "AI Photo Verdict: NOT PASSED — Concern flags detected (cannot donate unsafe food)"
+                      : "AI Photo Verdict: PASSED — Food appears edible & cleared for batch submission"}
+                  </div>
+                  <p className="mt-1 opacity-90">{scanResult.advisory_note}</p>
+                </div>
+              )}
 
               {!photo && (
                 <div className="rounded-xl border border-[#DCE0DD] bg-white p-5">
@@ -223,6 +469,51 @@ export default function DonateFoodPage() {
                 </div>
               )}
               {fieldErrors.photo && <span className="text-xs text-[#991B1B]">{fieldErrors.photo[0]}</span>}
+
+                <section className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-4">
+                  <div className="border-b border-[#DCE0DD] pb-3">
+                    <h2 className="font-display text-lg font-medium text-[#141715]">
+                      Person &amp; Contact Verification Details
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#48504B]">
+                      Confirms the submitting person is real and routes donation details directly to ks19782008@gmail.com.
+                    </p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <label className="block text-sm">
+                      <span className="font-medium text-[#141917]">Full name / kitchen {!session ? "*" : ""}</span>
+                      <input
+                        type="text"
+                        required={!session}
+                        value={guestContactName || session?.user.full_name || ""}
+                        onChange={(e) => setGuestContactName(e.target.value)}
+                        placeholder="e.g. Anand Catering or Priya"
+                        className="mt-1.5 block h-11 w-full px-3 text-sm"
+                      />
+                    </label>
+                    <label className="block text-sm">
+                      <span className="font-medium text-[#141917]">Email address {!session ? "*" : ""}</span>
+                      <input
+                        type="email"
+                        required={!session}
+                        value={guestContactEmail || session?.user.email || ""}
+                        onChange={(e) => setGuestContactEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="mt-1.5 block h-11 w-full px-3 text-sm"
+                      />
+                    </label>
+                    <label className="block text-sm">
+                      <span className="font-medium text-[#141917]">Phone / WhatsApp</span>
+                      <input
+                        type="tel"
+                        value={guestContactPhone}
+                        onChange={(e) => setGuestContactPhone(e.target.value)}
+                        placeholder="+91 98..."
+                        className="mt-1.5 block h-11 w-full px-3 text-sm"
+                      />
+                    </label>
+                  </div>
+                </section>
 
               <section className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-6">
                 <div className="border-b border-[#DCE0DD] pb-3">
@@ -520,6 +811,41 @@ export default function DonateFoodPage() {
                 </div>
               )}
 
+              {authPrompt && (
+                <div role="alert" className="rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] p-5 text-sm text-[#14532D] space-y-3">
+                  <div className="font-semibold">
+                    {emailSentNotice
+                      ? `Donation offer sent to ${emailSentNotice.recipient} — sign in to publish live batch & trigger NGO/volunteer approval`
+                      : "Details & photo saved — Sign in to publish live batch & notify ks19782008@gmail.com"}
+                  </div>
+                  <p className="text-xs text-[#166534]">
+                    All entered food items, veg/non-veg classification, weights, expiry times, and photo screening results are safely staged. Sign in now to submit cleanly; volunteer pickup dispatch unlocks after coordinator/NGO approval.
+                  </p>
+                  {emailSentNotice && (
+                    <a
+                      href={emailSentNotice.mailto_url}
+                      className="inline-block text-xs font-semibold text-[#134E32] underline"
+                    >
+                      Open pre-filled donation summary in Gmail / mail app →
+                    </a>
+                  )}
+                  <div className="flex flex-wrap gap-3">
+                    <Link
+                      href="/login?next=/donate"
+                      className="inline-flex min-h-10 items-center rounded-lg bg-[#134E32] px-4 text-xs font-medium text-white hover:bg-[#0D3824]"
+                    >
+                      Sign in &amp; finish submit
+                    </Link>
+                    <Link
+                      href="/login?tab=donor&next=/donate"
+                      className="inline-flex min-h-10 items-center rounded-lg border border-[#134E32] bg-white px-4 text-xs font-medium text-[#134E32] hover:bg-[#F4F5F4]"
+                    >
+                      Verify new shop / donor
+                    </Link>
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-wrap justify-end gap-3">
                 <button
                   type="button"
@@ -540,7 +866,22 @@ export default function DonateFoodPage() {
             </form>
 
             <aside className="space-y-5 lg:col-span-4 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-4">
+              <div className="overflow-hidden rounded-2xl border border-[#DCE0DD] bg-white shadow-sm">
+                <div className="relative h-36 w-full border-b border-[#DCE0DD]">
+                  <img
+                    src="/images/food-inspection.webp"
+                    alt="Volunteer thermometer and seal verification on stainless gastronorm trays"
+                    className="h-full w-full object-cover object-top"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E2218]/85 via-[#0E2218]/20 to-transparent"
+                  />
+                  <p className="absolute bottom-3 left-5 right-5 font-num text-xs font-medium text-[#EAF1EC]">
+                    EXIF Stripped · 5 km Radius Match · Physical Audit
+                  </p>
+                </div>
+                <div className="p-6 space-y-4">
                 <div className="flex items-center gap-2 text-sm font-medium text-[#134E32]">
                   <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
                   Mandatory Safety Protocol
@@ -559,6 +900,7 @@ export default function DonateFoodPage() {
                     <span>Volunteer inspection verifies packaging seal, odor, and temperature in person before handover OTP.</span>
                   </li>
                 </ul>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-[#DCE0DD] bg-[#EAECEB] p-5 space-y-2 text-xs">
@@ -576,7 +918,6 @@ export default function DonateFoodPage() {
               </div>
             </aside>
           </div>
-        )}
       </div>
     </AppShell>
   );

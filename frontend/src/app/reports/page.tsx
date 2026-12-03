@@ -2,12 +2,19 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Download, Mail, Printer, Send } from "lucide-react";
+import { ArrowRight, Download, Mail, MapPin, Printer, Send, ShieldCheck } from "lucide-react";
 import { API_BASE, apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { IST_TZ, toLocalDateInputValue } from "@/lib/format";
-import type { DashboardSummaryDto, EmailOwnerReportResponseDto } from "@/lib/types";
+import type {
+  DashboardSummaryDto,
+  EmailOwnerReportResponseDto,
+  PublicNgoOptionDto,
+  PublicOverviewDto,
+} from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
+import { InspectionRateCharts } from "@/components/InspectionRateCharts";
+import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { StatusBadge } from "@/components/status-badge";
 
 interface EODReportDto {
@@ -38,12 +45,14 @@ interface EODReportDto {
 type FilterKey = "ALL" | "COMPLETED" | "ACTIVE" | "REJECTED";
 
 export default function ReportsPage() {
-  const { session } = useAuth();
+  const { session, loading: authLoading } = useAuth();
   const [date, setDate] = useState(() => toLocalDateInputValue(new Date(), IST_TZ));
   const [tz, setTz] = useState(IST_TZ);
   const [filter, setFilter] = useState<FilterKey>("ALL");
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [report, setReport] = useState<EODReportDto | null>(null);
+  const [verifiedNgos, setVerifiedNgos] = useState<PublicNgoOptionDto[]>([]);
+  const [authPrompt, setAuthPrompt] = useState(false);
   const [error, setError] = useState("");
 
   const [ownerNote, setOwnerNote] = useState("");
@@ -51,27 +60,39 @@ export default function ReportsPage() {
   const [emailResult, setEmailResult] = useState<EmailOwnerReportResponseDto | null>(null);
 
   const load = useCallback(async () => {
-    if (!session) return;
+    if (authLoading) return;
     try {
-      const [sum, rep] = await Promise.all([
-        apiFetch<DashboardSummaryDto>("/api/v1/dashboard/summary"),
-        apiFetch<EODReportDto>(`/api/v1/reports/eod?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`),
-      ]);
-      setSummary(sum);
-      setReport(rep);
+      const pub = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
+      setVerifiedNgos(pub.verified_ngos || []);
+      if (session) {
+        const [sum, rep] = await Promise.all([
+          apiFetch<DashboardSummaryDto>("/api/v1/dashboard/summary"),
+          apiFetch<EODReportDto>(`/api/v1/reports/eod?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`),
+        ]);
+        setSummary(sum);
+        setReport(rep);
+      } else {
+        setSummary(pub.summary);
+        setReport(null);
+      }
       setError("");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load report.");
     }
-  }, [session, date, tz]);
+  }, [authLoading, session, date, tz]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const sendReportToOwner = async () => {
     setError("");
     setEmailResult(null);
+    setAuthPrompt(false);
+    if (!session) {
+      setAuthPrompt(true);
+      return;
+    }
     setEmailBusy(true);
     try {
       const res = await apiFetch<EmailOwnerReportResponseDto>("/api/v1/reports/email-owner", {
@@ -102,21 +123,13 @@ export default function ReportsPage() {
   const recoveryPct = declaredTotal > 0 ? Math.min(100, Math.round((rescuedTotal / declaredTotal) * 100)) : 0;
 
   return (
-    <AppShell fullBleed onLiveRefresh={load}>
-      <section className="w-full border-b border-white/10 bg-[#10281B] text-[#F4F6F4]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-6 px-6 py-9 lg:px-8">
-          <div className="max-w-2xl space-y-2">
-            <p className="font-num text-xs font-medium tracking-[0.04em] uppercase text-[#C4D6CC]">
-              Impact Analytics & Audit Reconciliation
-            </p>
-            <h1 className="font-display text-3xl font-medium leading-tight tracking-[-0.025em] text-white sm:text-4xl">
-              Report management & impact ledger
-            </h1>
-            <p className="text-sm text-[#D8E3DC]">
-              Measured weights verified during physical volunteer checks and one-time delivery handovers—ready for CSV export or owner analysis dispatch to ks19782008@gmail.com.
-            </p>
-          </div>
-
+    <AppShell allowPublic fullBleed onLiveRefresh={load}>
+      <PageBannerOverlay
+        imageSrc="/images/backdrop-harvest.webp"
+        eyebrow="Impact Analytics & Audit Reconciliation"
+        title="Report management & impact ledger"
+        subtitle="Measured weights verified during physical volunteer checks and one-time delivery handovers—ready for CSV export or owner analysis dispatch to ks19782008@gmail.com."
+        rightSlot={
           <div className="no-print flex flex-wrap items-center gap-2.5">
             <input
               type="date"
@@ -134,24 +147,35 @@ export default function ReportsPage() {
               <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
               <option value="UTC">UTC</option>
             </select>
-            <a
-              href={`${API_BASE}/api/v1/reports/eod.csv?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-sm font-medium text-white hover:bg-white/20"
-            >
-              <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              Export CSV
-            </a>
+            {session ? (
+              <a
+                href={`${API_BASE}/api/v1/reports/eod.csv?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-sm font-medium text-white backdrop-blur-md hover:bg-white/20"
+              >
+                <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                Export CSV
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthPrompt(true)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-sm font-medium text-white backdrop-blur-md hover:bg-white/20"
+              >
+                <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                Export CSV
+              </button>
+            )}
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E59F3E] px-4 text-sm font-medium text-[#111A15] hover:bg-[#EDA94C]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E59F3E] px-4 text-sm font-semibold text-[#111A15] hover:bg-[#EDA94C]"
             >
               <Printer className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Print
             </button>
           </div>
-        </div>
-      </section>
+        }
+      />
 
       <div className="mx-auto max-w-7xl space-y-6 px-6 py-8 lg:px-8">
         {error && (
@@ -160,33 +184,130 @@ export default function ReportsPage() {
           </p>
         )}
 
+        {authPrompt && !session && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] p-5 text-sm text-[#14532D]">
+            <div>
+              <div className="font-semibold">Sign in as a Coordinator or Admin to export CSV or email EOD reports</div>
+              <p className="mt-0.5 text-xs text-[#166534]">
+                Summary impact metrics and partner NGO capacity are public; exporting itemized batch audit logs requires coordinator authentication.
+              </p>
+            </div>
+            <Link
+              href="/login?next=/reports"
+              className="inline-flex min-h-10 items-center rounded-lg bg-[#134E32] px-4 text-xs font-medium text-white hover:bg-[#0D3824]"
+            >
+              Sign in to export
+            </Link>
+          </div>
+        )}
+
         {summary && (
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
-              <dt className="text-xs text-[#48504B]">Total rescued (measured)</dt>
-              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
-                {summary.rescued_weight_kg.toFixed(1)} kg
-              </dd>
-            </div>
-            <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
-              <dt className="text-xs text-[#48504B]">Estimated servings</dt>
-              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
-                {summary.estimated_servings.toFixed(0)}
-              </dd>
-            </div>
-            <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
-              <dt className="text-xs text-[#48504B]">Rejection rate</dt>
-              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
-                {summary.rejection_rate !== null ? `${(summary.rejection_rate * 100).toFixed(0)}%` : "—"}
-              </dd>
-            </div>
-            <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
-              <dt className="text-xs text-[#48504B]">Median claim-to-delivery</dt>
-              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#134E32] tabular-nums">
-                {summary.median_claim_to_delivery_min !== null ? `${summary.median_claim_to_delivery_min} min` : "—"}
-              </dd>
-            </div>
-          </dl>
+          <>
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+              <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
+                <dt className="text-xs text-[#48504B]">Total rescued (measured)</dt>
+                <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
+                  {summary.rescued_weight_kg.toFixed(1)} kg
+                </dd>
+              </div>
+              <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
+                <dt className="text-xs text-[#48504B]">Estimated servings</dt>
+                <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
+                  {summary.estimated_servings.toFixed(0)}
+                </dd>
+              </div>
+              <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
+                <dt className="text-xs text-[#48504B]">Inspection pass rate</dt>
+                <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#134E32] tabular-nums">
+                  {summary.inspection_pass_rate !== null
+                    ? `${(summary.inspection_pass_rate * 100).toFixed(0)}%`
+                    : "—"}
+                </dd>
+                <p className="mt-1 text-xs text-[#48504B] tabular-nums">
+                  {summary.inspection_pass_rate !== null
+                    ? `${((1 - summary.inspection_pass_rate) * 100).toFixed(0)}% non-pass`
+                    : "Pending inspections"}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
+                <dt className="text-xs text-[#48504B]">Intake & pickup rejection</dt>
+                <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
+                  {summary.rejection_rate !== null ? `${(summary.rejection_rate * 100).toFixed(0)}%` : "—"}
+                </dd>
+              </div>
+              <div className="rounded-2xl border border-[#DCE0DD] bg-white p-5 shadow-sm">
+                <dt className="text-xs text-[#48504B]">Median claim-to-delivery</dt>
+                <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#134E32] tabular-nums">
+                  {summary.median_claim_to_delivery_min !== null ? `${summary.median_claim_to_delivery_min} min` : "—"}
+                </dd>
+              </div>
+            </dl>
+
+            <InspectionRateCharts
+              summary={summary}
+              compact
+              heading="Pass vs. Fail Ratio Graph & Mandatory Gate Breakdown"
+            />
+
+            <section className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE0DD] pb-3">
+                <div>
+                  <h2 className="text-base font-medium text-[#141715]">
+                    How Pass &amp; Non-Pass Rates Are Defined
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#48504B]">
+                    Measured formulas and mandatory food-safety thresholds governing every batch outcome.
+                  </p>
+                </div>
+                {summary.inspection_pass_rate !== null && (
+                  <div className="flex items-center gap-2 text-xs font-medium tabular-nums">
+                    <span className="rounded-md bg-[#ECFDF3] px-2.5 py-1 text-[#134E32]">
+                      Pass {(summary.inspection_pass_rate * 100).toFixed(0)}%
+                    </span>
+                    <span className="rounded-md bg-[#FEF2F2] px-2.5 py-1 text-[#991B1B]">
+                      Not Pass {((1 - summary.inspection_pass_rate) * 100).toFixed(0)}%
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {summary.inspection_pass_rate !== null && (
+                <div className="mt-4 space-y-1.5">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#FECACA]">
+                    <div
+                      className="h-full bg-[#134E32] transition-all"
+                      style={{ width: `${Math.round(summary.inspection_pass_rate * 100)}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-xs font-medium text-[#48504B] tabular-nums">
+                    <span>FIT_TO_EAT ({(summary.inspection_pass_rate * 100).toFixed(0)}% approved)</span>
+                    <span>UNFIT_REJECT ({((1 - summary.inspection_pass_rate) * 100).toFixed(0)}% failed)</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-5 grid gap-5 md:grid-cols-3">
+                <div className="border-l-2 border-[#134E32] pl-4 py-1">
+                  <div className="text-xs font-semibold text-[#134E32]">PASS · FIT_TO_EAT (5/5 required)</div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#48504B]">
+                    Calculated as <strong>Passed Inspections ÷ Total Final Inspections</strong>. A batch passes only when all 5 field checks succeed: visual integrity, neutral odour, tamper-free packaging, legible labels, and safe probe temperature (≤ 5 °C cold or ≥ 60 °C hot).
+                  </p>
+                </div>
+                <div className="border-l-2 border-[#991B1B] pl-4 py-1">
+                  <div className="text-xs font-semibold text-[#991B1B]">NOT PASS · UNFIT_REJECT (1 − Pass Rate)</div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#48504B]">
+                    Calculated as <strong>Unfit Rejections ÷ Total Final Inspections</strong>. Failing even a single check (compromised seal, spoilage odour, missing label, or unsafe temperature) classifies the entire batch as <em>Not Pass</em> and locks handover.
+                  </p>
+                </div>
+                <div className="border-l-2 border-[#C8D0CB] pl-4 py-1">
+                  <div className="text-xs font-semibold text-[#141715]">OVERALL REJECTION RATE</div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#48504B]">
+                    Calculated as <strong>(Intake Rejected + Pickup Rejected) ÷ Total Submitted Batches</strong>. Combines human pre-claim rejections (expired use-by or missing evidence) with on-site volunteer field failures.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </>
         )}
 
         {/* Owner Full Analysis Email Dispatch */}
@@ -346,6 +467,36 @@ export default function ReportsPage() {
               </div>
             </section>
           </div>
+        )}
+
+        {verifiedNgos.length > 0 && (
+          <section className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE0DD] pb-3">
+              <div className="flex items-center gap-2 font-display text-base font-medium text-[#141715]">
+                <ShieldCheck className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
+                Verified Partner NGO Capacity Directory
+              </div>
+              <span className="font-num text-xs text-[#6A726D] tabular-nums">
+                {verifiedNgos.length} active kitchen hubs
+              </span>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {verifiedNgos.map((ngo) => (
+                <div key={ngo.id} className="border-l-2 border-[#134E32] pl-4 py-1 space-y-1.5">
+                  <div className="font-medium text-sm text-[#141715]">{ngo.name}</div>
+                  <div className="flex flex-wrap items-center gap-x-3 text-xs text-[#48504B]">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3 w-3 text-[#134E32]" strokeWidth={1.75} />
+                      {ngo.area_hint}
+                    </span>
+                    {ngo.capacity_kg && (
+                      <span className="font-num text-[#134E32] font-medium tabular-nums">{ngo.capacity_kg} kg cap</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </AppShell>

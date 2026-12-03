@@ -12,6 +12,8 @@ import {
   formatStatusLabel,
 } from "@/lib/format";
 import { AppShell } from "@/components/app-shell";
+import { PageBannerOverlay } from "@/components/PageBannerOverlay";
+import type { PublicNgoOptionDto, PublicOverviewDto } from "@/lib/types";
 
 interface AuditRow {
   id: number;
@@ -27,6 +29,7 @@ interface AuditRow {
 export default function AdminControlsPage() {
   const { session, refreshSession } = useAuth();
   const [orgs, setOrgs] = useState<OrganizationDto[]>([]);
+  const [publicNgos, setPublicNgos] = useState<PublicNgoOptionDto[]>([]);
   const [users, setUsers] = useState<UserDto[]>([]);
   const [audits, setAudits] = useState<AuditRow[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -34,8 +37,12 @@ export default function AdminControlsPage() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    if (!session) return;
     try {
+      if (!session) {
+        const overview = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
+        setPublicNgos(overview.verified_ngos ?? []);
+        return;
+      }
       const [oList, uList, aList] = await Promise.all([
         apiFetch<OrganizationDto[]>("/api/v1/admin/organizations"),
         apiFetch<UserDto[]>("/api/v1/admin/users"),
@@ -44,6 +51,7 @@ export default function AdminControlsPage() {
       setOrgs(oList);
       setUsers(uList);
       setAudits(aList);
+      setError("");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load admin controls.");
     }
@@ -109,34 +117,32 @@ export default function AdminControlsPage() {
   };
 
   return (
-    <AppShell onLiveRefresh={load}>
-      <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCE0DD] pb-5">
-          <div>
-            <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#141715]">
-              Organizations, volunteers & audit log
-            </h1>
-            <p className="mt-1.5 text-sm text-[#48504B]">
-              Verify donor shops and partner NGOs, view active volunteers, and inspect recorded rescue transitions.
-            </p>
-          </div>
+    <AppShell onLiveRefresh={load} allowPublic fullBleed>
+      <PageBannerOverlay
+        imageSrc="/images/dispatch-logistics.webp"
+        eyebrow="ADMIN & COMPLIANCE"
+        title="Organizations, volunteers & audit log"
+        subtitle="Verify donor kitchens and partner NGOs, inspect active field operators, and trace every state transition on the rescue ledger."
+        rightSlot={
           <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
             <Link
               href="/review"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE0DD] bg-white px-3 py-2 text-[#141715] hover:border-[#134E32]"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-3.5 py-2 text-white hover:bg-white/15"
             >
               Review queue
-              <ArrowRight className="h-3.5 w-3.5 text-[#134E32]" strokeWidth={1.75} />
+              <ArrowRight className="h-3.5 w-3.5 text-[#E59F3E]" strokeWidth={1.75} />
             </Link>
             <Link
               href="/reports"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#134E32] px-3.5 py-2 text-white hover:bg-[#0D3824]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#E59F3E] px-4 py-2 font-semibold text-[#111915] hover:bg-[#D18E31]"
             >
               Reports & EOD CSV
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
             </Link>
           </div>
-        </div>
+        }
+      />
+      <div className="mx-auto max-w-7xl space-y-8 px-6 py-8 lg:px-8">
 
         {error && (
           <p role="alert" className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-sm text-[#991B1B]">
@@ -205,11 +211,41 @@ export default function AdminControlsPage() {
         )}
 
         <section className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl">
-          <div className="border-b border-[#DCE0DD] px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE0DD] px-6 py-4">
             <h2 className="text-lg font-medium text-[#141917]">Organizations</h2>
+            {!session && (
+              <Link
+                href="/login?next=/admin"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#134E32] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0D3824]"
+              >
+                Sign in as admin to verify or suspend
+              </Link>
+            )}
           </div>
           <div className="divide-y divide-[#DCE0DD]">
-            {orgs.map((o) => (
+            {!session && orgs.length === 0 ? (
+              publicNgos.length > 0 ? (
+                publicNgos.map((n) => (
+                  <div key={n.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
+                    <div>
+                      <div className="font-medium text-[#141917]">{n.name}</div>
+                      <div className="mt-0.5 text-xs text-[#4A554E] tabular-nums">
+                        Verified NGO partner, {n.area_hint}
+                        {n.capacity_kg ? `, Capacity ${n.capacity_kg} kg` : ""}
+                      </div>
+                    </div>
+                    <span className="rounded-md bg-[#EBF3EE] px-2.5 py-1 text-xs font-medium text-[#134E32]">
+                      Verified
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="px-6 py-5 text-sm text-[#4A554E]">
+                  No organizations registered yet in the live registry. Sign in as platform administrator to verify new donor kitchens or NGOs.
+                </div>
+              )
+            ) : (
+              orgs.map((o) => (
               <div key={o.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
                 <div>
                   <div className="font-medium text-[#141917]">{o.name}</div>
@@ -237,7 +273,8 @@ export default function AdminControlsPage() {
                   </div>
                 )}
               </div>
-            ))}
+              ))
+            )}
           </div>
         </section>
 
@@ -247,17 +284,25 @@ export default function AdminControlsPage() {
             <span className="font-num text-xs text-[#6A726D] tabular-nums">{users.length} accounts</span>
           </div>
           <div className="divide-y divide-[#DCE0DD]">
-            {users.map((u) => (
-              <div key={u.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-3.5 text-sm">
-                <div>
-                  <div className="font-medium text-[#141715]">{u.full_name}</div>
-                  <div className="font-num text-xs text-[#48504B]">{u.email}</div>
-                </div>
-                <span className="rounded-md bg-[#F4F5F4] px-2.5 py-1 text-xs font-medium text-[#134E32]">
-                  {formatRoleLabel(u.role)}
-                </span>
+            {users.length === 0 ? (
+              <div className="px-6 py-5 text-sm text-[#4A554E]">
+                {session
+                  ? "No registered operators found yet."
+                  : "Operator roster and email identities are protected until administrator sign-in."}
               </div>
-            ))}
+            ) : (
+              users.map((u) => (
+                <div key={u.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-3.5 text-sm">
+                  <div>
+                    <div className="font-medium text-[#141715]">{u.full_name}</div>
+                    <div className="font-num text-xs text-[#48504B]">{u.email}</div>
+                  </div>
+                  <span className="rounded-md bg-[#F4F5F4] px-2.5 py-1 text-xs font-medium text-[#134E32]">
+                    {formatRoleLabel(u.role)}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </section>
 
@@ -277,20 +322,30 @@ export default function AdminControlsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DCE0DD]">
-                {audits.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#F6F5F0]">
-                    <td className="px-6 py-3 text-xs text-[#4A554E] tabular-nums">{formatIST(a.created_at)}</td>
-                    <td className="px-6 py-3 text-xs text-[#141917]">{formatRoleLabel(a.actor_role)}</td>
-                    <td className="px-6 py-3 text-xs font-medium text-[#141917]">
-                      {formatAuditAction(a.action)}
-                      {a.donation_id ? ` (Batch ${a.donation_id})` : ""}
+                {audits.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-5 text-sm text-[#4A554E]">
+                      {session
+                        ? "No rescue state transitions logged yet."
+                        : "Chain-of-custody state audit records unlock after coordinator or admin sign-in."}
                     </td>
-                    <td className="px-6 py-3 text-xs text-[#4A554E]">
-                      {formatStatusLabel(a.old_state)} to {formatStatusLabel(a.new_state)}
-                    </td>
-                    <td className="px-6 py-3 text-xs text-[#4A554E]">{a.reason || "—"}</td>
                   </tr>
-                ))}
+                ) : (
+                  audits.map((a) => (
+                    <tr key={a.id} className="hover:bg-[#F6F5F0]">
+                      <td className="px-6 py-3 text-xs text-[#4A554E] tabular-nums">{formatIST(a.created_at)}</td>
+                      <td className="px-6 py-3 text-xs text-[#141917]">{formatRoleLabel(a.actor_role)}</td>
+                      <td className="px-6 py-3 text-xs font-medium text-[#141917]">
+                        {formatAuditAction(a.action)}
+                        {a.donation_id ? ` (Batch ${a.donation_id})` : ""}
+                      </td>
+                      <td className="px-6 py-3 text-xs text-[#4A554E]">
+                        {formatStatusLabel(a.old_state)} to {formatStatusLabel(a.new_state)}
+                      </td>
+                      <td className="px-6 py-3 text-xs text-[#4A554E]">{a.reason || "—"}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

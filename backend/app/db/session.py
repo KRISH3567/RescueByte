@@ -21,7 +21,11 @@ def build_engine(database_url: str) -> Engine:
     if database_url.startswith("sqlite"):
         connect_args = {"check_same_thread": False, "timeout": 30.0}
 
-    engine = create_engine(database_url, connect_args=connect_args, future=True)
+    pool_kwargs: dict[str, int] = {}
+    if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
+        pool_kwargs = {"pool_size": 20, "max_overflow": 40}
+
+    engine = create_engine(database_url, connect_args=connect_args, future=True, **pool_kwargs)
 
     if database_url.startswith("sqlite"):
         @event.listens_for(engine, "connect")

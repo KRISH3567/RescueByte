@@ -8,8 +8,9 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import AuthContext, get_app_clock, get_auth_context, verify_csrf
+from app.api.deps import AuthContext, get_app_clock, get_app_settings, get_auth_context, verify_csrf
 from app.clock import Clock
+from app.config import Settings
 from app.db.models import Event, Notification
 from app.db.session import get_db, get_db_manager
 from app.schemas.reports import NotificationOut
@@ -23,21 +24,23 @@ async def sse_events(
     request: Request,
     last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
     since: int | None = Query(default=None),
-    auth: AuthContext = Depends(get_auth_context),
+    settings: Settings = Depends(get_app_settings),
 ):
     """Stream role- and org-filtered SSE events with Last-Event-ID replay and 15s heartbeat."""
-    cursor: int | None = None
-    if last_event_id and last_event_id.isdigit():
-        cursor = int(last_event_id)
-    elif since is not None and since >= 0:
-        cursor = since
-    else:
-        with get_db_manager().SessionLocal() as db:
+    with get_db_manager().SessionLocal() as db:
+        auth = get_auth_context(request=request, db=db, settings=settings)
+        role = auth.user.role
+        org_id = auth.organization.id
+        org_verified = auth.organization.verified_status == "VERIFIED"
+
+        cursor: int | None = None
+        if last_event_id and last_event_id.isdigit():
+            cursor = int(last_event_id)
+        elif since is not None and since >= 0:
+            cursor = since
+        else:
             cursor = int(db.scalar(select(func.coalesce(func.max(Event.sequence_id), 0))) or 0)
 
-    role = auth.user.role
-    org_id = auth.organization.id
-    org_verified = auth.organization.verified_status == "VERIFIED"
     hub = get_sse_hub()
 
     async def event_generator():

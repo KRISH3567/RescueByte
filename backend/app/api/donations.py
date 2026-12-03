@@ -66,7 +66,7 @@ def _latest_claim_for(db: Session, donation_id: int) -> Claim | None:
 
 
 def can_view_exact_address(auth: AuthContext, donation: Donation, claim: Claim | None) -> bool:
-    if auth.user.role in ("ADMIN", "DEMO_OPERATOR"):
+    if auth.user.role in ("ADMIN", "DEMO_OPERATOR") or donation.created_by_user_id == auth.user.id:
         return True
     if auth.user.role == "DONOR" and donation.donor_org_id == auth.organization.id:
         return True
@@ -253,7 +253,7 @@ def _assert_can_view_donation(
     clock: Clock,
 ) -> float | None:
     role = auth.user.role
-    if role in ("ADMIN", "DEMO_OPERATOR"):
+    if role in ("ADMIN", "DEMO_OPERATOR") or donation.created_by_user_id == auth.user.id:
         return None
     if role == "DONOR":
         if donation.donor_org_id != auth.organization.id:
@@ -278,7 +278,7 @@ def _assert_can_view_donation(
 @router.post("", response_model=DonationOut, status_code=201)
 def create_donation(
     body: DonationCreate,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
@@ -345,10 +345,12 @@ def list_donations(
     require_verified_org(auth)
     now = clock.now()
     if role == "VOLUNTEER":
-        claimed_ids = db.scalars(select(Claim.donation_id).where(Claim.assigned_volunteer_id == auth.user.id)).all()
-        if not claimed_ids:
+        claimed_ids = set(db.scalars(select(Claim.donation_id).where(Claim.assigned_volunteer_id == auth.user.id)).all())
+        own_created_ids = set(db.scalars(select(Donation.id).where(Donation.created_by_user_id == auth.user.id)).all())
+        visible_ids = claimed_ids | own_created_ids
+        if not visible_ids:
             return []
-        rows = db.scalars(stmt.where(Donation.id.in_(claimed_ids))).all()
+        rows = db.scalars(stmt.where(Donation.id.in_(visible_ids))).all()
         return [serialize_donation(db, d, auth=auth) for d in rows]
 
     # NGO_COORDINATOR: verified + nearby AVAILABLE + claimed by own NGO
@@ -384,13 +386,13 @@ def get_donation(
 def patch_donation(
     donation_id: int,
     body: DonationPatch,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
     donation = _get_donation_or_404(db, donation_id)
-    if donation.donor_org_id != auth.organization.id:
-        raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="You can edit only your own organization's listings.")
+    if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
+        raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="You can edit only your own listings.")
     if donation.facts_locked_at is not None or donation.status not in ("DRAFT", "PENDING_REVIEW", "AVAILABLE"):
         raise AppError(status_code=409, code="FACTS_LOCKED", message="Listing facts are locked and cannot be edited in this state.")
 
@@ -426,7 +428,7 @@ def patch_donation(
 async def upload_donation_photo(
     donation_id: int,
     file: UploadFile = File(...),
-    auth: AuthContext = Depends(require_roles_csrf("DONOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -434,7 +436,7 @@ async def upload_donation_photo(
 ) -> DonationOut:
     limiter.check(f"upload:{auth.user.id}", limit=30, window_seconds=60)
     donation = _get_donation_or_404(db, donation_id)
-    if donation.donor_org_id != auth.organization.id:
+    if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
         raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="Only the listing owner can upload a photo.")
     if donation.facts_locked_at is not None or donation.status not in ("DRAFT", "PENDING_REVIEW", "AVAILABLE"):
         raise AppError(status_code=409, code="FACTS_LOCKED", message="Cannot replace photo after claim.")
@@ -482,7 +484,7 @@ def get_donation_photo(
 @router.post("/{donation_id}/submit", response_model=DonationOut)
 async def submit_donation(
     donation_id: int,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -491,7 +493,7 @@ async def submit_donation(
 ) -> DonationOut:
     limiter.check(f"submit:{auth.user.id}", limit=20, window_seconds=60)
     donation = _get_donation_or_404(db, donation_id)
-    if donation.donor_org_id != auth.organization.id:
+    if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
         raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="Only the listing owner can submit.")
     if donation.status not in ("DRAFT", "PENDING_REVIEW"):
         raise AppError(status_code=409, code="INVALID_STATE_TRANSITION", message=f"Cannot submit listing in {donation.status}.")
@@ -632,12 +634,12 @@ async def submit_donation(
 def cancel_donation(
     donation_id: int,
     body: CancelRequest,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
     donation = _get_donation_or_404(db, donation_id)
-    if donation.donor_org_id != auth.organization.id:
+    if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
         raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="Only the listing owner can cancel.")
 
     now = clock.now()

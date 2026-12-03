@@ -26,4 +26,4 @@ ENV BACKEND_INTERNAL_URL=http://127.0.0.1:8000 \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "cd /app/backend && mkdir -p data uploads && alembic upgrade head && uvicorn app.main:app --host 127.0.0.1 --port 8000 & sleep 2 && cd /app/frontend && exec npx next start -H 0.0.0.0 -p ${PORT:-10000}"]
+CMD ["sh", "-c", "cd /app/backend && mkdir -p data uploads && alembic upgrade head && uvicorn app.main:app --host 127.0.0.1 --port 8000 & python3 -c \"import time, urllib.request; [time.sleep(0.5) for _ in range(60) if not (lambda: (urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=1) and True) if __import__('socket').create_connection(('127.0.0.1', 8000), 1) else False)()]\" 2>/dev/null || true; cd /app/frontend && exec npx next start -H 0.0.0.0 -p ${PORT:-10000}"]

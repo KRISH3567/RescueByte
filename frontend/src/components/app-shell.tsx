@@ -27,7 +27,6 @@ const DESKTOP_NAV = [
   { href: "/donate", label: "Donate Food" },
   { href: "/dispatch", label: "Live Dispatch" },
   { href: "/volunteer", label: "Volunteer" },
-  { href: "/review", label: "Review Queue" },
   { href: "/reports", label: "Reports" },
 ];
 
@@ -43,7 +42,7 @@ const LOCAL_ACCESS_CODE = "RescueByteDemo!2026";
 export function AppShell({
   children,
   onLiveRefresh,
-  allowPublic = false,
+  allowPublic = true,
   fullBleed = false,
 }: {
   children: React.ReactNode;
@@ -198,20 +197,24 @@ export function AppShell({
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             {session ? (
               <>
+                <Link
+                  href="/donate"
+                  className="inline-flex h-9 items-center rounded-lg bg-[#134E32] px-3 text-xs font-semibold text-white hover:bg-[#0D3824] lg:hidden"
+                >
+                  Donate Food
+                </Link>
                 <span
-                  className="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium text-[#4A554E]"
+                  className={`hidden xl:inline-flex items-center rounded-md border px-2 py-0.5 font-num text-xs font-medium ${
+                    sseState === "connected"
+                      ? "border-[#BBF7D0] bg-[#ECFDF3] text-[#14532D]"
+                      : "border-[#DCE0DD] bg-[#F4F5F4] text-[#4A554E]"
+                  }`}
                   title="Event stream status"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      sseState === "connected" ? "bg-[#15803D]" : "bg-[#6E7872]"
-                    }`}
-                  />
-                  Live
+                  {sseState === "connected" ? "Live stream" : "Syncing"}
                 </span>
 
                 <div className="relative">
@@ -223,11 +226,13 @@ export function AppShell({
                       setNotifOpen((v) => !v);
                       setAccountOpen(false);
                     }}
-                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#4A554E] hover:bg-[#EFF1EF] hover:text-[#141917]"
+                    className="relative inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[#4A554E] hover:bg-[#EFF1EF] hover:text-[#141917]"
                   >
                     <Bell className="h-[17px] w-[17px]" strokeWidth={1.75} />
                     {unreadCount > 0 && (
-                      <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#134E32]" />
+                      <span className="font-num text-xs font-semibold text-[#134E32] tabular-nums">
+                        {unreadCount}
+                      </span>
                     )}
                   </button>
 
@@ -321,7 +326,7 @@ export function AppShell({
                       <div className="border-b border-[#DCE0DD] px-3 py-2 text-xs">
                         <div className="font-semibold text-[#141917]">{session.user.full_name}</div>
                         <div className="text-[#48504B]">{session.organization.name}</div>
-                        <div className="mt-0.5 font-num text-[11px] text-[#6A726D]">{session.user.email}</div>
+                        <div className="mt-0.5 font-num text-xs text-[#6A726D]">{session.user.email}</div>
                       </div>
 
                       {demoMode && (
@@ -368,12 +373,18 @@ export function AppShell({
               </>
             ) : (
               !loading && (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Link
+                    href="/donate"
+                    className="inline-flex h-9 items-center rounded-lg bg-[#134E32] px-3.5 text-xs font-semibold text-white hover:bg-[#0D3824] sm:text-sm"
+                  >
+                    Donate Food
+                  </Link>
                   <Link
                     href="/login"
-                    className="inline-flex h-9 items-center rounded-lg border border-[#C4C9C5] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#141917] hover:border-[#134E32] hover:text-[#134E32]"
+                    className="inline-flex h-9 items-center rounded-lg border border-[#C4C9C5] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#141917] hover:border-[#134E32] hover:text-[#134E32] sm:text-sm"
                   >
-                    Account access
+                    Sign in
                   </Link>
                   <button
                     type="button"

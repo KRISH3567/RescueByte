@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Printer } from "lucide-react";
+import { ArrowRight, Printer } from "lucide-react";
 import { API_BASE, apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { formatDistanceKm, formatIST } from "@/lib/format";
-import type { DonationDto } from "@/lib/types";
+import type { DonationDto, PublicListingDto, PublicOverviewDto } from "@/lib/types";
 import { AdvisoryPanel } from "@/components/advisory-panel";
 import { AppShell } from "@/components/app-shell";
+import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { DonorHandoverPanel, VolunteerHandoverVerifyPanel } from "@/components/handover-panel";
 import { InspectionForm } from "@/components/inspection-form";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
@@ -19,6 +21,8 @@ export default function DonationDetailPage() {
   const donationId = Number(params.id);
   const { session, serverOffsetMs } = useAuth();
   const [donation, setDonation] = useState<DonationDto | null>(null);
+  const [publicPreview, setPublicPreview] = useState<PublicListingDto | null>(null);
+  const [loadedPublic, setLoadedPublic] = useState(false);
   const [labelData, setLabelData] = useState<Record<string, unknown> | null>(null);
   const [showLabel, setShowLabel] = useState(false);
   const [error, setError] = useState("");
@@ -35,10 +39,19 @@ export default function DonationDetailPage() {
   const [photoRev, setPhotoRev] = useState(0);
 
   const load = useCallback(async () => {
-    if (!session || Number.isNaN(donationId)) return;
+    if (Number.isNaN(donationId)) return;
     try {
+      if (!session) {
+        const overview = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
+        const found = overview.available_listings.find((item) => item.id === donationId) ?? null;
+        setPublicPreview(found);
+        setLoadedPublic(true);
+        setError("");
+        return;
+      }
       const d = await apiFetch<DonationDto>(`/api/v1/donations/${donationId}`);
       setDonation(d);
+      setPublicPreview(null);
       setReceivedWeight(String(d.latest_inspection?.measured_weight_kg || d.weight_kg));
       setDistQty(String(d.delivery?.received_weight_kg || d.weight_kg));
       setError("");
@@ -52,7 +65,9 @@ export default function DonationDetailPage() {
   }, [load]);
 
   const role = session?.user.role;
-  const isOwnerDonor = role === "DONOR" && donation?.donor_org_id === session?.organization.id;
+  const isOwnerDonor =
+    Boolean(session && donation && donation.created_by_user_id === session.user.id) ||
+    (role === "DONOR" && donation?.donor_org_id === session?.organization.id);
   const isClaimingNgo =
     role === "NGO_COORDINATOR" && donation?.active_claim?.ngo_org_id === session?.organization.id;
   const isAssignedVol =
@@ -130,11 +145,111 @@ export default function DonationDetailPage() {
   };
 
   return (
-    <AppShell onLiveRefresh={load}>
+    <AppShell onLiveRefresh={load} allowPublic>
       {error ? (
         <div role="alert" className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] p-5 text-sm text-[#991B1B]">
           {error}
         </div>
+      ) : !donation && !session ? (
+        !loadedPublic ? (
+          <div className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl p-6 text-sm text-[#4A554E]">
+            Loading batch details...
+          </div>
+        ) : publicPreview ? (
+          <div className="space-y-8">
+            <div className="overflow-hidden rounded-xl border border-[#DCE0DD] bg-white">
+              <PageBannerOverlay
+                imageSrc="/images/food-inspection.webp"
+                eyebrow={`BATCH #${publicPreview.id}`}
+                title={publicPreview.food_name}
+                subtitle={`${publicPreview.donor_org_name} · ${publicPreview.weight_kg} kg ${publicPreview.diet_type} (${publicPreview.storage_form.toLowerCase()})`}
+                rightSlot={<StatusBadge status={publicPreview.status} />}
+              />
+              <div className="grid gap-6 p-6 md:grid-cols-2">
+                <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-[#4A554E]">Pickup area hint</dt>
+                    <dd className="mt-1 font-medium text-[#141917]">{publicPreview.pickup_area_hint}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#4A554E]">Category</dt>
+                    <dd className="mt-1 font-medium text-[#141917]">{publicPreview.category}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#4A554E]">Use-by (IST)</dt>
+                    <dd className="mt-1 font-medium text-[#141917] tabular-nums">{formatIST(publicPreview.use_by_at)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#4A554E]">Pickup deadline (IST)</dt>
+                    <dd className="mt-1 font-medium text-[#141917] tabular-nums">{formatIST(publicPreview.pickup_deadline)}</dd>
+                  </div>
+                </dl>
+                {publicPreview.has_photo ? (
+                  <div className="overflow-hidden rounded-lg border border-[#DCE0DD] bg-[#F7F9F8] p-2">
+                    <img
+                      src={`${API_BASE}/api/v1/donations/${publicPreview.id}/photo`}
+                      alt={`Food listing photo for ${publicPreview.food_name}`}
+                      className="max-h-64 w-full rounded object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex items-center rounded-lg border border-[#DCE0DD] bg-[#F7F9F8] p-4 text-xs text-[#4A554E]">
+                    Exact pickup address, thermometer telemetry, and OTP handover unlock after NGO claim & operator sign-in.
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#DCE0DD] bg-[#F7F9F8] px-6 py-4">
+                <span className="text-xs text-[#4A554E]">
+                  Sign in only when claiming this batch, submitting a field inspection, or verifying handover OTP.
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/dispatch"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCE0DD] bg-white px-3.5 py-2 text-xs font-medium text-[#141715] hover:border-[#134E32]"
+                  >
+                    Open NGO dispatch
+                  </Link>
+                  <Link
+                    href={`/login?next=/donations/${donationId}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#134E32] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D3824]"
+                  >
+                    Sign in to claim or inspect
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-[#DCE0DD] bg-white">
+            <PageBannerOverlay
+              imageSrc="/images/food-inspection.webp"
+              eyebrow="CUSTODY LEDGER"
+              title={`Batch #${donationId} inspection record`}
+              subtitle="Completed, cancelled, or claim-locked batches hide donor pickup details on the public ledger until operator authentication."
+            />
+            <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
+              <p className="text-sm text-[#4A554E]">
+                Return to active dispatch listings or sign in to view full custody logs for Batch #{donationId}.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/"
+                  className="rounded-lg border border-[#DCE0DD] bg-white px-3.5 py-2 text-xs font-medium text-[#141715] hover:border-[#134E32]"
+                >
+                  Back to overview
+                </Link>
+                <Link
+                  href={`/login?next=/donations/${donationId}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#134E32] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D3824]"
+                >
+                  Sign in to inspect batch
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        )
       ) : !donation ? (
         <div className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl p-6 text-sm text-[#4A554E]">
           Loading batch details...

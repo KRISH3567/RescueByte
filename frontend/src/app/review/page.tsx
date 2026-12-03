@@ -9,12 +9,22 @@ import { formatIST } from "@/lib/format";
 import type { DonationDto } from "@/lib/types";
 import { AdvisoryPanel } from "@/components/advisory-panel";
 import { AppShell } from "@/components/app-shell";
+import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { StatusBadge } from "@/components/status-badge";
+
+const DETERMINISTIC_GATES = [
+  { code: "R-EXPIRY", title: "Pickup window buffer", rule: "Minimum remaining safe window before use-by deadline" },
+  { code: "R-TEMP-COLD", title: "Cold chain probe check", rule: "Cold-stored batches must read <= 7.0 °C or hold for manual review" },
+  { code: "R-HOT-HOLD", title: "Hot-held kitchen audit", rule: "Hot-held items route through Coordinator clearance automatically" },
+  { code: "R-NO-PHOTO", title: "Missing container proof", rule: "Listings submitted without photo trigger coordinator audit note" },
+  { code: "R-AI-CONCERN", title: "Advisory vision screen", rule: "Any visible condensation/spoilage cue requires written sign-off" },
+] as const;
 
 export default function AdminReviewQueuePage() {
   const { session } = useAuth();
   const [items, setItems] = useState<DonationDto[]>([]);
   const [reasons, setReasons] = useState<Record<number, string>>({});
+  const [authPrompt, setAuthPrompt] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -32,6 +42,10 @@ export default function AdminReviewQueuePage() {
   }, [load]);
 
   const decide = async (id: number, decision: "APPROVE" | "REJECT") => {
+    if (!session) {
+      setAuthPrompt(true);
+      return;
+    }
     const reason = (reasons[id] || "").trim();
     if (reason.length < 3) {
       setError("Enter a short review reason (at least 3 characters) before deciding.");
@@ -50,22 +64,14 @@ export default function AdminReviewQueuePage() {
   };
 
   return (
-    <AppShell fullBleed onLiveRefresh={load}>
-      <section className="w-full border-b border-white/10 bg-[#10281B] text-[#F4F6F4]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-6 px-6 py-9 lg:px-8">
-          <div className="max-w-2xl space-y-2">
-            <p className="font-num text-xs font-medium tracking-[0.04em] uppercase text-[#C4D6CC]">
-              Safety & Compliance Desk
-            </p>
-            <h1 className="font-display text-3xl font-medium leading-tight tracking-[-0.025em] text-white sm:text-4xl">
-              Coordinator review queue
-            </h1>
-            <p className="text-sm text-[#D8E3DC]">
-              Batches flagged by temperature rules, missing photos, or AI visual screening wait here for a written audit decision before reaching NGOs.
-            </p>
-          </div>
-
-          <dl className="flex flex-wrap gap-6 rounded-xl border border-white/15 bg-white/5 px-5 py-3.5 text-xs">
+    <AppShell allowPublic fullBleed onLiveRefresh={load}>
+      <PageBannerOverlay
+        imageSrc="/images/food-inspection.webp"
+        eyebrow="Safety & Compliance Desk"
+        title="Coordinator review queue"
+        subtitle="Inspect safety rules and flagged batch workflows freely. Sign in as a Coordinator or Admin only when recording an approval or rejection decision."
+        rightSlot={
+          <dl className="flex flex-wrap gap-6 rounded-xl border border-white/15 bg-white/10 px-5 py-3.5 text-xs backdrop-blur-md">
             <div>
               <dt className="text-[#BCE0CA]">Awaiting decision</dt>
               <dd className="mt-0.5 font-num text-2xl font-medium text-[#E59F3E] tabular-nums">{items.length}</dd>
@@ -80,75 +86,138 @@ export default function AdminReviewQueuePage() {
               </a>
             </div>
           </dl>
-        </div>
-      </section>
+        }
+      />
 
-      <div className="mx-auto max-w-7xl space-y-6 px-6 py-8 lg:px-8">
+      <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
         {error && (
-          <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+          <p role="alert" className="mb-6 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
             {error}
           </p>
         )}
 
-        {items.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCE0DD] bg-white p-10 text-center space-y-3 shadow-sm">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#ECFDF3] text-[#134E32]">
-              <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
+        {authPrompt && !session && (
+          <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] p-5 text-sm text-[#14532D]">
+            <div>
+              <div className="font-semibold">Coordinator or Admin sign-in required to record decisions</div>
+              <p className="mt-0.5 text-xs text-[#166534]">Every decision logs a verified reviewer audit record.</p>
             </div>
-            <p className="text-sm font-medium text-[#141715]">No batches currently waiting for coordinator review.</p>
-            <p className="text-xs text-[#48504B]">
-              Clean batches route directly to Live Dispatch; any flagged items stream here immediately.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {items.map((d) => (
-              <article key={d.id} className="space-y-5 rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="font-display text-xl font-medium text-[#141715]">{d.food_name}</h2>
-                    <StatusBadge status={d.status} />
-                  </div>
-                  <Link href={`/donations/${d.id}`} className="text-sm font-medium text-[#134E32] hover:underline">
-                    View full details →
-                  </Link>
-                </div>
-
-                <p className="text-sm text-[#48504B] font-num tabular-nums">
-                  {d.donor_org_name} · {d.weight_kg.toFixed(1)} kg · {d.storage_method.toLowerCase()} storage (
-                  {d.temperature_unknown ? "temperature unknown" : `${d.temperature_c}°C`}) · use by{" "}
-                  {formatIST(d.use_by_at)}
-                </p>
-
-                <AdvisoryPanel ai={d.latest_ai_analysis} review={d.latest_review} />
-
-                <div className="flex flex-col gap-3 border-t border-[#EAECEB] pt-4 sm:flex-row">
-                  <input
-                    type="text"
-                    value={reasons[d.id] || ""}
-                    onChange={(e) => setReasons((prev) => ({ ...prev, [d.id]: e.target.value }))}
-                    placeholder="Written reason for audit record (required)"
-                    className="h-11 flex-1 rounded-lg border border-[#C4C9C5] bg-white px-3 text-sm text-[#141715]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => decide(d.id, "APPROVE")}
-                    className="min-h-11 rounded-lg bg-[#134E32] px-5 text-sm font-medium text-white hover:bg-[#0D3824]"
-                  >
-                    Approve listing
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => decide(d.id, "REJECT")}
-                    className="min-h-11 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-5 text-sm font-medium text-[#991B1B] hover:bg-[#FEE2E2]"
-                  >
-                    Reject listing
-                  </button>
-                </div>
-              </article>
-            ))}
+            <Link
+              href="/login?next=/review"
+              className="inline-flex min-h-10 items-center rounded-lg bg-[#134E32] px-4 text-xs font-medium text-white hover:bg-[#0D3824]"
+            >
+              Sign in to review
+            </Link>
           </div>
         )}
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            {items.length === 0 ? (
+              <div className="space-y-6">
+                <div className="relative overflow-hidden rounded-2xl border border-[#DCE0DD] bg-[#10281B] text-white shadow-sm">
+                  <img
+                    src="/images/backdrop-harvest.webp"
+                    alt="Clean surplus produce trays ready after deterministic checks"
+                    className="h-52 w-full object-cover opacity-45"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D2016] via-[#0D2016]/65 to-transparent"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-6 space-y-1.5">
+                    <span className="inline-block rounded-md border border-white/20 bg-white/10 px-2.5 py-0.5 font-num text-xs font-medium text-[#86EFAC] backdrop-blur-md">
+                      All Deterministic Rules Nominal
+                    </span>
+                    <h2 className="font-display text-2xl font-medium text-white">
+                      No batches currently waiting for review
+                    </h2>
+                    <p className="max-w-xl text-xs leading-relaxed text-[#DCE5DF]">
+                      Batches meeting temperature and proof rules publish straight to Live Dispatch. Any flagged exception streams here immediately for coordinator sign-off.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border border-[#DCE0DD] bg-white shadow-sm">
+                  <div className="flex items-center justify-between border-b border-[#DCE0DD] px-5 py-3.5 text-sm">
+                    <span className="flex items-center gap-2 font-medium text-[#141715]">
+                      <ShieldCheck className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
+                      Active Rule Matrix (Policy 2026.12)
+                    </span>
+                    <span className="font-num text-xs text-[#6A726D]">Server Enforced</span>
+                  </div>
+                  <div className="divide-y divide-[#DCE0DD]">
+                    {DETERMINISTIC_GATES.map((g) => (
+                      <div key={g.code} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-xs">
+                        <span className="font-num font-semibold text-[#134E32]">{g.code}</span>
+                        <span className="font-medium text-[#141715]">{g.title}</span>
+                        <span className="text-[#48504B]">{g.rule}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              items.map((d) => (
+                <article key={d.id} className="space-y-5 rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h2 className="font-display text-xl font-medium text-[#141715]">{d.food_name}</h2>
+                      <StatusBadge status={d.status} />
+                    </div>
+                    <Link href={`/donations/${d.id}`} className="text-sm font-medium text-[#134E32] hover:underline">
+                      View full details →
+                    </Link>
+                  </div>
+
+                  <p className="text-sm text-[#48504B] font-num tabular-nums">
+                    {d.donor_org_name} · {d.weight_kg.toFixed(1)} kg · {d.storage_method.toLowerCase()} storage (
+                    {d.temperature_unknown ? "temperature unknown" : `${d.temperature_c}°C`}) · use by{" "}
+                    {formatIST(d.use_by_at)}
+                  </p>
+
+                  <AdvisoryPanel ai={d.latest_ai_analysis} review={d.latest_review} />
+
+                  <div className="flex flex-col gap-3 border-t border-[#EAECEB] pt-4 sm:flex-row">
+                    <input
+                      type="text"
+                      value={reasons[d.id] || ""}
+                      onChange={(e) => setReasons((prev) => ({ ...prev, [d.id]: e.target.value }))}
+                      placeholder="Written reason for audit record (required)"
+                      className="h-11 flex-1 rounded-lg border border-[#C4C9C5] bg-white px-3 text-sm text-[#141715]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => decide(d.id, "APPROVE")}
+                      className="min-h-11 rounded-lg bg-[#134E32] px-5 text-sm font-medium text-white hover:bg-[#0D3824]"
+                    >
+                      Approve listing
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => decide(d.id, "REJECT")}
+                      className="min-h-11 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-5 text-sm font-medium text-[#991B1B] hover:bg-[#FEE2E2]"
+                    >
+                      Reject listing
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+
+          <aside className="space-y-5 lg:col-span-4 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-3">
+              <h3 className="font-display text-base font-medium text-[#141715]">Audit Accountability</h3>
+              <p className="text-xs leading-relaxed text-[#48504B]">
+                Every approval or rejection records your verified coordinator identity, timestamp in IST, and written reason in the immutable Audit Log.
+              </p>
+              <Link href="/admin" className="inline-block text-xs font-medium text-[#134E32] hover:underline">
+                Open Admin &amp; Audit Log →
+              </Link>
+            </div>
+          </aside>
+        </div>
       </div>
     </AppShell>
   );

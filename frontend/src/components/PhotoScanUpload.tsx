@@ -7,6 +7,7 @@ import { apiFetch, ApiError } from "@/lib/api-client";
 import {
   clearPendingPhoto,
   fileToPendingPhoto,
+  loadPendingPhoto,
   savePendingPhoto,
 } from "@/lib/pending-photo";
 import type { DonationDto, PublicPhotoCheckDto } from "@/lib/types";
@@ -26,6 +27,7 @@ interface PhotoScanUploadProps {
     caption?: string;
   };
   enablePublicScan?: boolean;
+  initialPublicScan?: PublicPhotoCheckDto | null;
   onPublicScanResult?: (result: PublicPhotoCheckDto | null) => void;
   title?: string;
   subtitle?: string;
@@ -42,6 +44,7 @@ export function PhotoScanUpload({
   framed = "dashed",
   headerImage,
   enablePublicScan = false,
+  initialPublicScan = null,
   onPublicScanResult,
   title = "Food photo",
   subtitle = "Attach a clear photo of the packaged trays or food containers before submission.",
@@ -55,10 +58,16 @@ export function PhotoScanUpload({
   const [cameraNotice, setCameraNotice] = useState("");
   const [uploading, setUploading] = useState(false);
   const [scanningPublic, setScanningPublic] = useState(false);
-  const [publicScan, setPublicScan] = useState<PublicPhotoCheckDto | null>(null);
+  const [publicScan, setPublicScan] = useState<PublicPhotoCheckDto | null>(initialPublicScan);
   const [scanError, setScanError] = useState("");
   const [attachError, setAttachError] = useState("");
   const [attachedId, setAttachedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (initialPublicScan) {
+      setPublicScan(initialPublicScan);
+    }
+  }, [initialPublicScan]);
 
   const runPublicScan = async (targetFile: File) => {
     setScanningPublic(true);
@@ -72,11 +81,17 @@ export function PhotoScanUpload({
       });
       setPublicScan(res);
       onPublicScanResult?.(res);
+      if (persistToSession) {
+        const existing = loadPendingPhoto();
+        if (existing) {
+          savePendingPhoto({ ...existing, scanResult: res });
+        }
+      }
     } catch (err) {
       setScanError(
         err instanceof ApiError
           ? err.message
-          : "Photo staged cleanly, but live AI scan timed out. Tap Re-scan photo to retry.",
+          : "Live AI scan timed out. Tap Analyze Photo & Get Report to retry.",
       );
     } finally {
       setScanningPublic(false);
@@ -103,8 +118,6 @@ export function PhotoScanUpload({
 
     if (donationId) {
       await uploadToBackend(donationId, chosen);
-    } else if (enablePublicScan) {
-      await runPublicScan(chosen);
     }
   };
 
@@ -348,26 +361,38 @@ export function PhotoScanUpload({
               {uploading
                 ? "Uploading image and stripping EXIF metadata..."
                 : scanningPublic
-                  ? "Scanning photo with Google Gemini AI (no login required)..."
+                  ? "Analyzing photo with Google Gemini AI for edibility & defects..."
                   : attachedId
                     ? "Photo uploaded and linked to this batch."
                     : donationId
                       ? "Ready to upload when you save or click Attach."
-                      : "Ready — scan result updates automatically for anyone."}
+                      : publicScan
+                        ? "Full Gemini AI report generated below."
+                        : "Photo uploaded — press Enter below to inspect freshness, defects & edibility."}
             </p>
+            {enablePublicScan && !donationId && file && !publicScan && !scanningPublic && (
+              <button
+                type="button"
+                onClick={() => void runPublicScan(file)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] shadow-xs hover:bg-[#EDA94C]"
+              >
+                <Camera className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Enter · Analyze Photo &amp; Get Report
+              </button>
+            )}
             {publicScan && (
               <div
-                className={`rounded-lg border px-3 py-2.5 text-xs ${
+                className={`space-y-2 rounded-lg border px-3.5 py-3 text-xs ${
                   publicScan.visible_concern_flags.length > 0
                     ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
                     : "border-[#BBF7D0] bg-[#ECFDF3] text-[#14532D]"
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-1.5 font-semibold">
                   <span>
                     {publicScan.visible_concern_flags.length > 0
-                      ? "NOT PASSED · Spoilage or Concern Flagged"
-                      : "PASSED · Safe Food Detected"}
+                      ? "NOT PASSED · Do Not Donate / Sell"
+                      : "PASSED · Edible Food Detected"}
                   </span>
                   {publicScan.confidence !== null && (
                     <span className="font-num tabular-nums opacity-85">
@@ -375,15 +400,45 @@ export function PhotoScanUpload({
                     </span>
                   )}
                 </div>
-                {publicScan.food_labels.length > 0 && (
-                  <div className="mt-1 font-medium text-[#141715]">
-                    Detected: {publicScan.food_labels.slice(0, 4).join(" · ")}
+
+                <dl className="space-y-1 text-[#141715]">
+                  <div>
+                    <dt className="inline font-semibold">Edible check: </dt>
+                    <dd className="inline">
+                      {publicScan.visible_concern_flags.length > 0
+                        ? "Not edible / risky — spoiled or damaged items detected."
+                        : "Appears fresh and edible for community rescue."}
+                    </dd>
                   </div>
-                )}
-                <div className="mt-1">{publicScan.advisory_note}</div>
-                {publicScan.short_description && (
-                  <div className="mt-1 text-[#48504B]">{publicScan.short_description}</div>
-                )}
+                  {publicScan.short_description && (
+                    <div>
+                      <dt className="inline font-semibold">Photo report: </dt>
+                      <dd className="inline">{publicScan.short_description}</dd>
+                    </div>
+                  )}
+                  {publicScan.food_labels.length > 0 && (
+                    <div>
+                      <dt className="inline font-semibold">Items spotted: </dt>
+                      <dd className="inline">{publicScan.food_labels.slice(0, 5).join(", ")}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt className="inline font-semibold">Defects found: </dt>
+                    <dd className="inline font-medium">
+                      {publicScan.visible_concern_flags.length > 0
+                        ? publicScan.visible_concern_flags.join(", ")
+                        : "None detected in photo"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-semibold">Effects &amp; safety: </dt>
+                    <dd className="inline text-[#48504B]">
+                      {publicScan.visible_concern_flags.length > 0
+                        ? "Spoiled or contaminated food risks foodborne illness — Donate / Sell stays locked until fresh food passes."
+                        : `${publicScan.advisory_note} ${publicScan.limitations || ""}`.trim()}
+                    </dd>
+                  </div>
+                </dl>
               </div>
             )}
             {scanError && !scanningPublic && file && enablePublicScan && (

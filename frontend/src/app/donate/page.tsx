@@ -75,6 +75,9 @@ export default function DonateFoodPage() {
       try {
         setPhoto(pendingPhotoToFile(staged));
         setPhotoPreview(staged.dataUrl);
+        if (staged.scanResult) {
+          setScanResult(staged.scanResult);
+        }
       } catch {
         // ignore corrupted payload
       }
@@ -472,9 +475,10 @@ export default function DonateFoodPage() {
                 }}
                 persistToSession
                 enablePublicScan
+                initialPublicScan={scanResult}
                 onPublicScanResult={setScanResult}
                 title="1. Food tray photo proof & open AI edible check"
-                subtitle="Open to everyone — scan with camera or upload a photo right now. Gemini AI checks freshness immediately with no login or verification needed."
+                subtitle="Upload photo and press Enter to generate the full Gemini AI edibility & defect report. No login needed."
               />
 
               {photo && scanResult && (

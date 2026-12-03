@@ -1,5 +1,7 @@
 "use client";
 
+import type { PublicPhotoCheckDto } from "@/lib/types";
+
 const STORAGE_KEY = "rescuebyte_pending_photo_v1";
 
 export interface PendingPhotoPayload {
@@ -7,6 +9,7 @@ export interface PendingPhotoPayload {
   type: string;
   dataUrl: string;
   capturedAt: string;
+  scanResult?: PublicPhotoCheckDto | null;
 }
 
 export async function fileToPendingPhoto(file: File): Promise<PendingPhotoPayload> {
@@ -45,6 +48,7 @@ export function loadPendingPhoto(): PendingPhotoPayload | null {
       type: parsed.type || "image/jpeg",
       dataUrl: parsed.dataUrl,
       capturedAt: parsed.capturedAt || "",
+      scanResult: parsed.scanResult ?? null,
     };
   } catch {
     return null;

@@ -26,9 +26,10 @@
 Before any transaction or pickup happens, **Google Gemini Vision** inspects the food photo **first**:
 
 1. **Instant Safety Check First (`POST /api/v1/public/photo-check`):**
-   - Anyone (shop owner, caterer, or volunteer) takes or uploads a food photo with zero login required.
-   - The Python backend strips hidden GPS/EXIF metadata (`exif_stripped: true`) and sends the clean photo directly to **Google Gemini (`gemini-3.5-flash-lite`)**.
-   - Fresh food receives a `PASSED` result and unlocks listing; spoiled or damaged food (such as discolored or rotten produce) is flagged (`NOT PASSED`) and blocked before reaching an NGO.
+   - Anyone (shop owner, caterer, or volunteer) takes or uploads a food photo with **zero login or verification required**.
+   - Pressing **`Enter · Analyze Photo & Get Report`** strips hidden GPS/EXIF metadata (`exif_stripped: true`) and sends the image to **Google Gemini (`gemini-3.5-flash-lite`)**.
+   - Visitors immediately receive a full report covering **Edible check**, **Photo visual summary**, **Items spotted**, **Defects found**, and **Effects & safety notes**.
+   - **Gated Donate / Sell Unlock:** Only after Gemini Vision returns `PASSED` (fresh food, no defects) does RescueByte offer the choice to continue to **Donate Free / Low-Cost Fair-Price Sell**; spoiled or damaged items (`NOT PASSED`, such as discolored or rotten produce) are blocked before reaching an NGO.
 2. **Why Gemini Makes Both Charity & Business Work:**
    - **Trust for NGO Buyers:** NGOs can safely buy or claim surplus food because Gemini AI pre-screens freshness first, followed by a mandatory **5-point physical volunteer audit**.
    - **Speed for Small Retailers:** Shopkeepers and hotel kitchens get verified in seconds instead of waiting for manual inspections.
@@ -40,7 +41,7 @@ Before any transaction or pickup happens, **Google Gemini Vision** inspects the 
 ## 2. How to Use RescueByte (Humanitarian + Business Model)
 
 ### How It Can Be Used (3 Simple Steps)
-1. **01 · Photo Verification (Gemini AI):** Snap or upload surplus food photo, enter weight (`kg`), and see the automatic fair-price guide — list **free (`₹0`)** or set a **low fair price**.
+1. **01 · Photo Verification (Gemini AI Report First):** Upload or snap a surplus food photo, click **Enter · Analyze Photo & Get Report**, read the full edibility/defect/safety report, and—once it **passes**—choose **Yes, Continue to Donate / Sell** (list **free ₹0** or set a dynamic weight-based fair price).
 2. **02 · Verify with Volunteer (5-Point Check & OTP):** A nearby NGO within **5 km** claims or negotiates the batch, and a local volunteer verifies odour, seal, packaging, label, and temperature plus single-use OTP handover.
 3. **03 · Delivered to Needed Children & Shelters:** Safe, fresh meals reach local children and community shelters inside **5 km** fast.
 

@@ -18,6 +18,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { formatIST } from "@/lib/format";
 import {
+  clearPendingPhoto,
   loadPendingPhoto,
   pendingPhotoToFile,
 } from "@/lib/pending-photo";
@@ -28,6 +29,7 @@ import type {
   PublicListingDto,
   PublicNgoOptionDto,
   PublicOverviewDto,
+  PublicPhotoCheckDto,
 } from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
 import { InspectionRateCharts } from "@/components/InspectionRateCharts";
@@ -205,6 +207,7 @@ export default function OverviewPage() {
 
   const [stagedFile, setStagedFile] = useState<File | null>(null);
   const [stagedPreview, setStagedPreview] = useState<string | null>(null);
+  const [publicScanResult, setPublicScanResult] = useState<PublicPhotoCheckDto | null>(null);
   const [selectedDraftId, setSelectedDraftId] = useState<string>("");
   const [contactOpen, setContactOpen] = useState(false);
   const [inqName, setInqName] = useState("");
@@ -245,6 +248,9 @@ export default function OverviewPage() {
       try {
         setStagedFile(pendingPhotoToFile(existing));
         setStagedPreview(existing.dataUrl);
+        if (existing.scanResult) {
+          setPublicScanResult(existing.scanResult);
+        }
       } catch {
         // ignore invalid staged payload
       }
@@ -387,35 +393,63 @@ export default function OverviewPage() {
               onSelectFile={(f, url) => {
                 setStagedFile(f);
                 setStagedPreview(url);
+                setPublicScanResult(null);
               }}
               donationId={targetAttachId}
               onAttachedToDonation={() => void loadData()}
               persistToSession={!targetAttachId}
               enablePublicScan={!targetAttachId}
+              initialPublicScan={publicScanResult}
+              onPublicScanResult={setPublicScanResult}
               framed="editorial"
               headerImage={{
                 src: "/images/backdrop-harvest.webp",
                 alt: "Fresh bread loaves, crisp greens, and orchard fruit shared with local NGOs",
-                caption: "Verified shops list surplus → NGOs claim inside 5 km → volunteers deliver safely",
+                caption: "Upload photo → Enter to get Gemini AI report → Safe food unlocks Donate / Sell",
               }}
               title="Photo intake & free food scan"
-              subtitle="Open to anyone — scan or upload any food photo right now with Google Gemini AI (no login or verification needed)."
+              subtitle="Step 1: Upload or capture any food photo. Step 2: Click Enter to view the full Gemini AI safety report before choosing Donate or Sell."
             />
 
-            {stagedPreview && !targetAttachId && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
-                <span className="text-xs font-medium text-[#14532D]">
-                  {session ? "Photo ready for donation proof" : "Photo ready — donate or set fair price openly with zero sign-in"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => router.push("/donate")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423]"
+            {stagedPreview && !targetAttachId && publicScanResult && (
+              publicScanResult.visible_concern_flags.length > 0 ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5"
                 >
-                  {session ? "Donate & proof" : "Continue to Donate / Sell"}
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              </div>
+                  <span className="text-xs font-medium text-[#991B1B]">
+                    Blocked by AI check — spoilage or defects found. Remove photo and scan fresh edible food to continue.
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
+                  <span className="text-xs font-medium text-[#14532D]">
+                    Report passed — continue to Donate / Sell this food?
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStagedFile(null);
+                        setStagedPreview(null);
+                        setPublicScanResult(null);
+                        clearPendingPhoto();
+                      }}
+                      className="inline-flex min-h-9 items-center rounded-lg border border-[#A7F3D0] bg-white px-3 text-xs font-medium text-[#14532D] hover:bg-[#F4F5F4]"
+                    >
+                      No, scan another
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.push("/donate")}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423]"
+                    >
+                      {session ? "Yes, Donate & proof" : "Yes, Continue to Donate / Sell"}
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </div>
+              )
             )}
           </div>
         </div>

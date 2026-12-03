@@ -670,46 +670,58 @@ export default function OverviewPage() {
             )}
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl bg-[#0E2218] p-6 text-[#F4F6F4] shadow-sm">
-            <img
-              src="/images/dispatch-logistics.webp"
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-20"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(155deg, rgba(11, 29, 20, 0.96) 0%, rgba(18, 52, 36, 0.90) 100%)",
-              }}
-            />
-            <div className="relative space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="font-num text-xs font-medium uppercase tracking-[0.04em] text-[#E59F3E]">
-                    Direct NGO &amp; Owner Coordination
-                  </p>
-                  <h3 className="font-display text-lg font-medium text-white">
-                    Contact an NGO or Partner Desk
-                  </h3>
-                  <p className="max-w-[48ch] text-xs leading-relaxed text-[#C4D6CC]">
-                    Questions on pickup zones, bulk event food, or fair-price shelter distribution route straight to{" "}
-                    <span className="font-medium text-white">ks19782008@gmail.com</span>.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setContactOpen((v) => !v)}
-                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C]"
-                >
-                  <Mail className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                  {contactOpen ? "Close message box" : "Contact NGOs now"}
-                </button>
+          <div className="rounded-xl border border-[#DCE0DD] bg-white p-5 space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-[0.04em] text-[#134E32]">
+              5 km Fair-Price &amp; Shelter Routing
+            </div>
+            <p className="max-w-[50ch] text-xs leading-relaxed text-[#48504B]">
+              Verified partner NGOs match surplus food within 5 km straight-line distance, approve fair-price stipends after pickup inspection, and distribute low-cost meals to children and shelters.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1 text-xs font-medium">
+              <Link href="/dispatch" className="text-[#16462F] hover:underline">
+                Open Live Dispatch →
+              </Link>
+              <Link href="/donate" className="text-[#16462F] hover:underline">
+                Donate Food →
+              </Link>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Full-Width Direct NGO & Owner Coordination Band */}
+      <section aria-label="Direct NGO and Owner Coordination" className="mx-auto max-w-7xl px-6 pb-12 lg:px-8">
+        <div className="relative overflow-hidden rounded-2xl bg-[#0E2218] p-6 text-[#F4F6F4] shadow-sm sm:p-8">
+          <img
+            src="/images/dispatch-logistics.webp"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-20"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(125deg, rgba(11, 29, 20, 0.96) 0%, rgba(16, 48, 32, 0.91) 55%, rgba(12, 34, 23, 0.95) 100%)",
+            }}
+          />
+          <div className="relative grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-5">
+              <div className="space-y-2">
+                <p className="font-num text-xs font-medium uppercase tracking-[0.04em] text-[#E59F3E]">
+                  Direct NGO &amp; Owner Coordination
+                </p>
+                <h2 className="font-display text-2xl font-medium text-white">
+                  Contact an NGO or Partner Desk
+                </h2>
+                <p className="max-w-[46ch] text-xs leading-relaxed text-[#C4D6CC]">
+                  Coordinate bulk surplus pickups, NGO shelter partnerships, fair-price donor stipends, or child meal distribution routes directly with{" "}
+                  <span className="font-semibold text-white">ks19782008@gmail.com</span>.
+                </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-3.5">
+              <div className="flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-4">
                 <Link
                   href="/login?tab=ngo"
                   className="inline-flex min-h-9 items-center rounded-lg border border-white/25 bg-white/10 px-3.5 text-xs font-medium text-white hover:bg-white/20"
@@ -722,78 +734,104 @@ export default function OverviewPage() {
                 >
                   Donate surplus food
                 </Link>
+                <Link
+                  href="/volunteer"
+                  className="inline-flex min-h-9 items-center rounded-lg border border-white/25 bg-white/10 px-3.5 text-xs font-medium text-white hover:bg-white/20"
+                >
+                  Be a volunteer
+                </Link>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <a
                   href="mailto:ks19782008@gmail.com?subject=RescueByte%20NGO%20or%20Volunteer%20Request"
-                  className="inline-flex min-h-9 items-center gap-1.5 px-2 text-xs font-medium text-[#86EFAC] hover:text-white"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#86EFAC] hover:text-white"
                 >
+                  <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   ks19782008@gmail.com
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </a>
+                <button
+                  type="button"
+                  onClick={() => setContactOpen((v) => !v)}
+                  className="text-xs font-medium text-[#E59F3E] hover:underline lg:hidden"
+                >
+                  {contactOpen ? "Hide form" : "Contact NGOs now"}
+                </button>
               </div>
+            </div>
 
-              {contactOpen && (
-                <form onSubmit={sendInquiry} className="space-y-3 border-t border-white/15 pt-4">
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      required
-                      value={inqName}
-                      onChange={(e) => setInqName(e.target.value)}
-                      placeholder="Your name or kitchen"
-                      aria-label="Your name"
-                      className="h-10 w-full rounded-lg border border-white/20 bg-white px-3 text-xs text-[#141715]"
-                    />
-                    <input
-                      type="email"
-                      required
-                      value={inqEmail}
-                      onChange={(e) => setInqEmail(e.target.value)}
-                      placeholder="Reply email"
-                      aria-label="Reply email"
-                      className="h-10 w-full rounded-lg border border-white/20 bg-white px-3 text-xs text-[#141715]"
-                    />
-                  </div>
-                  <select
-                    value={inqType}
-                    onChange={(e) => setInqType(e.target.value)}
-                    aria-label="Inquiry type"
-                    className="h-10 w-full rounded-lg border border-white/20 bg-white px-3 text-xs text-[#141715]"
-                  >
-                    <option value="NGO Partnership Request">Contact NGO / Shelter Dispatch</option>
-                    <option value="Donor Bulk Food Pickup">Bulk Food Donation Coordination</option>
-                    <option value="Volunteer Request">Be a Volunteer Inquiry</option>
-                  </select>
-                  <textarea
-                    rows={3}
+            <div className={contactOpen ? "lg:col-span-7" : "hidden lg:block lg:col-span-7"}>
+              <form
+                onSubmit={sendInquiry}
+                className="space-y-3 border-t border-white/15 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-[0.04em] text-[#E59F3E]">
+                    Send Direct Message
+                  </span>
+                  <span className="text-xs text-[#C4D6CC]">Delivered to ks19782008@gmail.com</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
                     required
-                    value={inqMsg}
-                    onChange={(e) => setInqMsg(e.target.value)}
-                    placeholder="Share neighborhood, meal weight (kg), or how an NGO can reach you..."
-                    aria-label="Inquiry details"
-                    className="w-full rounded-lg border border-white/20 bg-white p-3 text-xs text-[#141715]"
+                    value={inqName}
+                    onChange={(e) => setInqName(e.target.value)}
+                    placeholder="Your name or kitchen"
+                    aria-label="Your name"
+                    className="h-10 w-full rounded-lg border border-white/20 bg-white px-3 text-xs text-[#141715]"
                   />
-                  {inqError && <p className="text-xs text-[#FECACA]">{inqError}</p>}
-                  {inqResult && (
-                    <p className="rounded-lg border border-[#86EFAC]/30 bg-[#16462F] px-3 py-2 text-xs text-[#ECFDF3]">
-                      Saved &amp; dispatched for {inqResult.recipient}.{" "}
-                      <a href={inqResult.mailto_url} className="font-semibold text-[#E59F3E] underline">
-                        Open in Gmail / mail app →
-                      </a>
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={inqBusy}
-                    className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C] disabled:opacity-50"
-                  >
-                    {inqBusy ? "Sending..." : "Send message to ks19782008@gmail.com"}
-                  </button>
-                </form>
-              )}
+                  <input
+                    type="email"
+                    required
+                    value={inqEmail}
+                    onChange={(e) => setInqEmail(e.target.value)}
+                    placeholder="Reply email"
+                    aria-label="Reply email"
+                    className="h-10 w-full rounded-lg border border-white/20 bg-white px-3 text-xs text-[#141715]"
+                  />
+                </div>
+                <select
+                  value={inqType}
+                  onChange={(e) => setInqType(e.target.value)}
+                  aria-label="Inquiry type"
+                  className="h-10 w-full rounded-lg border border-white/20 bg-white px-3 text-xs text-[#141715]"
+                >
+                  <option value="NGO Partnership Request">Contact NGO / Shelter Dispatch</option>
+                  <option value="Donor Bulk Food Pickup">Bulk Food Donation &amp; Fair-Price Coordination</option>
+                  <option value="Volunteer Request">Be a Volunteer Inquiry</option>
+                </select>
+                <textarea
+                  rows={3}
+                  required
+                  value={inqMsg}
+                  onChange={(e) => setInqMsg(e.target.value)}
+                  placeholder="Share neighborhood, meal weight (kg), or how an NGO can reach you..."
+                  aria-label="Inquiry details"
+                  className="w-full rounded-lg border border-white/20 bg-white p-3 text-xs text-[#141715]"
+                />
+                {inqError && <p className="text-xs text-[#FECACA]">{inqError}</p>}
+                {inqResult && (
+                  <p className="rounded-lg border border-[#86EFAC]/30 bg-[#16462F] px-3 py-2 text-xs text-[#ECFDF3]">
+                    Saved &amp; dispatched for {inqResult.recipient}.{" "}
+                    <a href={inqResult.mailto_url} className="font-semibold text-[#E59F3E] underline">
+                      Open in Gmail / mail app →
+                    </a>
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={inqBusy}
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C] disabled:opacity-50"
+                >
+                  {inqBusy ? "Sending..." : "Send message to ks19782008@gmail.com"}
+                </button>
+              </form>
             </div>
           </div>
-        </aside>
-      </div>
+        </div>
+      </section>
 
       {/* 5. Compact 4-Step Verification Band */}
       <section className="w-full border-t border-white/10 bg-[#10281B] text-[#F4F6F4]">

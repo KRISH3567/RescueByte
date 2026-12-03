@@ -76,17 +76,17 @@ function LoginFormContent() {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <div className="grid gap-8 md:grid-cols-2">
         <section className="surface-panel min-w-0 rounded-xl p-6 sm:p-8">
-          <h1 className="flex items-center gap-2.5 font-display text-2xl text-[#F3EFE6]">
-            <KeyRound className="h-5 w-5 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
+          <h1 className="flex items-center gap-2.5 font-display text-2xl text-[#0F172A]">
+            <KeyRound className="h-5 w-5 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
             Sign in to RescueByte
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#A8A095]">
+          <p className="mt-2 text-sm leading-relaxed text-[#475569]">
             Enter your organization email and password to access dispatch, inspection, and handover tools.
           </p>
 
           <form onSubmit={onLogin} className="mt-6 space-y-4">
             <label className="block text-sm">
-              <span className="font-medium text-[#F3EFE6]">Email address</span>
+              <span className="font-medium text-[#0F172A]">Email address</span>
               <input
                 type="email"
                 required
@@ -98,7 +98,7 @@ function LoginFormContent() {
             </label>
 
             <label className="block text-sm">
-              <span className="font-medium text-[#F3EFE6]">Password</span>
+              <span className="font-medium text-[#0F172A]">Password</span>
               <input
                 type="password"
                 required
@@ -110,7 +110,7 @@ function LoginFormContent() {
             </label>
 
             {error && (
-              <p role="alert" className="rounded-lg bg-[#F87171]/15 px-3.5 py-2.5 text-xs text-[#FCA5A5]">
+              <p role="alert" className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-xs text-[#991B1B]">
                 {error}
               </p>
             )}
@@ -118,7 +118,7 @@ function LoginFormContent() {
             <button
               type="submit"
               disabled={busy}
-              className="btn-bronze min-h-11 w-full rounded-lg px-4 text-sm font-semibold disabled:opacity-50"
+              className="btn-primary min-h-11 w-full rounded-lg px-4 text-sm font-semibold disabled:opacity-50"
             >
               {busy ? "Signing in..." : "Sign in"}
             </button>
@@ -126,15 +126,15 @@ function LoginFormContent() {
         </section>
 
         <section className="surface-panel min-w-0 rounded-xl p-6 sm:p-8">
-          <h2 className="font-display text-xl text-[#F3EFE6]">
+          <h2 className="font-display text-xl text-[#0F172A]">
             {demoMode ? "Quick role switch (demo)" : "Provisioned accounts"}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#A8A095]">
+          <p className="mt-2 text-sm leading-relaxed text-[#475569]">
             {demoMode
               ? "Select any account below to switch operator roles immediately."
               : "Click an organization below to populate the email field, then enter your password."}
           </p>
-          <div className="mt-5 divide-y divide-[rgba(243,239,230,0.08)]">
+          <div className="mt-5 divide-y divide-[#E2E8F0]">
             {STARTER_ACCOUNTS.map((acct) => (
               <button
                 key={acct.email}
@@ -147,13 +147,13 @@ function LoginFormContent() {
                     setEmail(acct.email);
                   }
                 }}
-                className="flex min-h-12 w-full items-center justify-between px-2 py-2.5 text-left text-sm hover:bg-white/[0.03]"
+                className="flex min-h-12 w-full items-center justify-between px-2 py-2.5 text-left text-sm hover:bg-[#F8FAFC]"
               >
                 <div>
-                  <div className="font-medium text-[#F3EFE6]">{acct.label}</div>
-                  <div className="text-xs text-[#A8A095]">{acct.email}</div>
+                  <div className="font-medium text-[#0F172A]">{acct.label}</div>
+                  <div className="text-xs text-[#475569]">{acct.email}</div>
                 </div>
-                <span className="text-xs font-medium text-[#C9A461]">{acct.role}</span>
+                <span className="text-xs font-medium text-[#14532D]">{acct.role}</span>
               </button>
             ))}
           </div>
@@ -166,7 +166,7 @@ function LoginFormContent() {
 export default function LoginPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-8 text-sm text-[#A8A095]">Loading sign-in...</div>}>
+      <Suspense fallback={<div className="p-8 text-sm text-[#475569]">Loading sign-in...</div>}>
         <LoginFormContent />
       </Suspense>
     </AppShell>

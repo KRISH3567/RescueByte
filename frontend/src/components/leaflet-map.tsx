@@ -90,13 +90,13 @@ export function DispatchLeafletMap({
   return (
     <div className="space-y-3">
       {tileWarning && (
-        <p className="rounded-lg bg-[#C9A461]/12 px-3.5 py-2.5 text-xs text-[#E5C687]">
+        <p className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-medium text-[#92400E]">
           Map tiles could not load (offline or blocked). Coordinates and distances remain active in list view.
         </p>
       )}
       <div
         ref={containerRef}
-        className="h-80 w-full overflow-hidden rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310]"
+        className="h-80 w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#FFFFFF]"
         aria-label="OpenStreetMap dispatch map"
       />
     </div>

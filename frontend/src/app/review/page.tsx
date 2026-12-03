@@ -51,38 +51,38 @@ export default function AdminReviewQueuePage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="border-b border-[rgba(243,239,230,0.09)] pb-5">
-          <h1 className="font-display text-3xl text-[#F3EFE6]">Review queue</h1>
-          <p className="mt-1.5 text-sm text-[#A8A095]">
+        <div className="border-b border-[#E2E8F0] pb-5">
+          <h1 className="font-display text-3xl text-[#0F172A]">Review queue</h1>
+          <p className="mt-1.5 text-sm text-[#475569]">
             Batches flagged by eligibility checks or photo screening require a written decision before NGOs can claim them.
           </p>
         </div>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-[#F87171]/15 px-4 py-3 text-sm text-[#FCA5A5]">
+          <p role="alert" className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-sm text-[#991B1B]">
             {error}
           </p>
         )}
 
         {items.length === 0 ? (
-          <div className="rounded-xl border border-[rgba(243,239,230,0.09)] bg-[#151310] p-8 text-center text-sm text-[#A8A095]">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center text-sm text-[#475569]">
             No batches currently waiting for coordinator review.
           </div>
         ) : (
-          <div className="divide-y divide-[rgba(243,239,230,0.09)]">
+          <div className="divide-y divide-[#E2E8F0]">
             {items.map((d) => (
               <article key={d.id} className="space-y-5 py-7 first:pt-0">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="text-xl font-medium text-[#F3EFE6]">{d.food_name}</h2>
+                    <h2 className="text-xl font-medium text-[#0F172A]">{d.food_name}</h2>
                     <StatusBadge status={d.status} />
                   </div>
-                  <Link href={`/donations/${d.id}`} className="text-sm font-medium text-[#C9A461] hover:text-[#D6B472]">
+                  <Link href={`/donations/${d.id}`} className="text-sm font-medium text-[#14532D] hover:text-[#166534]">
                     View full details
                   </Link>
                 </div>
 
-                <p className="text-sm text-[#A8A095] tabular-nums">
+                <p className="text-sm text-[#475569] tabular-nums">
                   {d.donor_org_name}, {d.weight_kg} kg, {d.storage_method.toLowerCase()} storage (
                   {d.temperature_unknown ? "temperature unknown" : `${d.temperature_c}°C`}), use by{" "}
                   {formatIST(d.use_by_at)}
@@ -96,19 +96,19 @@ export default function AdminReviewQueuePage() {
                     value={reasons[d.id] || ""}
                     onChange={(e) => setReasons((prev) => ({ ...prev, [d.id]: e.target.value }))}
                     placeholder="Written reason for audit record (required)"
-                    className="h-11 flex-1 rounded-lg border border-[rgba(243,239,230,0.14)] bg-[#151310] px-3 text-sm text-[#F3EFE6] placeholder:text-[#A8A095]"
+                    className="h-11 flex-1 rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] px-3 text-sm text-[#0F172A] placeholder:text-[#475569]"
                   />
                   <button
                     type="button"
                     onClick={() => decide(d.id, "APPROVE")}
-                    className="btn-bronze min-h-11 rounded-lg px-5 text-sm font-semibold"
+                    className="btn-primary min-h-11 rounded-lg px-5 text-sm font-semibold"
                   >
                     Approve listing
                   </button>
                   <button
                     type="button"
                     onClick={() => decide(d.id, "REJECT")}
-                    className="min-h-11 rounded-lg bg-[#F87171]/15 px-5 text-sm font-medium text-[#FCA5A5] hover:bg-[#F87171]/25"
+                    className="min-h-11 rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-5 text-sm font-medium text-[#991B1B] hover:bg-[#F87171]/25"
                   >
                     Reject listing
                   </button>

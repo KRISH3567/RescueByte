@@ -107,32 +107,32 @@ export default function AdminControlsPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="border-b border-[rgba(243,239,230,0.09)] pb-5">
-          <h1 className="font-display text-3xl text-[#F3EFE6]">Organizations and audit log</h1>
-          <p className="mt-1.5 text-sm text-[#A8A095]">
+        <div className="border-b border-[#E2E8F0] pb-5">
+          <h1 className="font-display text-3xl text-[#0F172A]">Organizations and audit log</h1>
+          <p className="mt-1.5 text-sm text-[#475569]">
             Manage participating kitchens and NGO verification status, and inspect recorded state changes.
           </p>
         </div>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-[#F87171]/15 px-4 py-3 text-sm text-[#FCA5A5]">
+          <p role="alert" className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-sm text-[#991B1B]">
             {error}
           </p>
         )}
         {msg && (
-          <p className="rounded-lg bg-[#6EE7B7]/12 px-4 py-3 text-sm text-[#6EE7B7]">
+          <p className="rounded-lg bg-[#ECFDF5] border border-[#BBF7D0] px-4 py-3 text-sm text-[#166534]">
             {msg}
           </p>
         )}
 
         {session?.demo_mode && (
-          <section className="space-y-4 rounded-xl border border-[rgba(245,158,11,0.28)] bg-[#151310] p-6">
+          <section className="space-y-4 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-lg font-medium text-[#F59E0B]">
-                <Clock className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              <h2 className="flex items-center gap-2 text-lg font-medium text-[#92400E]">
+                <Clock className="h-4 w-4 text-[#D97706]" strokeWidth={1.5} aria-hidden="true" />
                 Demo clock and database controls
               </h2>
-              <span className="text-xs text-[#F59E0B] tabular-nums">
+              <span className="text-xs font-medium text-[#92400E] tabular-nums">
                 Offset: {session.clock_offset_minutes} min
               </span>
             </div>
@@ -140,27 +140,27 @@ export default function AdminControlsPage() {
               <button
                 type="button"
                 onClick={() => shiftClock(15)}
-                className="min-h-10 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] px-3.5 text-sm text-[#F3EFE6]"
+                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm text-[#0F172A]"
               >
                 +15 min
               </button>
               <button
                 type="button"
                 onClick={() => shiftClock(60)}
-                className="min-h-10 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] px-3.5 text-sm text-[#F3EFE6]"
+                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm text-[#0F172A]"
               >
                 +60 min
               </button>
               <button
                 type="button"
                 onClick={() => shiftClock(0, true)}
-                className="min-h-10 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] px-3.5 text-sm text-[#F3EFE6]"
+                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm text-[#0F172A]"
               >
                 Reset clock
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-4 border-t border-[rgba(243,239,230,0.09)] pt-4">
-              <label className="inline-flex items-center gap-2 text-xs text-[#A8A095]">
+            <div className="flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] pt-4">
+              <label className="inline-flex items-center gap-2 text-xs text-[#475569]">
                 <input
                   type="checkbox"
                   checked={confirmReset}
@@ -171,7 +171,7 @@ export default function AdminControlsPage() {
               <button
                 type="button"
                 onClick={resetDemo}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#F87171] px-4 text-xs font-semibold text-[#0D0C0A]"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#F87171] px-4 text-xs font-semibold text-[#FFFFFF]"
               >
                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 Reset demo seed
@@ -181,15 +181,15 @@ export default function AdminControlsPage() {
         )}
 
         <section className="surface-panel rounded-xl">
-          <div className="border-b border-[rgba(243,239,230,0.09)] px-6 py-4">
-            <h2 className="text-lg font-medium text-[#F3EFE6]">Organizations</h2>
+          <div className="border-b border-[#E2E8F0] px-6 py-4">
+            <h2 className="text-lg font-medium text-[#0F172A]">Organizations</h2>
           </div>
-          <div className="divide-y divide-[rgba(243,239,230,0.08)]">
+          <div className="divide-y divide-[#E2E8F0]">
             {orgs.map((o) => (
               <div key={o.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
                 <div>
-                  <div className="font-medium text-[#F3EFE6]">{o.name}</div>
-                  <div className="mt-0.5 text-xs text-[#A8A095] tabular-nums">
+                  <div className="font-medium text-[#0F172A]">{o.name}</div>
+                  <div className="mt-0.5 text-xs text-[#475569] tabular-nums">
                     {o.org_type === "NGO" ? "NGO" : o.org_type === "DONOR" ? "Donor" : "Platform"} ({o.verified_status.toLowerCase()})
                     {o.fssai_number ? `, FSSAI ${o.fssai_number}` : ""}, {o.area_hint}
                   </div>
@@ -199,14 +199,14 @@ export default function AdminControlsPage() {
                     <button
                       type="button"
                       onClick={() => setVerification(o.id, "VERIFIED")}
-                      className="min-h-10 rounded-lg bg-[#C9A461] px-3.5 text-xs font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+                      className="min-h-10 rounded-lg bg-[#14532D] px-3.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#166534]"
                     >
                       Verify
                     </button>
                     <button
                       type="button"
                       onClick={() => setVerification(o.id, "SUSPENDED")}
-                      className="min-h-10 rounded-lg bg-[#F87171]/15 px-3.5 text-xs font-medium text-[#FCA5A5] hover:bg-[#F87171]/25"
+                      className="min-h-10 rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3.5 text-xs font-medium text-[#991B1B] hover:bg-[#F87171]/25"
                     >
                       Suspend
                     </button>
@@ -218,12 +218,12 @@ export default function AdminControlsPage() {
         </section>
 
         <section className="surface-panel rounded-xl">
-          <div className="border-b border-[rgba(243,239,230,0.09)] px-6 py-4">
-            <h2 className="text-lg font-medium text-[#F3EFE6]">Audit log</h2>
+          <div className="border-b border-[#E2E8F0] px-6 py-4">
+            <h2 className="text-lg font-medium text-[#0F172A]">Audit log</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[rgba(243,239,230,0.09)] text-xs text-[#A8A095]">
+              <thead className="border-b border-[#E2E8F0] text-xs text-[#475569]">
                 <tr>
                   <th className="px-6 py-3 font-medium">Time (IST)</th>
                   <th className="px-6 py-3 font-medium">Actor</th>
@@ -232,19 +232,19 @@ export default function AdminControlsPage() {
                   <th className="px-6 py-3 font-medium">Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(243,239,230,0.08)]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {audits.map((a) => (
-                  <tr key={a.id} className="hover:bg-white/[0.02]">
-                    <td className="px-6 py-3 text-xs text-[#A8A095] tabular-nums">{formatIST(a.created_at)}</td>
-                    <td className="px-6 py-3 text-xs text-[#F3EFE6]">{formatRoleLabel(a.actor_role)}</td>
-                    <td className="px-6 py-3 text-xs font-medium text-[#F3EFE6]">
+                  <tr key={a.id} className="hover:bg-[#F8FAFC]">
+                    <td className="px-6 py-3 text-xs text-[#475569] tabular-nums">{formatIST(a.created_at)}</td>
+                    <td className="px-6 py-3 text-xs text-[#0F172A]">{formatRoleLabel(a.actor_role)}</td>
+                    <td className="px-6 py-3 text-xs font-medium text-[#0F172A]">
                       {formatAuditAction(a.action)}
                       {a.donation_id ? ` (Batch ${a.donation_id})` : ""}
                     </td>
-                    <td className="px-6 py-3 text-xs text-[#A8A095]">
+                    <td className="px-6 py-3 text-xs text-[#475569]">
                       {formatStatusLabel(a.old_state)} to {formatStatusLabel(a.new_state)}
                     </td>
-                    <td className="px-6 py-3 text-xs text-[#A8A095]">{a.reason || "—"}</td>
+                    <td className="px-6 py-3 text-xs text-[#475569]">{a.reason || "—"}</td>
                   </tr>
                 ))}
               </tbody>

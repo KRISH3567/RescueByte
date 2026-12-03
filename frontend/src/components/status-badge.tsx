@@ -7,26 +7,26 @@ export function StatusBadge({ status }: { status: string }) {
   const meta = STATUS_META[status] || { label: status, tone: "neutral" as const };
   const toneStyles = {
     neutral: {
-      chip: "border-[rgba(243,239,230,0.12)] bg-[#1A1815] text-[#C8C0B4]",
-      dot: "bg-[#8E8579]",
+      chip: "border-[#CBD5E1] bg-[#F8FAFC] text-[#334155]",
+      dot: "bg-[#64748B]",
     },
     forest: {
-      chip: "border-[rgba(110,231,183,0.18)] bg-[#141A17] text-[#B8EBCD]",
-      dot: "bg-[#5EEAD4]",
+      chip: "border-[#BBF7D0] bg-[#ECFDF5] text-[#166534]",
+      dot: "bg-[#16A34A]",
     },
     amber: {
-      chip: "border-[rgba(243,239,230,0.16)] bg-[#1C1A16] text-[#EDE6D8]",
-      dot: "bg-[#D99B52]",
+      chip: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
+      dot: "bg-[#D97706]",
     },
     error: {
-      chip: "border-[rgba(248,113,113,0.22)] bg-[#1F1515] text-[#F5B7B1]",
-      dot: "bg-[#F87171]",
+      chip: "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]",
+      dot: "bg-[#DC2626]",
     },
   }[meta.tone];
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium tracking-tight ${toneStyles.chip}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-tight ${toneStyles.chip}`}
     >
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${toneStyles.dot}`} />
       {meta.label}
@@ -45,10 +45,10 @@ export function CountdownChip({
 }) {
   const text = formatTimeRemaining(targetIso, serverOffsetMs);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-[#A8A095] tabular-nums">
-      <Clock className="h-3.5 w-3.5 text-[#A8A095]" strokeWidth={1.5} aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-[#475569] tabular-nums">
+      <Clock className="h-3.5 w-3.5 text-[#0F766E]" strokeWidth={1.5} aria-hidden="true" />
       <span>{label}:</span>
-      <span className="font-medium text-[#F3EFE6]">{text}</span>
+      <span className="font-semibold text-[#0F172A]">{text}</span>
     </span>
   );
 }

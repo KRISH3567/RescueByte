@@ -22,6 +22,12 @@ interface NotificationItem {
   created_at: string;
 }
 
+const PUBLIC_SECTIONS = [
+  { href: "/", label: "Home" },
+  { href: "/#testing", label: "Testing" },
+  { href: "/#about", label: "About" },
+];
+
 export function AppShell({
   children,
   onLiveRefresh,
@@ -53,7 +59,7 @@ export function AppShell({
     if (onLiveRefresh) onLiveRefresh();
   }, [loadNotifications, onLiveRefresh]);
 
-  const sseState = useRescueEvents(Boolean(session), handleEvent);
+  useRescueEvents(Boolean(session), handleEvent);
 
   useEffect(() => {
     if (session) {
@@ -84,8 +90,7 @@ export function AppShell({
   };
 
   const role = session?.user.role;
-  const navLinks = [
-    { href: "/", label: "Overview", roles: ["DONOR", "NGO_COORDINATOR", "VOLUNTEER", "ADMIN", "DEMO_OPERATOR"] },
+  const workspaceLinks = [
     { href: "/donate", label: "Donate food", roles: ["DONOR"] },
     { href: "/dispatch", label: "Dispatch", roles: ["NGO_COORDINATOR", "ADMIN"] },
     { href: "/volunteer", label: "Pickup tasks", roles: ["VOLUNTEER", "ADMIN"] },
@@ -96,21 +101,26 @@ export function AppShell({
 
   if (pathname === "/login") {
     return (
-      <div className="relative min-h-screen flex flex-col bg-[#0D0C0A] text-[#F3EFE6]">
+      <div className="relative min-h-screen flex flex-col bg-[#FFFFFF] text-[#0F172A]">
         <DarkroomBackdrop />
-        <header className="border-b border-[rgba(243,239,230,0.09)] bg-[#0D0C0A]/90 px-4 py-4 backdrop-blur-md sm:px-6">
+        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]/95 px-4 py-4 backdrop-blur-md sm:px-6">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
             <BrandLogo />
-            <Link
-              href="/"
-              className="text-sm text-[#A8A095] hover:text-[#F3EFE6]"
-            >
-              Back to overview
-            </Link>
+            <nav aria-label="Primary navigation" className="flex items-center gap-5">
+              {PUBLIC_SECTIONS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="text-sm font-medium text-[#475569] hover:text-[#14532D]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
           </div>
         </header>
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-[rgba(243,239,230,0.09)] bg-[#0D0C0A] px-6 py-5 text-xs text-[#A8A095]">
+        <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-5 text-xs text-[#475569]">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
             <BrandLogo size="sm" />
             <span>Physical inspection is mandatory before every pickup handover.</span>
@@ -121,46 +131,67 @@ export function AppShell({
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#0D0C0A] text-[#F3EFE6]">
+    <div className="relative min-h-screen flex flex-col bg-[#FFFFFF] text-[#0F172A]">
       <DarkroomBackdrop />
 
       {session?.demo_mode && (
         <div
           role="status"
-          className="no-print border-b border-[rgba(245,158,11,0.28)] bg-[#151310] px-4 py-2 text-center text-xs text-[#F59E0B] tabular-nums"
+          className="no-print border-b border-[#FDE68A] bg-[#FFFBEB] px-4 py-2 text-center text-xs font-medium text-[#92400E] tabular-nums"
         >
           Demo mode active (simulated clock offset: {session.clock_offset_minutes} min)
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-30 h-16 border-b border-[rgba(243,239,230,0.09)] bg-[#0D0C0A]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-6">
+      <header className="no-print sticky top-0 z-30 h-16 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <BrandLogo />
-            {session && (
-              <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
-                {navLinks.map((item) => {
-                  const active = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                        active
-                          ? "border border-[rgba(243,239,230,0.11)] bg-[#1A1713] text-[#F3EFE6]"
-                          : "border border-transparent text-[#A8A095] hover:text-[#F3EFE6]"
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-            )}
+            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-0.5">
+              {PUBLIC_SECTIONS.map((item) => {
+                const active = item.href === "/" && pathname === "/";
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                      active
+                        ? "bg-[#ECFDF5] text-[#14532D]"
+                        : "text-[#475569] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+
+              {session && workspaceLinks.length > 0 && (
+                <>
+                  <span aria-hidden="true" className="mx-1 h-4 w-px bg-[#E2E8F0]" />
+                  {workspaceLinks.map((item) => {
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                          active
+                            ? "bg-[#14532D] text-[#FFFFFF]"
+                            : "text-[#475569] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </>
+              )}
+            </nav>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             {session ? (
               <>
                 <div className="relative">
@@ -169,13 +200,13 @@ export function AppShell({
                     aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
                     aria-expanded={notifOpen}
                     onClick={() => setNotifOpen((v) => !v)}
-                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-[#A8A095] transition-colors hover:bg-[#1A1713] hover:text-[#F3EFE6]"
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-[#475569] transition-colors hover:bg-[#F3F6F4] hover:text-[#0F172A]"
                   >
                     <Bell className="h-[17px] w-[17px]" strokeWidth={1.5} />
                     {unreadCount > 0 && (
                       <span
                         aria-hidden="true"
-                        className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#C9A461]"
+                        className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#EA580C]"
                       />
                     )}
                   </button>
@@ -191,8 +222,8 @@ export function AppShell({
                         transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
                         className="surface-panel overscroll-contain absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl p-4"
                       >
-                      <div className="flex items-center justify-between border-b border-[rgba(243,239,230,0.10)] pb-2.5">
-                        <span className="text-sm font-medium text-[#F3EFE6]">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+                        <span className="text-sm font-semibold text-[#0F172A]">
                           Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
                         </span>
                         <div className="flex items-center gap-3">
@@ -200,7 +231,7 @@ export function AppShell({
                             <button
                               type="button"
                               onClick={markAllRead}
-                              className="text-xs font-medium text-[#C9A461] hover:underline"
+                              className="text-xs font-medium text-[#14532D] hover:underline"
                             >
                               Mark all read
                             </button>
@@ -209,7 +240,7 @@ export function AppShell({
                             type="button"
                             aria-label="Close notifications"
                             onClick={() => setNotifOpen(false)}
-                            className="rounded-md p-1 text-[#A8A095] hover:bg-[#1D1A16] hover:text-[#F3EFE6]"
+                            className="rounded-md p-1 text-[#475569] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
                           >
                             <X className="h-4 w-4" strokeWidth={1.5} />
                           </button>
@@ -217,26 +248,26 @@ export function AppShell({
                       </div>
                       <div className="overscroll-contain mt-2.5 max-h-80 space-y-2 overflow-y-auto">
                         {notifications.length === 0 ? (
-                          <p className="py-5 text-center text-sm text-[#A8A095]">No notifications yet</p>
+                          <p className="py-5 text-center text-sm text-[#475569]">No notifications yet</p>
                         ) : (
                           notifications.map((n) => (
                             <div
                               key={n.id}
-                              className={`rounded-lg p-3 text-xs ${
+                              className={`rounded-lg border p-3 text-xs ${
                                 n.read_at
-                                  ? "bg-[#0D0C0A]/70 text-[#A8A095]"
-                                  : "bg-[#1D1A16] text-[#F3EFE6]"
+                                  ? "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]"
+                                  : "border-[#BBF7D0] bg-[#ECFDF5] text-[#0F172A]"
                               }`}
                             >
-                              <div className="font-medium text-[#F3EFE6]">{n.title}</div>
-                              <div className="mt-1 text-[#A8A095]">{n.body}</div>
-                              <div className="mt-2 flex items-center justify-between text-xs text-[#A8A095] tabular-nums">
+                              <div className="font-semibold text-[#0F172A]">{n.title}</div>
+                              <div className="mt-1 text-[#475569]">{n.body}</div>
+                              <div className="mt-2 flex items-center justify-between text-xs text-[#475569] tabular-nums">
                                 <span>{formatIST(n.created_at)}</span>
                                 {n.donation_id && (
                                   <Link
                                     href={`/donations/${n.donation_id}`}
                                     onClick={() => setNotifOpen(false)}
-                                    className="font-medium text-[#C9A461] hover:underline"
+                                    className="font-semibold text-[#14532D] hover:underline"
                                   >
                                     View batch
                                   </Link>
@@ -251,9 +282,9 @@ export function AppShell({
                   </AnimatePresence>
                 </div>
 
-                <div className="hidden sm:flex flex-col items-end border-l border-[rgba(243,239,230,0.10)] pl-4 text-right leading-tight">
-                  <span className="text-xs font-medium text-[#F3EFE6]">{session.user.full_name}</span>
-                  <span className="text-xs text-[#A8A095]">{session.organization.name}</span>
+                <div className="hidden lg:flex flex-col items-end border-l border-[#E2E8F0] pl-3 text-right leading-tight whitespace-nowrap">
+                  <span className="text-xs font-semibold text-[#0F172A]">{session.user.full_name}</span>
+                  <span className="text-xs text-[#475569]">{session.organization.name}</span>
                 </div>
 
                 <button
@@ -262,7 +293,7 @@ export function AppShell({
                     await logout();
                     router.push("/login");
                   }}
-                  className="hidden sm:inline-flex h-8 items-center rounded-md border border-[rgba(243,239,230,0.12)] px-3 text-xs font-medium text-[#C8C0B4] transition-colors hover:border-[rgba(243,239,230,0.24)] hover:text-[#F3EFE6]"
+                  className="hidden sm:inline-flex h-8 shrink-0 whitespace-nowrap items-center rounded-md border border-[#CBD5E1] bg-[#FFFFFF] px-3 text-xs font-medium text-[#334155] transition-colors hover:border-[#94A3B8] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                 >
                   Sign out
                 </button>
@@ -272,71 +303,84 @@ export function AppShell({
                   aria-label="Toggle navigation menu"
                   aria-expanded={mobileNavOpen}
                   onClick={() => setMobileNavOpen((v) => !v)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F3EFE6] hover:bg-[#1D1A16] md:hidden"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#0F172A] hover:bg-[#F3F6F4] md:hidden"
                 >
                   {mobileNavOpen ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
                 </button>
               </>
             ) : (
               !loading && (
-                <div className="flex items-center gap-5">
+                <div className="flex items-center gap-3 sm:gap-4">
                   <Link
                     href="/donate"
-                    className="hidden sm:inline-flex text-sm font-medium text-[#A8A095] hover:text-[#F3EFE6]"
+                    className="hidden sm:inline-flex text-sm font-medium text-[#475569] hover:text-[#14532D]"
                   >
                     Donate food
                   </Link>
                   <Link
                     href="/login"
-                    className="btn-bronze inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold"
+                    className="btn-primary inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold"
                   >
                     Sign in
                   </Link>
+                  <button
+                    type="button"
+                    aria-label="Toggle navigation menu"
+                    aria-expanded={mobileNavOpen}
+                    onClick={() => setMobileNavOpen((v) => !v)}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#0F172A] hover:bg-[#F3F6F4] md:hidden"
+                  >
+                    {mobileNavOpen ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
+                  </button>
                 </div>
               )
             )}
           </div>
         </div>
 
-        <AnimatePresence>
-          {mobileNavOpen && session && (
+        <AnimatePresence initial={false}>
+          {mobileNavOpen && (
             <motion.div
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-              className="border-b border-[rgba(243,239,230,0.12)] bg-[#151310] px-4 py-4 shadow-2xl md:hidden"
+              className="overscroll-contain border-b border-[#E2E8F0] bg-[#FFFFFF] px-4 py-4 shadow-xl md:hidden"
             >
-            <div className="mb-3 border-b border-[rgba(243,239,230,0.10)] pb-3 text-sm">
-              <div className="font-medium text-[#F3EFE6]">{session.user.full_name}</div>
-              <div className="text-xs text-[#A8A095]">{session.organization.name}</div>
-            </div>
+            {session && (
+              <div className="mb-3 border-b border-[#E2E8F0] pb-3 text-sm">
+                <div className="font-semibold text-[#0F172A]">{session.user.full_name}</div>
+                <div className="text-xs text-[#475569]">{session.organization.name}</div>
+              </div>
+            )}
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-              {navLinks.map((item) => (
+              {[...PUBLIC_SECTIONS, ...(session ? workspaceLinks : [])].map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileNavOpen(false)}
                   className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
                     pathname === item.href
-                      ? "bg-[#1D1A16] text-[#F3EFE6]"
-                      : "text-[#A8A095] hover:bg-[#1D1A16] hover:text-[#F3EFE6]"
+                      ? "bg-[#ECFDF5] text-[#14532D]"
+                      : "text-[#334155] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
                   }`}
                 >
                   {item.label}
                 </Link>
               ))}
-              <button
-                type="button"
-                onClick={async () => {
-                  setMobileNavOpen(false);
-                  await logout();
-                  router.push("/login");
-                }}
-                className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-[#FCA5A5] hover:bg-[#1D1A16]"
-              >
-                Sign out
-              </button>
+              {session && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setMobileNavOpen(false);
+                    await logout();
+                    router.push("/login");
+                  }}
+                  className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
+                >
+                  Sign out
+                </button>
+              )}
             </nav>
             </motion.div>
           )}
@@ -344,36 +388,28 @@ export function AppShell({
       </header>
 
       <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        {session && sseState === "offline" && (
-          <div
-            role="status"
-            className="no-print mb-6 rounded-lg border border-[rgba(243,239,230,0.12)] bg-[#151310] px-4 py-2 text-xs text-[#A8A095]"
-          >
-            Live stream paused — syncing automatically every 15 seconds.
-          </div>
-        )}
         {loading && !allowPublic ? (
-          <div className="rounded-xl bg-[#151310] p-8 text-sm text-[#A8A095]">
+          <div className="surface-panel rounded-xl p-8 text-sm text-[#475569]">
             Loading workspace...
           </div>
         ) : !session && !allowPublic ? (
-          <div className="mx-auto max-w-md rounded-xl border border-[rgba(243,239,230,0.10)] bg-[#151310] p-7">
-            <h1 className="font-display text-2xl text-[#F3EFE6]">Sign in required</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#A8A095]">
+          <div className="surface-panel mx-auto max-w-md rounded-xl p-7">
+            <h1 className="font-display text-2xl text-[#0F172A]">Sign in required</h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#475569]">
               Sign in with your organization account to create batches, run inspections, and verify handovers.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <Link
                 href={`/login?next=${encodeURIComponent(pathname)}`}
-                className="inline-flex h-11 items-center rounded-lg bg-[#C9A461] px-5 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+                className="btn-primary inline-flex h-11 items-center rounded-lg px-5 text-sm font-semibold"
               >
                 Sign in
               </Link>
               <Link
                 href="/"
-                className="text-sm text-[#A8A095] hover:text-[#F3EFE6]"
+                className="text-sm font-medium text-[#475569] hover:text-[#14532D]"
               >
-                Return to overview
+                Return to Home
               </Link>
             </div>
           </div>
@@ -382,7 +418,7 @@ export function AppShell({
         )}
       </main>
 
-      <footer className="no-print border-t border-[rgba(243,239,230,0.09)] bg-[#0D0C0A] px-4 py-6 text-xs text-[#A8A095] sm:px-6">
+      <footer className="no-print border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-6 text-xs text-[#475569] sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <BrandLogo size="sm" />
           <span>Visual analysis is advisory only; physical inspection is mandatory before pickup handover.</span>

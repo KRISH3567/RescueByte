@@ -149,8 +149,8 @@ export function PhotoScanUpload({
   return (
     <section className="surface-panel rounded-xl p-5 sm:p-6">
       <div className="space-y-1.5">
-        <h2 className="text-base font-medium text-[#F3EFE6]">{title}</h2>
-        {!compact && <p className="text-sm leading-relaxed text-[#A8A095]">{subtitle}</p>}
+        <h2 className="text-base font-medium text-[#0F172A]">{title}</h2>
+        {!compact && <p className="text-sm leading-relaxed text-[#475569]">{subtitle}</p>}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -160,7 +160,7 @@ export function PhotoScanUpload({
             setCameraNotice("");
             setCameraOpen((v) => !v);
           }}
-          className="btn-bronze inline-flex min-h-10 items-center gap-2 rounded-lg pl-3.5 pr-4 text-sm font-semibold"
+          className="btn-primary inline-flex min-h-10 items-center gap-2 rounded-lg pl-3.5 pr-4 text-sm font-semibold"
         >
           {cameraOpen ? <X className="h-4 w-4" strokeWidth={1.75} /> : <Camera className="h-4 w-4" strokeWidth={1.75} />}
           {cameraOpen ? "Close camera" : "Scan photo"}
@@ -169,9 +169,9 @@ export function PhotoScanUpload({
         <button
           type="button"
           onClick={() => uploadInputRef.current?.click()}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1B1814] pl-3.5 pr-4 text-sm font-medium text-[#F3EFE6] hover:border-[rgba(201,164,97,0.45)]"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] pl-3.5 pr-4 text-sm font-medium text-[#0F172A] hover:border-[#14532D] hover:bg-[#F8FAFC]"
         >
-          <Upload className="h-4 w-4 text-[#C9A461]" strokeWidth={1.5} />
+          <Upload className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} />
           Upload photo
         </button>
       </div>
@@ -203,7 +203,7 @@ export function PhotoScanUpload({
       />
 
       {cameraNotice && (
-        <p className="mt-4 rounded-lg border border-[#C9A461]/25 bg-[#1D1A16] px-3.5 py-2.5 text-xs text-[#E5C687]">
+        <p className="mt-4 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-medium text-[#92400E]">
           {cameraNotice}
         </p>
       )}
@@ -215,18 +215,18 @@ export function PhotoScanUpload({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-            className="mt-4 overflow-hidden rounded-lg border border-[rgba(243,239,230,0.12)] bg-[#0D0C0A]"
+            className="mt-4 overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#FFFFFF]"
           >
           <video ref={videoRef} playsInline muted className="h-56 w-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
           <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="text-xs text-[#A8A095]">
+            <span className="text-xs text-[#475569]">
               Hold steady with clear lighting on the food container
             </span>
             <button
               type="button"
               onClick={captureFrame}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#C9A461] pl-3.5 pr-4 text-xs font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#14532D] pl-3.5 pr-4 text-xs font-semibold text-[#FFFFFF] hover:bg-[#166534]"
             >
               <Camera className="h-3.5 w-3.5" strokeWidth={1.5} />
               Capture photo
@@ -244,9 +244,9 @@ export function PhotoScanUpload({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-            className="mt-5 flex flex-col gap-4 border-t border-[rgba(243,239,230,0.09)] pt-5 sm:flex-row sm:items-center"
+            className="mt-5 flex flex-col gap-4 border-t border-[#E2E8F0] pt-5 sm:flex-row sm:items-center"
           >
-          <div className="aspect-[4/3] w-40 shrink-0 overflow-hidden rounded-lg bg-[#0D0C0A] ring-1 ring-inset ring-white/10">
+          <div className="aspect-[4/3] w-40 shrink-0 overflow-hidden rounded-lg bg-[#FFFFFF] ring-1 ring-inset ring-black/10">
             <img
               src={previewUrl}
               alt="Selected surplus food preview"
@@ -255,19 +255,19 @@ export function PhotoScanUpload({
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-sm font-medium text-[#F3EFE6] tabular-nums">
+              <span className="truncate text-sm font-medium text-[#0F172A] tabular-nums">
                 {file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : "Captured image ready"}
               </span>
               <button
                 type="button"
                 onClick={() => void handleFileChosen(null)}
-                className="inline-flex items-center gap-1 text-xs text-[#A8A095] hover:text-[#FCA5A5]"
+                className="inline-flex items-center gap-1 text-xs text-[#475569] hover:text-[#991B1B]"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Remove
               </button>
             </div>
-            <p className="text-xs leading-relaxed text-[#A8A095]">
+            <p className="text-xs leading-relaxed text-[#475569]">
               {uploading
                 ? "Uploading image and stripping EXIF metadata..."
                 : attachedId
@@ -277,7 +277,7 @@ export function PhotoScanUpload({
                     : "Ready to submit with your surplus food details."}
             </p>
             {attachedId && (
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6EE7B7]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534]">
                 <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Saved to batch
               </div>
@@ -286,7 +286,7 @@ export function PhotoScanUpload({
               <button
                 type="button"
                 onClick={() => void uploadToBackend(donationId, file)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#C9A461] px-3.5 text-xs font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#166534]"
               >
                 Save photo to batch
               </button>
@@ -298,7 +298,7 @@ export function PhotoScanUpload({
             key="hint"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-4 text-xs text-[#A8A095]"
+            className="mt-4 text-xs text-[#475569]"
           >
             Accepts JPEG, PNG, or WebP images. Location metadata is removed automatically on upload.
           </motion.p>
@@ -306,7 +306,7 @@ export function PhotoScanUpload({
       </AnimatePresence>
 
       {attachError && (
-        <p role="alert" className="mt-3 rounded-lg bg-[#F87171]/15 px-3.5 py-2.5 text-xs text-[#FCA5A5]">
+        <p role="alert" className="mt-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-xs text-[#991B1B]">
           {attachError}
         </p>
       )}

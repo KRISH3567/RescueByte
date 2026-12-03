@@ -25,20 +25,20 @@
 }
 
 :root {
-  color-scheme: dark;
-  --bg-canvas: #090807;
-  --bg-surface: #13110E;
-  --bg-subtle: #1B1814;
-  --text-primary: #F3EFE6;
-  --text-secondary: #ABA398;
-  --accent-bronze: #C9A461;
-  --accent-bronze-hover: #DAB97B;
-  --status-confirmed: #6EE7B7;
-  --status-amber: #E5C687;
-  --status-error: #FCA5A5;
-  --border-hairline: rgba(243, 239, 230, 0.11);
-  --border-strong: rgba(243, 239, 230, 0.22);
-  --shadow-panel: inset 0 1px 0 0 rgba(243, 239, 230, 0.08), 0 18px 42px -20px rgba(0, 0, 0, 0.85);
+  color-scheme: light;
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3F6F4;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --accent-forest: #14532D;
+  --accent-emerald: #15803D;
+  --accent-amber: #D97706;
+  --accent-orange: #EA580C;
+  --accent-teal: #0F766E;
+  --border-hairline: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --shadow-panel: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 12px 30px -14px rgba(15, 23, 42, 0.09);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-press: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -57,7 +57,7 @@
     font-size: 16px;
     scroll-behavior: smooth;
     scrollbar-width: thin;
-    scrollbar-color: rgba(201, 164, 97, 0.35) #0D0C0A;
+    scrollbar-color: rgba(20, 83, 45, 0.3) #F8FAFC;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -67,7 +67,7 @@
     min-height: 100dvh;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    caret-color: var(--accent-bronze);
+    caret-color: var(--accent-forest);
   }
 
   p {
@@ -92,8 +92,8 @@
   }
 
   ::selection {
-    background-color: var(--accent-bronze);
-    color: #0D0C0A;
+    background-color: #14532D;
+    color: #FFFFFF;
   }
 
   ::-webkit-scrollbar {
@@ -102,31 +102,31 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #0D0C0A;
+    background: #F8FAFC;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(243, 239, 230, 0.18);
+    background: rgba(15, 23, 42, 0.22);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(201, 164, 97, 0.55);
+    background: rgba(20, 83, 45, 0.55);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-bronze);
+    outline: 2px solid var(--accent-forest);
     outline-offset: 2px;
   }
 
   input,
   select,
   textarea {
-    background-color: var(--bg-canvas);
+    background-color: #FFFFFF;
     color: var(--text-primary);
     border: 1px solid var(--border-strong);
     border-radius: 8px;
     font-size: 1rem;
-    caret-color: var(--accent-bronze);
+    caret-color: var(--accent-forest);
     transition:
       border-color 150ms var(--ease-out),
       background-color 150ms var(--ease-out);
@@ -143,19 +143,19 @@
   input:focus,
   select:focus,
   textarea:focus {
-    border-color: var(--accent-bronze);
+    border-color: var(--accent-forest);
     outline: none;
   }
 
   option {
-    background-color: #151310;
-    color: #F3EFE6;
+    background-color: #FFFFFF;
+    color: #0F172A;
   }
 
   input::placeholder,
   textarea::placeholder {
     color: var(--text-secondary);
-    opacity: 0.72;
+    opacity: 0.78;
   }
 }
 
@@ -178,14 +178,24 @@
   box-shadow: var(--shadow-panel);
 }
 
-.btn-bronze {
-  background: linear-gradient(180deg, #DFC081 0%, #BD954C 100%);
-  color: #090807;
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.32), 0 8px 20px -8px rgba(0, 0, 0, 0.75);
+.btn-primary {
+  background-color: #14532D;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 6px 16px -6px rgba(20, 83, 45, 0.35);
 }
 
-.btn-bronze:hover {
-  background: linear-gradient(180deg, #E7CB91 0%, #C9A156 100%);
+.btn-primary:hover {
+  background-color: #166534;
+}
+
+.btn-accent {
+  background-color: #B43B0B;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 6px 16px -6px rgba(180, 59, 11, 0.32);
+}
+
+.btn-accent:hover {
+  background-color: #9A3412;
 }
 
 button:not(:disabled),
@@ -224,6 +234,6 @@ button:not(:disabled):active {
   html,
   body {
     background: #FFFFFF !important;
-    color: #0D0C0A !important;
+    color: #0F172A !important;
   }
 }

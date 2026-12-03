@@ -71,21 +71,21 @@ export default function VolunteerTaskPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="mx-auto max-w-xl space-y-6">
-        <div className="border-b border-[rgba(243,239,230,0.09)] pb-4">
-          <h1 className="font-display text-3xl text-[#F3EFE6]">Pickup tasks</h1>
-          <p className="mt-1.5 text-sm text-[#A8A095]">
+        <div className="border-b border-[#E2E8F0] pb-4">
+          <h1 className="font-display text-3xl text-[#0F172A]">Pickup tasks</h1>
+          <p className="mt-1.5 text-sm text-[#475569]">
             Mark arrival at the kitchen, complete physical inspection, and verify the handover code.
           </p>
         </div>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-[#F87171]/15 px-4 py-3 text-sm text-[#FCA5A5]">
+          <p role="alert" className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-sm text-[#991B1B]">
             {error}
           </p>
         )}
 
         {tasks.length === 0 ? (
-          <div className="surface-panel rounded-xl p-8 text-center text-sm text-[#A8A095]">
+          <div className="surface-panel rounded-xl p-8 text-center text-sm text-[#475569]">
             No pickup tasks assigned to you right now.
           </div>
         ) : (
@@ -93,21 +93,21 @@ export default function VolunteerTaskPage() {
             <div key={task.id} className="space-y-5">
               <section className="surface-panel space-y-3 rounded-xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-medium text-[#F3EFE6]">{task.food_name}</h2>
+                  <h2 className="text-lg font-medium text-[#0F172A]">{task.food_name}</h2>
                   <StatusBadge status={task.status} />
                 </div>
 
-                <div className="space-y-1.5 text-sm text-[#F3EFE6]">
+                <div className="space-y-1.5 text-sm text-[#0F172A]">
                   <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
                     <span>{task.pickup_address || task.pickup_area_hint}</span>
                   </div>
-                  <div className="text-xs text-[#A8A095] tabular-nums">
+                  <div className="text-xs text-[#475569] tabular-nums">
                     {task.weight_kg} kg {task.diet_type}, use by {formatIST(task.use_by_at)}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(243,239,230,0.08)] pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
                   {!["COMPLETED", "REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED", "CANCELLED", "EXPIRED"].includes(task.status) ? (
                     <CountdownChip
                       targetIso={task.claim_deadline || task.pickup_deadline}
@@ -115,9 +115,9 @@ export default function VolunteerTaskPage() {
                       label="Time left"
                     />
                   ) : (
-                    <span className="text-xs text-[#A8A095]">Closed</span>
+                    <span className="text-xs text-[#475569]">Closed</span>
                   )}
-                  <Link href={`/donations/${task.id}`} className="text-sm font-medium text-[#C9A461] hover:text-[#D6B472]">
+                  <Link href={`/donations/${task.id}`} className="text-sm font-medium text-[#14532D] hover:text-[#166534]">
                     View details
                   </Link>
                 </div>
@@ -127,22 +127,22 @@ export default function VolunteerTaskPage() {
                     <button
                       type="button"
                       onClick={() => markArrived(task.id)}
-                      className="min-h-11 rounded-lg bg-[#C9A461] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+                      className="min-h-11 rounded-lg bg-[#14532D] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
                     >
                       {task.active_claim?.arrived_at ? "Arrived" : "Mark arrival"}
                     </button>
                     <button
                       type="button"
                       onClick={() => shareLocation(task.id)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#1D1A16] px-4 text-sm font-medium text-[#F3EFE6]"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-4 text-sm font-medium text-[#0F172A]"
                     >
-                      <Navigation className="h-4 w-4 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
+                      <Navigation className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
                       Share live location
                     </button>
                   </div>
                 )}
 
-                {locStatus && <p className="text-xs text-[#A8A095]">{locStatus}</p>}
+                {locStatus && <p className="text-xs text-[#475569]">{locStatus}</p>}
               </section>
 
               {(task.status === "CLAIMED" || task.status === "INSPECTION_PASSED") && (

@@ -1,0 +1,82 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { API_BASE } from "./api-client";
+
+export type LiveConnectionState = "connected" | "reconnecting" | "offline";
+
+export function useRescueEvents(
+  enabled: boolean,
+  onEvent: () => void,
+): LiveConnectionState {
+  const [state, setState] = useState<LiveConnectionState>("connected");
+  const onEventRef = useRef(onEvent);
+  onEventRef.current = onEvent;
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    let closed = false;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let es: EventSource | null = null;
+
+    const startPolling = () => {
+      if (pollTimer) return;
+      pollTimer = setInterval(() => {
+        if (!closed) onEventRef.current();
+      }, 15000);
+    };
+
+    const stopPolling = () => {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    try {
+      es = new EventSource(`${API_BASE}/api/v1/events`, { withCredentials: true });
+      es.onopen = () => {
+        if (closed) return;
+        setState("connected");
+        stopPolling();
+      };
+      es.onerror = () => {
+        if (closed) return;
+        setState("reconnecting");
+        startPolling();
+      };
+      const eventNames = [
+        "DONATION_PENDING_REVIEW",
+        "DONATION_AVAILABLE",
+        "DONATION_REJECTED",
+        "DONATION_CLAIMED",
+        "DONATION_INSPECTION_PASSED",
+        "DONATION_REJECTED_AT_PICKUP",
+        "DONATION_PICKED_UP",
+        "DONATION_COMPLETED",
+        "DONATION_DELIVERY_FAILED",
+        "DONATION_CANCELLED",
+        "DONATION_EXPIRED",
+        "VOLUNTEER_ASSIGNED",
+        "VOLUNTEER_ARRIVED",
+      ];
+      for (const name of eventNames) {
+        es.addEventListener(name, () => {
+          if (!closed) onEventRef.current();
+        });
+      }
+    } catch {
+      setState("reconnecting");
+      startPolling();
+    }
+
+    return () => {
+      closed = true;
+      stopPolling();
+      if (es) es.close();
+    };
+  }, [enabled]);
+
+  return state;
+}

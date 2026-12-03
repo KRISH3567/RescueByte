@@ -1,0 +1,122 @@
+import type { AIAnalysisDto, ReviewDecisionDto } from "@/components/advisory-panel";
+
+export interface ClaimDto {
+  id: number;
+  ngo_org_id: number;
+  ngo_name: string;
+  claimed_by_user_id: number;
+  assigned_volunteer_id: number | null;
+  assigned_volunteer_name: string | null;
+  eta_minutes: number;
+  status: string;
+  claimed_at: string;
+  claim_deadline: string;
+  arrived_at: string | null;
+  ended_at: string | null;
+  end_reason: string | null;
+}
+
+export interface InspectionDto {
+  id: number;
+  volunteer_user_id: number;
+  visual_ok: boolean;
+  odour_ok: boolean;
+  packaging_handling_ok: boolean;
+  label_complete_ok: boolean;
+  temperature_c: number | null;
+  temperature_ok: boolean;
+  measured_weight_kg: number;
+  fit_decision: "FIT_TO_EAT" | "UNFIT_REJECT";
+  notes: string;
+  has_evidence_photo: boolean;
+  valid_until: string | null;
+  voided_at: string | null;
+  created_at: string;
+}
+
+export interface DeliveryDto {
+  id: number;
+  outcome: "COMPLETED" | "DELIVERY_FAILED";
+  received_weight_kg: number | null;
+  condition_notes: string | null;
+  failure_reason: string | null;
+  distributed_qty_kg: number | null;
+  distribution_area: string | null;
+  distributed_at: string | null;
+  created_at: string;
+}
+
+export interface DonationDto {
+  id: number;
+  donor_org_id: number;
+  donor_org_name: string;
+  created_by_user_id: number;
+  status: string;
+  version: number;
+  food_name: string;
+  category: string;
+  diet_type: "vegetarian" | "non-vegetarian" | "egg" | "vegan";
+  storage_form: "PACKAGED" | "PREPARED";
+  prepared_at: string;
+  use_by_at: string;
+  storage_method: "cold" | "hot" | "ambient";
+  temperature_c: number | null;
+  temperature_unknown: boolean;
+  weight_kg: number;
+  allergens: string;
+  ingredients: string | null;
+  manufacturer: string | null;
+  batch_number: string | null;
+  original_expiry_at: string | null;
+  packaging_condition: string;
+  pickup_address: string | null;
+  pickup_area_hint: string;
+  pickup_lat: number;
+  pickup_lng: number;
+  distance_km: number | null;
+  pickup_window_start: string;
+  pickup_deadline: string;
+  has_photo: boolean;
+  no_photo_reason: string | null;
+  facts_locked_at: string | null;
+  submitted_at: string | null;
+  claimed_at: string | null;
+  claim_deadline: string | null;
+  inspected_at: string | null;
+  inspection_valid_until: string | null;
+  picked_up_at: string | null;
+  delivered_at: string | null;
+  created_at: string;
+  updated_at: string;
+  latest_review: ReviewDecisionDto | null;
+  latest_ai_analysis: AIAnalysisDto | null;
+  active_claim: ClaimDto | null;
+  latest_inspection: InspectionDto | null;
+  delivery: DeliveryDto | null;
+}
+
+export interface DashboardSummaryDto {
+  rescued_weight_kg: number;
+  estimated_servings: number;
+  co2e_avoided_kg: number | null;
+  inspection_pass_rate: number | null;
+  rejection_rate: number | null;
+  median_claim_to_delivery_min: number | null;
+  active_claims: number;
+  completed_rescues: number;
+  ml_status: string;
+  labels: Record<string, string>;
+}
+
+export interface ModelStatusDto {
+  status: "READY_BEDROCK" | "READY_GEMINI" | "FALLBACK" | "ERROR";
+  ai_provider_mode: string;
+  active_provider: string;
+  bedrock_configured: boolean;
+  bedrock_model: string;
+  gemini_configured: boolean;
+  gemini_model: string;
+  ml_status: string;
+  policy_version: string;
+  demo_mode: boolean;
+}

@@ -1,0 +1,35 @@
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+
+# Databases & uploads
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backend/data/
+backend/uploads/
+uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+backend/.venv/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/playwright-report/
+frontend/test-results/
+qa_screenshots/
+
+# OS / IDE
+.DS_Store
+Thumbs.db

@@ -1,0 +1,92 @@
+"""Secure image validation, EXIF stripping, re-encoding, and QR PNG generation."""
+
+import base64
+from io import BytesIO
+from pathlib import Path
+import uuid
+
+from PIL import Image, ImageOps, UnidentifiedImageError
+import qrcode
+
+from app.config import Settings
+from app.schemas.common import AppError
+
+ALLOWED_IMAGE_FORMATS = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png"), "WEBP": ("webp", "image/webp")}
+
+
+def sanitize_and_save_image(
+    raw_bytes: bytes,
+    *,
+    settings: Settings,
+    subdir: str = "donations",
+) -> str:
+    """Validate signature, size, re-encode stripping ALL EXIF/metadata, and save under UUID filename."""
+    max_bytes = settings.max_upload_mb * 1024 * 1024
+    if not raw_bytes:
+        raise AppError(status_code=422, code="EMPTY_UPLOAD", message="Uploaded file is empty.")
+    if len(raw_bytes) > max_bytes:
+        raise AppError(
+            status_code=413,
+            code="FILE_TOO_LARGE",
+            message=f"Image exceeds {settings.max_upload_mb} MB limit.",
+        )
+
+    try:
+        with Image.open(BytesIO(raw_bytes)) as probe:
+            fmt = (probe.format or "").upper()
+            probe.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+        raise AppError(
+            status_code=422,
+            code="INVALID_IMAGE",
+            message="File is not a valid JPEG, PNG, or WebP image.",
+        ) from exc
+
+    if fmt not in ALLOWED_IMAGE_FORMATS:
+        raise AppError(
+            status_code=422,
+            code="UNSUPPORTED_IMAGE_FORMAT",
+            message="Only JPEG, PNG, and WebP images are supported.",
+        )
+
+    ext, _ = ALLOWED_IMAGE_FORMATS[fmt]
+    with Image.open(BytesIO(raw_bytes)) as img:
+        transposed = ImageOps.exif_transpose(img)
+        if fmt == "JPEG" and transposed.mode not in ("RGB", "L"):
+            clean = transposed.convert("RGB")
+        elif fmt in ("PNG", "WEBP") and transposed.mode not in ("RGB", "RGBA", "L"):
+            clean = transposed.convert("RGBA")
+        else:
+            clean = transposed.copy()
+
+        # Copy raw pixel bytes into a fresh Image instance so no EXIF/GPS/ICC metadata carries over
+        stripped = Image.frombytes(clean.mode, clean.size, clean.tobytes())
+        stripped.thumbnail((settings.max_image_dimension_px, settings.max_image_dimension_px), Image.Resampling.LANCZOS)
+
+        out_dir: Path = settings.upload_path / subdir
+        out_dir.mkdir(parents=True, exist_ok=True)
+        filename = f"{uuid.uuid4().hex}.{ext}"
+        dest = out_dir / filename
+        save_kwargs = {"quality": 85} if fmt in ("JPEG", "WEBP") else {"optimize": True}
+        stripped.save(dest, format=fmt, **save_kwargs)
+
+    return f"{subdir}/{filename}"
+
+
+def resolve_upload_file(relative_path: str, settings: Settings) -> Path:
+    base = settings.upload_path.resolve()
+    target = (base / relative_path).resolve()
+    if not str(target).startswith(str(base)) or not target.is_file():
+        raise AppError(status_code=404, code="PHOTO_NOT_FOUND", message="Photo not found.")
+    return target
+
+
+def generate_qr_data_url(payload_text: str) -> str:
+    qr = qrcode.QRCode(version=1, box_size=8, border=2)
+    qr.add_data(payload_text)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#1C2420", back_color="#FFFFFF")
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/png;base64,{b64}"

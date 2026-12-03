@@ -22,6 +22,7 @@ export interface OrganizationDto {
   accepted_diet_types: string[];
   capacity_kg: number;
   operating_hours_json: Record<string, string>;
+  address?: string | null;
   area_hint: string;
   latitude: number;
   longitude: number;

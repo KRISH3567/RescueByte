@@ -2,10 +2,10 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { AuthMeDto, useAuth } from "@/lib/auth-context";
-import type { PublicNgoOptionDto, PublicOverviewDto } from "@/lib/types";
+import type { PublicContactResponseDto, PublicNgoOptionDto, PublicOverviewDto } from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
 
 const STARTER_ACCOUNTS = [
@@ -41,7 +41,7 @@ function LoginFormContent() {
   const [donorEmail, setDonorEmail] = useState("");
   const [donorPassword, setDonorPassword] = useState("");
   const [proofRef, setProofRef] = useState("");
-  const [areaHint, setAreaHint] = useState("Ashok Nagar");
+  const [areaHint, setAreaHint] = useState("");
   const [address, setAddress] = useState("");
 
   // Volunteer registration state
@@ -57,9 +57,18 @@ function LoginFormContent() {
   const [ngoEmail, setNgoEmail] = useState("");
   const [ngoPassword, setNgoPassword] = useState("");
   const [ngoRegRef, setNgoRegRef] = useState("");
-  const [ngoArea, setNgoArea] = useState("Indiranagar");
+  const [ngoArea, setNgoArea] = useState("");
   const [ngoAddress, setNgoAddress] = useState("");
-  const [ngoCapacity, setNgoCapacity] = useState("80");
+  const [ngoCapacity, setNgoCapacity] = useState("");
+
+  // Direct owner message state
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactRole, setContactRole] = useState("Volunteer / NGO Onboarding");
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactResult, setContactResult] = useState<PublicContactResponseDto | null>(null);
+  const [contactError, setContactError] = useState("");
+  const [sendingContact, setSendingContact] = useState(false);
 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -220,6 +229,30 @@ function LoginFormContent() {
       setError(err instanceof ApiError ? err.message : "Could not enter role workspace.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onSendOwnerContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactError("");
+    setContactResult(null);
+    setSendingContact(true);
+    try {
+      const res = await apiFetch<PublicContactResponseDto>("/api/v1/public/contact", {
+        method: "POST",
+        body: JSON.stringify({
+          sender_name: contactName,
+          sender_email: contactEmail,
+          role_type: contactRole,
+          message: contactMessage,
+        }),
+      });
+      setContactResult(res);
+      setContactMessage("");
+    } catch (err) {
+      setContactError(err instanceof ApiError ? err.message : "Could not send request.");
+    } finally {
+      setSendingContact(false);
     }
   };
 
@@ -646,30 +679,161 @@ function LoginFormContent() {
         </section>
 
         <section className="border-t border-[#DCE0DD] pt-8 md:col-span-7 md:border-l md:border-t-0 md:pl-10 md:pt-0">
-          <h2 className="font-display text-xl font-medium text-[#141715]">Instant role switch</h2>
-          <p className="mt-1.5 text-sm text-[#48504B]">
-            Click any verified workspace profile to open that role view immediately.
-          </p>
-          <div className="mt-5 divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
-            {STARTER_ACCOUNTS.map((acct) => (
-              <button
-                key={acct.email}
-                type="button"
-                disabled={busy}
-                onClick={() => void onInstantRole(acct.email)}
-                className="flex min-h-14 w-full items-center justify-between px-2 py-3 text-left text-sm transition-colors hover:bg-[#EAECEB]/65"
-              >
-                <div>
-                  <div className="font-medium text-[#141715]">{acct.label}</div>
-                  <div className="font-num text-xs text-[#48504B]">{acct.email}</div>
+          {demoMode ? (
+            <>
+              <h2 className="font-display text-xl font-medium text-[#141715]">Demo role switch</h2>
+              <p className="mt-1.5 text-sm text-[#48504B]">
+                Demo mode active—click a seeded profile to preview that workspace role.
+              </p>
+              <div className="mt-5 divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
+                {STARTER_ACCOUNTS.map((acct) => (
+                  <button
+                    key={acct.email}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void onInstantRole(acct.email)}
+                    className="flex min-h-14 w-full items-center justify-between px-2 py-3 text-left text-sm transition-colors hover:bg-[#EAECEB]/65"
+                  >
+                    <div>
+                      <div className="font-medium text-[#141715]">{acct.label}</div>
+                      <div className="font-num text-xs text-[#48504B]">{acct.email}</div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#134E32]">
+                      {acct.role}
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="space-y-6">
+              <div>
+                <p className="font-num text-xs font-medium text-[#9A4316]">Owner & Coordination Desk</p>
+                <h2 className="mt-1 font-display text-xl font-medium text-[#141715]">
+                  Direct inquiry & partner verification
+                </h2>
+                <p className="mt-1.5 text-sm text-[#48504B]">
+                  Every new volunteer registration, shop onboarding, NGO partnership inquiry, and daily analysis routes directly to{" "}
+                  <a href="mailto:ks19782008@gmail.com" className="font-medium text-[#134E32] hover:underline">
+                    ks19782008@gmail.com
+                  </a>.
+                </p>
+              </div>
+
+              <div className="grid gap-4 border-y border-[#DCE0DD] py-4 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#141715]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#134E32]" strokeWidth={1.75} />
+                    Verified Shops
+                  </div>
+                  <p className="text-xs text-[#48504B]">List real surplus batches with fresh tray photos & temperature proof.</p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#134E32]">
-                  {acct.role}
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </span>
-              </button>
-            ))}
-          </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#141715]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#134E32]" strokeWidth={1.75} />
+                    NGOs (5 km)
+                  </div>
+                  <p className="text-xs text-[#48504B]">Claim nearby verified food & receive instant OTP pickup codes.</p>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#141715]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#134E32]" strokeWidth={1.75} />
+                    Volunteers
+                  </div>
+                  <p className="text-xs text-[#48504B]">Perform 5-point in-person food checks & complete handover.</p>
+                </div>
+              </div>
+
+              <form onSubmit={onSendOwnerContact} className="space-y-3 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-medium text-[#141715]">
+                    Message owner directly (ks19782008@gmail.com)
+                  </h3>
+                  <a
+                    href="mailto:ks19782008@gmail.com"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#134E32] hover:underline"
+                  >
+                    <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Open Gmail
+                  </a>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block text-xs font-medium text-[#141715]">
+                    Your name
+                    <input
+                      type="text"
+                      required
+                      value={contactName}
+                      onChange={(e) => setContactName(e.target.value)}
+                      placeholder="Full name"
+                      className="mt-1 block h-10 w-full px-3 text-sm"
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-[#141715]">
+                    Your email
+                    <input
+                      type="email"
+                      required
+                      value={contactEmail}
+                      onChange={(e) => setContactEmail(e.target.value)}
+                      placeholder="you@organization.org"
+                      className="mt-1 block h-10 w-full px-3 text-sm"
+                    />
+                  </label>
+                </div>
+                <label className="block text-xs font-medium text-[#141715]">
+                  Request type
+                  <select
+                    value={contactRole}
+                    onChange={(e) => setContactRole(e.target.value)}
+                    className="mt-1 block h-10 w-full px-3 text-sm"
+                  >
+                    <option value="Volunteer Request">Volunteer Request</option>
+                    <option value="NGO Partnership Request">NGO Partnership Request</option>
+                    <option value="Donor Kitchen Onboarding">Donor Kitchen Onboarding</option>
+                    <option value="General Report / Support">General Report / Support</option>
+                  </select>
+                </label>
+                <label className="block text-xs font-medium text-[#141715]">
+                  Details
+                  <textarea
+                    required
+                    rows={3}
+                    value={contactMessage}
+                    onChange={(e) => setContactMessage(e.target.value)}
+                    placeholder="Share your NGO location, volunteer availability, or batch capacity..."
+                    className="mt-1 block w-full p-3 text-sm"
+                  />
+                </label>
+
+                {contactError && (
+                  <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+                    {contactError}
+                  </p>
+                )}
+                {contactResult && (
+                  <div className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-xs text-[#14532D] space-y-1.5">
+                    <p className="font-medium">Request logged for {contactResult.recipient}.</p>
+                    <a
+                      href={contactResult.mailto_url}
+                      className="inline-flex items-center gap-1 font-semibold underline"
+                    >
+                      Send directly from your email client →
+                    </a>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={sendingContact}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#134E32] px-4 text-xs font-medium text-white hover:bg-[#0D3824] disabled:opacity-50"
+                >
+                  {sendingContact ? "Sending..." : "Send request to ks19782008@gmail.com"}
+                </button>
+              </form>
+            </div>
+          )}
         </section>
       </div>
     </div>

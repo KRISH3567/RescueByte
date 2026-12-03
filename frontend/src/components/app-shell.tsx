@@ -51,7 +51,7 @@ export function AppShell({
   allowPublic?: boolean;
   fullBleed?: boolean;
 }) {
-  const { session, loading, logout, applySession } = useAuth();
+  const { session, demoMode, loading, logout, applySession } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -321,21 +321,24 @@ export function AppShell({
                       <div className="border-b border-[#DCE0DD] px-3 py-2 text-xs">
                         <div className="font-semibold text-[#141917]">{session.user.full_name}</div>
                         <div className="text-[#48504B]">{session.organization.name}</div>
+                        <div className="mt-0.5 font-num text-[11px] text-[#6A726D]">{session.user.email}</div>
                       </div>
 
-                      <div className="border-b border-[#DCE0DD] py-1">
-                        {QUICK_ROLES.map((item) => (
-                          <button
-                            key={item.email}
-                            type="button"
-                            disabled={switchingRole}
-                            onClick={() => void quickEnterRole(item.email)}
-                            className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-xs text-[#48504B] hover:bg-[#EAECEB] hover:text-[#141917]"
-                          >
-                            <span>Switch to {item.role}</span>
-                          </button>
-                        ))}
-                      </div>
+                      {demoMode && (
+                        <div className="border-b border-[#DCE0DD] py-1">
+                          {QUICK_ROLES.map((item) => (
+                            <button
+                              key={item.email}
+                              type="button"
+                              disabled={switchingRole}
+                              onClick={() => void quickEnterRole(item.email)}
+                              className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-xs text-[#48504B] hover:bg-[#EAECEB] hover:text-[#141917]"
+                            >
+                              <span>Switch to {item.role}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                       <button
                         type="button"
@@ -450,40 +453,103 @@ export function AppShell({
             </div>
           </div>
         ) : !session && !allowPublic ? (
-          <div className="mx-auto max-w-2xl space-y-6 rounded-xl border border-[#DCE0DD] bg-white p-8">
-            <div className="space-y-2">
-              <h1 className="font-display text-2xl font-semibold text-[#141715]">Choose an operator workspace</h1>
-              <p className="text-sm text-[#48504B]">
-                No manual password entry needed for local verification—pick a role below to open this route directly, or use custom sign-in.
-              </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {QUICK_ROLES.map((item) => (
-                <button
-                  key={item.email}
-                  type="button"
-                  disabled={switchingRole}
-                  onClick={() => void quickEnterRole(item.email)}
-                  className="flex items-center justify-between rounded-lg border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3 text-left hover:border-[#134E32] hover:bg-white"
+          <div className="mx-auto max-w-2xl space-y-6 rounded-2xl border border-[#DCE0DD] bg-white p-8 shadow-sm">
+            {demoMode ? (
+              <>
+                <div className="space-y-2">
+                  <h1 className="font-display text-2xl font-medium text-[#141715]">Choose an operator workspace</h1>
+                  <p className="text-sm text-[#48504B]">
+                    Demo mode active—pick a profile below or sign in with your own credentials.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {QUICK_ROLES.map((item) => (
+                    <button
+                      key={item.email}
+                      type="button"
+                      disabled={switchingRole}
+                      onClick={() => void quickEnterRole(item.email)}
+                      className="flex items-center justify-between rounded-lg border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3 text-left hover:border-[#134E32] hover:bg-white"
+                    >
+                      <div>
+                        <div className="text-sm font-medium text-[#141715]">{item.role}</div>
+                        <div className="text-xs text-[#48504B]">{item.org}</div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <p className="font-num text-xs font-medium text-[#9A4316]">Verified access required</p>
+                  <h1 className="font-display text-2xl font-medium text-[#141715]">
+                    Sign in or register to open this workspace
+                  </h1>
+                  <p className="text-sm text-[#48504B]">
+                    Public AI photo scans work openly on the home page. Submitting surplus batches, claiming 5 km pickups, or exporting reports requires an active verified account.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Link
+                    href={`/login?next=${encodeURIComponent(pathname)}`}
+                    className="flex items-center justify-between rounded-xl bg-[#134E32] px-4 py-3.5 text-white hover:bg-[#0D3824]"
+                  >
+                    <div>
+                      <div className="text-sm font-medium">Sign in</div>
+                      <div className="text-xs text-[#BCE0CA]">Existing donor, NGO, or volunteer</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                  </Link>
+                  <Link
+                    href="/login?tab=donor"
+                    className="flex items-center justify-between rounded-xl border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3.5 text-[#141715] hover:border-[#134E32] hover:bg-white"
+                  >
+                    <div>
+                      <div className="text-sm font-medium">Verify shop / kitchen</div>
+                      <div className="text-xs text-[#48504B]">List real surplus food batches</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
+                  </Link>
+                  <Link
+                    href="/login?tab=volunteer"
+                    className="flex items-center justify-between rounded-xl border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3.5 text-[#141715] hover:border-[#134E32] hover:bg-white"
+                  >
+                    <div>
+                      <div className="text-sm font-medium">Register as volunteer</div>
+                      <div className="text-xs text-[#48504B]">Join 5 km pickup & inspection desk</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
+                  </Link>
+                  <Link
+                    href="/login?tab=ngo"
+                    className="flex items-center justify-between rounded-xl border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3.5 text-[#141715] hover:border-[#134E32] hover:bg-white"
+                  >
+                    <div>
+                      <div className="text-sm font-medium">Partner NGO onboarding</div>
+                      <div className="text-xs text-[#48504B]">Claim nearby verified trays</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
+                  </Link>
+                </div>
+              </>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#DCE0DD] pt-4 text-xs">
+              <div className="flex items-center gap-4">
+                <Link
+                  href={`/login?next=${encodeURIComponent(pathname)}`}
+                  className="font-medium text-[#134E32] hover:underline"
                 >
-                  <div>
-                    <div className="text-sm font-semibold text-[#141715]">{item.role}</div>
-                    <div className="text-xs text-[#48504B]">{item.org}</div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-4 border-t border-[#DCE0DD] pt-4 text-xs">
-              <Link
-                href={`/login?next=${encodeURIComponent(pathname)}`}
-                className="font-semibold text-[#134E32] hover:underline"
-              >
-                Use custom credentials
-              </Link>
-              <Link href="/" className="text-[#48504B] hover:text-[#141715]">
-                Return Home
-              </Link>
+                  Open full access page
+                </Link>
+                <Link href="/" className="text-[#48504B] hover:text-[#141715]">
+                  Return Home
+                </Link>
+              </div>
+              <a href="mailto:ks19782008@gmail.com" className="font-medium text-[#16462F] hover:underline">
+                Owner support: ks19782008@gmail.com
+              </a>
             </div>
           </div>
         ) : (
@@ -496,17 +562,21 @@ export function AppShell({
           <div className="space-y-2">
             <BrandLogo size="sm" tone="light" />
             <p className="max-w-md text-xs text-[#B8C7BE]">
-              Real-time surplus food dispatch connecting verified kitchens, NGOs, and volunteers within 5 km.
+              Surplus food dispatch connecting verified kitchens, NGOs, and volunteers within 5 km.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-6 text-xs text-[#D8E2DC]">
             <Link href="/" className="hover:text-white">Home</Link>
             <Link href="/donate" className="hover:text-white">Donate Food</Link>
             <Link href="/dispatch" className="hover:text-white">Live Dispatch</Link>
+            <Link href="/volunteer" className="hover:text-white">Volunteer</Link>
             <Link href="/reports" className="hover:text-white">Reports</Link>
+            <a href="mailto:ks19782008@gmail.com" className="text-[#86EFAC] hover:text-white">
+              ks19782008@gmail.com
+            </a>
           </div>
           <p className="text-xs text-[#B8C7BE]">
-            Visual screening is advisory only; mandatory 5-check physical inspection precedes pickup handover.
+            Visual screening is advisory only; mandatory 5-check physical inspection precedes handover.
           </p>
         </div>
       </footer>

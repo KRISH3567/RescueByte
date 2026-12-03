@@ -19,6 +19,12 @@ interface PhotoScanUploadProps {
   onAttachedToDonation?: (donation: DonationDto) => void;
   persistToSession?: boolean;
   compact?: boolean;
+  framed?: "dashed" | "editorial";
+  headerImage?: {
+    src: string;
+    alt: string;
+    caption?: string;
+  };
   enablePublicScan?: boolean;
   onPublicScanResult?: (result: PublicPhotoCheckDto | null) => void;
   title?: string;
@@ -33,6 +39,8 @@ export function PhotoScanUpload({
   onAttachedToDonation,
   persistToSession = false,
   compact = false,
+  framed = "dashed",
+  headerImage,
   enablePublicScan = false,
   onPublicScanResult,
   title = "Food photo",
@@ -177,13 +185,35 @@ export function PhotoScanUpload({
   return (
     <section
       className={
-        compact
-          ? "rounded-xl border border-dashed border-[#B7BDB9] bg-white p-4 sm:p-5"
-          : "rounded-xl border border-dashed border-[#B7BDB9] bg-white p-6"
+        framed === "editorial"
+          ? "overflow-hidden rounded-2xl border border-[#DCE0DD] bg-white shadow-xl"
+          : compact
+            ? "rounded-xl border border-dashed border-[#B7BDB9] bg-white p-4 sm:p-5"
+            : "rounded-xl border border-dashed border-[#B7BDB9] bg-white p-6"
       }
     >
+      {headerImage && framed === "editorial" && (
+        <div className="relative h-40 w-full border-b border-[#DCE0DD]">
+          <img
+            src={headerImage.src}
+            alt={headerImage.alt}
+            className="h-full w-full object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D2016]/85 via-[#0D2016]/20 to-transparent"
+          />
+          {headerImage.caption && (
+            <p className="absolute bottom-3 left-5 right-5 text-xs font-medium text-[#F4F6F4]">
+              {headerImage.caption}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className={framed === "editorial" ? "p-5 sm:p-6" : ""}>
       <div className="space-y-1">
-        <h2 className="font-display text-lg font-semibold text-[#141715]">{title}</h2>
+        <h2 className="font-display text-lg font-medium tracking-[-0.015em] text-[#141715]">{title}</h2>
         <p className="text-xs leading-relaxed text-[#48504B]">{subtitle}</p>
       </div>
 
@@ -357,6 +387,7 @@ export function PhotoScanUpload({
           {attachError}
         </p>
       )}
+      </div>
     </section>
   );
 }

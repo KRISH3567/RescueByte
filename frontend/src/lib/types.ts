@@ -164,3 +164,22 @@ export interface PublicOverviewDto {
   available_listings: PublicListingDto[];
   model_status: ModelStatusDto;
 }
+
+export interface PublicContactResponseDto {
+  ok: boolean;
+  recipient: string;
+  delivery_mode: string;
+  delivered_via_smtp: boolean;
+  mailto_url: string;
+  note: string;
+}
+
+export interface EmailOwnerReportResponseDto {
+  ok: boolean;
+  recipient: string;
+  report_date: string;
+  delivery_mode: string;
+  delivered_via_smtp: boolean;
+  mailto_url: string;
+  note: string;
+}

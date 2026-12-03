@@ -14,6 +14,7 @@ import {
 import type {
   DashboardSummaryDto,
   DonationDto,
+  PublicContactResponseDto,
   PublicListingDto,
   PublicNgoOptionDto,
   PublicOverviewDto,
@@ -107,6 +108,38 @@ export default function OverviewPage() {
   const [stagedFile, setStagedFile] = useState<File | null>(null);
   const [stagedPreview, setStagedPreview] = useState<string | null>(null);
   const [selectedDraftId, setSelectedDraftId] = useState<string>("");
+  const [contactOpen, setContactOpen] = useState(false);
+  const [inqName, setInqName] = useState("");
+  const [inqEmail, setInqEmail] = useState("");
+  const [inqType, setInqType] = useState("NGO Partnership Request");
+  const [inqMsg, setInqMsg] = useState("");
+  const [inqBusy, setInqBusy] = useState(false);
+  const [inqResult, setInqResult] = useState<PublicContactResponseDto | null>(null);
+  const [inqError, setInqError] = useState("");
+
+  const sendInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInqError("");
+    setInqResult(null);
+    setInqBusy(true);
+    try {
+      const res = await apiFetch<PublicContactResponseDto>("/api/v1/public/contact", {
+        method: "POST",
+        body: JSON.stringify({
+          sender_name: inqName,
+          sender_email: inqEmail,
+          role_type: inqType,
+          message: inqMsg,
+        }),
+      });
+      setInqResult(res);
+      setInqMsg("");
+    } catch {
+      setInqError("Could not submit inquiry. Please email ks19782008@gmail.com directly.");
+    } finally {
+      setInqBusy(false);
+    }
+  };
 
   useEffect(() => {
     const existing = loadPendingPhoto();
@@ -169,62 +202,61 @@ export default function OverviewPage() {
 
   return (
     <AppShell allowPublic fullBleed onLiveRefresh={loadData}>
-      {/* 1. Hero Above the Fold: Colored Simple Motive + Meaningful Rescue Photograph */}
-      <section className="relative w-full overflow-hidden bg-[#10281B] text-[#F4F6F4]">
+      {/* 1. Architectural Hero & Unified Editorial Photo Check */}
+      <section className="relative w-full overflow-hidden bg-[#0E2218] text-[#F4F6F4]">
         <img
           src="/images/backdrop-kitchen.webp"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-35"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-30"
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(105deg, rgba(13, 36, 24, 0.96) 0%, rgba(18, 52, 35, 0.9) 55%, rgba(16, 40, 27, 0.78) 100%)",
+              "linear-gradient(100deg, rgba(11, 29, 20, 0.96) 0%, rgba(14, 38, 26, 0.90) 58%, rgba(12, 32, 22, 0.84) 100%)",
           }}
         />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-6 py-8 lg:grid-cols-12 lg:px-8 lg:py-11">
-          <div className="space-y-4 lg:col-span-6">
-            <p className="font-num text-xs font-medium text-[#E59F3E]">
-              Rescue surplus food · Zero waste
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:px-8 lg:py-14">
+          <div className="space-y-5 lg:col-span-6">
+            <p className="font-num text-xs font-medium tracking-[0.04em] uppercase text-[#C4D6CC]">
+              Community surplus logistics · 5 km dispatch
             </p>
-            <h1 className="font-display text-3xl font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-[42px]">
-              Don&apos;t waste the food —{" "}
-              <span className="text-[#E59F3E]">give it to NGOs</span>{" "}
-              <span className="text-[#86EFAC]">who feed people in need</span>
+            <h1 className="font-display text-3xl font-medium leading-[1.06] tracking-[-0.03em] text-white sm:text-[44px]">
+              Don&apos;t waste the food — give it to NGOs{" "}
+              <span className="text-[#E59F3E]">who feed people in need.</span>
             </h1>
-            <p className="text-[15px] leading-relaxed text-[#DCE5DF]">
-              Fresh extra food reaches nearby shelters within 5 km instead of going to waste.
+            <p className="max-w-xl text-[15px] leading-relaxed text-[#D8E3DC]">
+              Kitchens, bakeries, and caterers route fresh surplus meals directly to nearby shelters within 5 km instead of discarding them.
             </p>
 
-            <ul className="space-y-1.5 text-sm text-[#EAF1EC]">
+            <ul className="space-y-2 border-l border-white/15 pl-4 text-sm text-[#EAF1EC]">
               {CORE_POINTS.map((pt) => (
                 <li key={pt} className="flex items-center gap-2.5">
-                  <Check className="h-4 w-4 shrink-0 text-[#86EFAC]" strokeWidth={2} aria-hidden="true" />
+                  <Check className="h-4 w-4 shrink-0 text-[#E59F3E]" strokeWidth={1.75} aria-hidden="true" />
                   <span>{pt}</span>
                 </li>
               ))}
             </ul>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={session ? "/donate" : "/login?tab=donor"}
-                className="inline-flex min-h-10 items-center rounded-lg bg-[#E59F3E] px-5 py-2 text-sm font-semibold text-[#111A15] hover:bg-[#EDA94C]"
+                className="inline-flex min-h-11 items-center rounded-lg bg-[#E59F3E] px-5 py-2.5 text-sm font-medium text-[#111A15] hover:bg-[#EDA94C]"
               >
                 {session ? "Donate & attach proof" : "Verify shop & donate"}
               </Link>
               <Link
                 href={session?.user.role === "VOLUNTEER" ? "/volunteer" : "/login?tab=volunteer"}
-                className="inline-flex min-h-10 items-center rounded-lg border border-white/25 px-4 py-2 text-sm font-medium text-white hover:border-[#86EFAC] hover:text-[#86EFAC]"
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/25 bg-white/5 px-4 py-2.5 text-sm font-medium text-white hover:border-white/50 hover:bg-white/10"
               >
                 {session?.user.role === "VOLUNTEER" ? "Volunteer tasks" : "Join volunteer"}
               </Link>
               <Link
                 href="/login?tab=ngo"
-                className="inline-flex min-h-10 items-center gap-1.5 px-2 py-2 text-sm font-medium text-[#86EFAC] hover:text-white"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2.5 py-2 text-sm font-medium text-[#D8E3DC] hover:text-white"
               >
                 Partner NGO
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -232,32 +264,14 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          {/* Right inside First Screen: Compact Visual Mission Photo + Photo Intake / Free AI Food Scan */}
-          <div id="photo-intake" className="space-y-3.5 lg:col-span-6">
-            <div className="overflow-hidden rounded-xl ring-1 ring-white/20 shadow-lg">
-              <div className="relative h-36 sm:h-40 w-full">
-                <img
-                  src="/images/backdrop-harvest.webp"
-                  alt="Fresh bread loaves, crisp greens, and orchard fruit shared with local NGOs"
-                  className="h-full w-full object-cover object-center"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C1D14]/90 via-[#0C1D14]/25 to-transparent"
-                />
-                <p className="absolute bottom-2.5 left-3.5 right-3.5 font-num text-xs font-medium text-[#EAF1EC]">
-                  Kitchens share extra food → verified NGOs claim in 5 km → volunteers deliver safely
-                </p>
-              </div>
-            </div>
-
+          <div id="photo-intake" className="space-y-3 lg:col-span-6">
             {attachableDonations.length > 0 && (
               <label className="block text-xs font-medium text-[#DCE5DF]">
                 Attach photo to open batch
                 <select
                   value={selectedDraftId}
                   onChange={(e) => setSelectedDraftId(e.target.value)}
-                  className="mt-1 block h-9 w-full bg-white px-3 text-sm text-[#141715]"
+                  className="mt-1 block h-10 w-full bg-white px-3 text-sm text-[#141715]"
                 >
                   <option value="">Free photo scan / new donation draft</option>
                   {attachableDonations.map((d) => (
@@ -280,20 +294,25 @@ export default function OverviewPage() {
               onAttachedToDonation={() => void loadData()}
               persistToSession={!targetAttachId}
               enablePublicScan={!targetAttachId}
-              compact
+              framed="editorial"
+              headerImage={{
+                src: "/images/backdrop-harvest.webp",
+                alt: "Fresh bread loaves, crisp greens, and orchard fruit shared with local NGOs",
+                caption: "Verified shops list surplus → NGOs claim inside 5 km → volunteers deliver safely",
+              }}
               title="Photo intake & free food scan"
-              subtitle="Scan or upload a food photo free — sign in only to assign an NGO."
+              subtitle="Scan or upload a food photo free — sign in only when ready to assign an NGO."
             />
 
             {stagedPreview && !targetAttachId && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-3.5 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
                 <span className="text-xs font-medium text-[#14532D]">
                   {session ? "Photo ready for donation proof" : "Verify your shop to route this batch"}
                 </span>
                 <button
                   type="button"
                   onClick={() => router.push(session ? "/donate" : "/login?tab=donor")}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#16462F] px-3 text-xs font-medium text-white hover:bg-[#103423]"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423]"
                 >
                   {session ? "Donate & proof" : "Verify & donate"}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -578,7 +597,16 @@ export default function OverviewPage() {
           </div>
 
           <div className="rounded-xl border border-[#DCE0DD] bg-[#EAECEB] p-4 space-y-3">
-            <div className="text-xs font-semibold text-[#141715]">Onboard or contact RescueByte NGO Desk</div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-[#141715]">Onboard or email Owner NGO Desk</div>
+              <button
+                type="button"
+                onClick={() => setContactOpen((v) => !v)}
+                className="text-xs font-medium text-[#16462F] hover:underline"
+              >
+                {contactOpen ? "Hide form" : "Send quick request →"}
+              </button>
+            </div>
             <div className="flex flex-wrap gap-2.5">
               <Link
                 href="/login?tab=ngo"
@@ -593,13 +621,73 @@ export default function OverviewPage() {
                 Verify donor shop
               </Link>
               <a
-                href="mailto:ops@rescuebyte.local"
+                href="mailto:ks19782008@gmail.com?subject=RescueByte%20NGO%20or%20Volunteer%20Request"
                 className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-[#16462F] hover:underline"
               >
                 <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                ops@rescuebyte.local
+                ks19782008@gmail.com
               </a>
             </div>
+
+            {contactOpen && (
+              <form onSubmit={sendInquiry} className="mt-2 space-y-2.5 border-t border-[#D2D6D3] pt-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    value={inqName}
+                    onChange={(e) => setInqName(e.target.value)}
+                    placeholder="Your name"
+                    aria-label="Your name"
+                    className="h-9 w-full px-3 text-xs"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={inqEmail}
+                    onChange={(e) => setInqEmail(e.target.value)}
+                    placeholder="Reply email"
+                    aria-label="Reply email"
+                    className="h-9 w-full px-3 text-xs"
+                  />
+                </div>
+                <select
+                  value={inqType}
+                  onChange={(e) => setInqType(e.target.value)}
+                  aria-label="Inquiry type"
+                  className="h-9 w-full px-3 text-xs"
+                >
+                  <option value="NGO Partnership Request">NGO Partnership Request</option>
+                  <option value="Volunteer Request">Volunteer Request</option>
+                  <option value="Donor Kitchen Inquiry">Donor Kitchen Inquiry</option>
+                </select>
+                <textarea
+                  rows={2}
+                  required
+                  value={inqMsg}
+                  onChange={(e) => setInqMsg(e.target.value)}
+                  placeholder="Share area, daily meal capacity, or request details..."
+                  aria-label="Inquiry details"
+                  className="w-full p-2.5 text-xs"
+                />
+                {inqError && <p className="text-xs text-[#991B1B]">{inqError}</p>}
+                {inqResult && (
+                  <p className="text-xs text-[#14532D]">
+                    Saved for {inqResult.recipient}.{" "}
+                    <a href={inqResult.mailto_url} className="font-semibold underline">
+                      Open in Gmail / mail client →
+                    </a>
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={inqBusy}
+                  className="inline-flex min-h-9 items-center rounded-lg bg-[#16462F] px-3.5 text-xs font-medium text-white hover:bg-[#103423] disabled:opacity-50"
+                >
+                  {inqBusy ? "Sending..." : "Send to ks19782008@gmail.com"}
+                </button>
+              </form>
+            )}
           </div>
         </aside>
       </div>

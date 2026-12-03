@@ -55,6 +55,7 @@ class OrganizationOut(BaseModel):
     accepted_diet_types: list[str]
     capacity_kg: float
     operating_hours_json: dict[str, str]
+    address: str | None = None
     area_hint: str
     latitude: float
     longitude: float

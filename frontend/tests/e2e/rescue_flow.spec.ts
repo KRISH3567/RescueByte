@@ -105,6 +105,11 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     await donorPage.goto("/donate");
     await expect(donorPage.getByAltText(/Selected surplus food preview/i)).toBeVisible();
     await donorPage.getByLabel("Food name *").fill("Chilled Herb Pasta Trays");
+    await donorPage.getByLabel("Category *").fill("Prepared Meals");
+    await donorPage.getByLabel("Temperature (°C)").fill("4.5");
+    await donorPage.getByLabel("Weight (kg) *").fill("10");
+    await donorPage.getByLabel("Allergens *").fill("Gluten, Dairy");
+    await donorPage.getByLabel("Packaging condition *").fill("Sealed food-grade containers");
     await donorPage.getByRole("button", { name: "Submit for review" }).click();
     await donorPage.waitForURL("**/donations/*");
     await expect(donorPage.getByText("Available", { exact: true }).first()).toBeVisible();
@@ -128,6 +133,11 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     // --- Journey 2: Donor creates Listing #2 with direct Upload Photo -> Pass inspection -> Pickup Code -> Delivery ---
     await donorPage.goto("/donate");
     await donorPage.getByLabel("Food name *").fill("Fresh Paneer Rice Bowls");
+    await donorPage.getByLabel("Category *").fill("Prepared Meals");
+    await donorPage.getByLabel("Temperature (°C)").fill("4.5");
+    await donorPage.getByLabel("Weight (kg) *").fill("10");
+    await donorPage.getByLabel("Allergens *").fill("Dairy");
+    await donorPage.getByLabel("Packaging condition *").fill("Sealed food-grade containers");
     await donorPage.getByLabel("Upload food photo file").setInputFiles(SAMPLE_MEAL_PNG);
     await donorPage.getByRole("button", { name: "Submit for review" }).click();
     await donorPage.waitForURL("**/donations/*");

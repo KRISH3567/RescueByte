@@ -1,6 +1,6 @@
 """Authentication routes: login, logout, session introspection, and demo-only role switch."""
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ from app.schemas.auth import (
     VolunteerRegisterRequest,
 )
 from app.schemas.common import AppError
+from app.services.email_service import dispatch_owner_email_sync
 from app.services.auth_service import (
     SESSION_COOKIE_NAME,
     SESSION_MAX_AGE_SECONDS,
@@ -135,6 +136,7 @@ def register_donor(
     body: DonorRegisterRequest,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -194,6 +196,14 @@ def register_donor(
     db.refresh(org)
     db.refresh(user)
 
+    background_tasks.add_task(
+        dispatch_owner_email_sync,
+        subject=f"[RescueByte] New Verified Shop/Donor: {org.name}",
+        body=f"Shop/Donor: {org.name}\nContact: {user.full_name} <{user.email}>\nArea: {org.area_hint}\nAddress: {org.address}\nProof Ref: {body.proof_reference.strip()}",
+        reply_to=user.email,
+        settings=settings,
+    )
+
     cookie_val, csrf_token = create_session_token(user.id, settings)
     _set_session_cookie(response, cookie_val, settings)
     return _build_auth_me(user, org, csrf_token, settings, clock)
@@ -204,6 +214,7 @@ def register_volunteer(
     body: VolunteerRegisterRequest,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -258,6 +269,14 @@ def register_volunteer(
     db.commit()
     db.refresh(user)
 
+    background_tasks.add_task(
+        dispatch_owner_email_sync,
+        subject=f"[RescueByte] New Volunteer Registered: {user.full_name}",
+        body=f"Volunteer: {user.full_name} <{user.email}>\nAssigned NGO Hub: {ngo.name} ({ngo.area_hint})",
+        reply_to=user.email,
+        settings=settings,
+    )
+
     cookie_val, csrf_token = create_session_token(user.id, settings)
     _set_session_cookie(response, cookie_val, settings)
     return _build_auth_me(user, ngo, csrf_token, settings, clock)
@@ -268,6 +287,7 @@ def register_ngo(
     body: NgoRegisterRequest,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -326,6 +346,14 @@ def register_ngo(
     db.commit()
     db.refresh(org)
     db.refresh(user)
+
+    background_tasks.add_task(
+        dispatch_owner_email_sync,
+        subject=f"[RescueByte] New Partner NGO Onboarding: {org.name}",
+        body=f"NGO: {org.name}\nCoordinator: {user.full_name} <{user.email}>\nArea: {org.area_hint}\nDaily Capacity: {org.capacity_kg} kg\nRegistration Ref: {body.registration_ref.strip()}",
+        reply_to=user.email,
+        settings=settings,
+    )
 
     cookie_val, csrf_token = create_session_token(user.id, settings)
     _set_session_cookie(response, cookie_val, settings)

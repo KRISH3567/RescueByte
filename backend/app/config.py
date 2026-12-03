@@ -56,6 +56,15 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_api_key: str = Field(default="")
 
+    # Owner Email & Notifications
+    owner_email: str = "ks19782008@gmail.com"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_pass: str = ""
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
+
     @property
     def active_database_url(self) -> str:
         return self.demo_database_url if self.demo_mode else self.database_url

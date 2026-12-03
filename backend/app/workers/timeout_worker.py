@@ -11,13 +11,19 @@ from app.services.claim_service import run_timeout_sweep
 logger = logging.getLogger("rescuebyte.worker")
 
 
-async def timeout_sweep_loop(stop_event: asyncio.Event) -> None:
-    settings = get_settings()
-    interval = max(2, settings.timeout_sweep_interval_seconds)
+async def timeout_sweep_loop(
+    stop_event: asyncio.Event,
+    *,
+    clock=None,
+    settings=None,
+) -> None:
+    cfg = settings or get_settings()
+    clk = clock or get_clock()
+    interval = max(2, cfg.timeout_sweep_interval_seconds)
     while not stop_event.is_set():
         try:
             with get_db_manager().SessionLocal() as db:
-                run_timeout_sweep(db, now=get_clock().now(), settings=settings)
+                run_timeout_sweep(db, now=clk.now(), settings=cfg)
         except Exception as exc:
             logger.exception("Timeout sweep failed: %s", exc)
         try:

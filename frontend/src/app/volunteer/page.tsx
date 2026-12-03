@@ -85,8 +85,16 @@ export default function VolunteerTaskPage() {
         )}
 
         {tasks.length === 0 ? (
-          <div className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl p-8 text-center text-sm text-[#4A554E]">
-            No pickup tasks assigned to you right now.
+          <div className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl p-8 text-center text-sm text-[#4A554E] space-y-3">
+            <p>No pickup tasks assigned to you right now.</p>
+            <div className="flex flex-wrap justify-center gap-3 text-xs font-medium">
+              <Link href="/dispatch" className="text-[#134E32] hover:underline">
+                View live dispatch
+              </Link>
+              <Link href="/login?tab=volunteer" className="text-[#48504B] hover:text-[#141715]">
+                Register another volunteer
+              </Link>
+            </div>
           </div>
         ) : (
           tasks.map((task) => (

@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Clock, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Clock, RotateCcw } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
-import { OrganizationDto, useAuth } from "@/lib/auth-context";
+import { OrganizationDto, useAuth, UserDto } from "@/lib/auth-context";
 import {
   formatAuditAction,
   formatIST,
@@ -26,6 +27,7 @@ interface AuditRow {
 export default function AdminControlsPage() {
   const { session, refreshSession } = useAuth();
   const [orgs, setOrgs] = useState<OrganizationDto[]>([]);
+  const [users, setUsers] = useState<UserDto[]>([]);
   const [audits, setAudits] = useState<AuditRow[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [msg, setMsg] = useState("");
@@ -34,11 +36,13 @@ export default function AdminControlsPage() {
   const load = useCallback(async () => {
     if (!session) return;
     try {
-      const [oList, aList] = await Promise.all([
+      const [oList, uList, aList] = await Promise.all([
         apiFetch<OrganizationDto[]>("/api/v1/admin/organizations"),
+        apiFetch<UserDto[]>("/api/v1/admin/users"),
         apiFetch<AuditRow[]>("/api/v1/admin/audit?limit=40"),
       ]);
       setOrgs(oList);
+      setUsers(uList);
       setAudits(aList);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load admin controls.");
@@ -107,11 +111,31 @@ export default function AdminControlsPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="border-b border-[#DCE0DD] pb-5">
-          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">Organizations and audit log</h1>
-          <p className="mt-1.5 text-sm text-[#4A554E]">
-            Manage participating kitchens and NGO verification status, and inspect recorded state changes.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCE0DD] pb-5">
+          <div>
+            <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#141715]">
+              Organizations, volunteers & audit log
+            </h1>
+            <p className="mt-1.5 text-sm text-[#48504B]">
+              Verify donor shops and partner NGOs, view active volunteers, and inspect recorded rescue transitions.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+            <Link
+              href="/review"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE0DD] bg-white px-3 py-2 text-[#141715] hover:border-[#134E32]"
+            >
+              Review queue
+              <ArrowRight className="h-3.5 w-3.5 text-[#134E32]" strokeWidth={1.75} />
+            </Link>
+            <Link
+              href="/reports"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#134E32] px-3.5 py-2 text-white hover:bg-[#0D3824]"
+            >
+              Reports & EOD CSV
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </Link>
+          </div>
         </div>
 
         {error && (
@@ -212,6 +236,26 @@ export default function AdminControlsPage() {
                     </button>
                   </div>
                 )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl">
+          <div className="flex items-center justify-between border-b border-[#DCE0DD] px-6 py-4">
+            <h2 className="text-lg font-medium text-[#141715]">Registered volunteers & operators</h2>
+            <span className="font-num text-xs text-[#6A726D] tabular-nums">{users.length} accounts</span>
+          </div>
+          <div className="divide-y divide-[#DCE0DD]">
+            {users.map((u) => (
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-3.5 text-sm">
+                <div>
+                  <div className="font-medium text-[#141715]">{u.full_name}</div>
+                  <div className="font-num text-xs text-[#48504B]">{u.email}</div>
+                </div>
+                <span className="rounded-md bg-[#F4F5F4] px-2.5 py-1 text-xs font-medium text-[#134E32]">
+                  {formatRoleLabel(u.role)}
+                </span>
               </div>
             ))}
           </div>

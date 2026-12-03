@@ -1,16 +1,21 @@
 """Health, readiness, and AI/ML model status endpoints."""
 
+from io import BytesIO
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import desc, func, select, text
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from PIL import Image, ImageOps, UnidentifiedImageError
+from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
-from app.api.deps import AuthContext, get_app_settings, get_auth_context
+from app.api.deps import AuthContext, get_app_settings, get_auth_context, get_limiter
 from app.config import Settings
 from app.db.models import Donation, Organization
 from app.db.session import get_db
 from app.schemas.common import AppError
+from app.services.ai_provider import AIProviderCoordinator
+from app.services.auth_service import RateLimiter
+from app.services.media_service import ALLOWED_IMAGE_FORMATS
 from app.services.report_service import build_dashboard_summary
 
 router = APIRouter(tags=["system"])
@@ -83,15 +88,14 @@ def public_overview(
 ) -> dict[str, object]:
     """Sanitized live operational summary for the main landing ledger (zero PII, zero addresses, zero codes)."""
     summary = build_dashboard_summary(db, settings=settings)
-    verified_ngos = (
-        db.scalar(
-            select(func.count(Organization.id)).where(
-                Organization.org_type == "NGO",
-                Organization.verified_status == "VERIFIED",
-            )
+    verified_ngo_rows = db.scalars(
+        select(Organization)
+        .where(
+            Organization.org_type == "NGO",
+            Organization.verified_status == "VERIFIED",
         )
-        or 0
-    )
+        .order_by(Organization.id.asc())
+    ).all()
     available = db.scalars(
         select(Donation)
         .where(Donation.status == "AVAILABLE")
@@ -119,7 +123,80 @@ def public_overview(
         )
     return {
         "summary": summary,
-        "verified_ngos_count": int(verified_ngos),
+        "verified_ngos_count": len(verified_ngo_rows),
+        "verified_ngos": [
+            {"id": ngo.id, "name": ngo.name, "area_hint": ngo.area_hint}
+            for ngo in verified_ngo_rows
+        ],
         "available_listings": listings,
         "model_status": compute_model_status(settings),
+    }
+
+
+@router.post("/public/photo-check")
+async def public_photo_check(
+    request: Request,
+    file: UploadFile = File(...),
+    food_hint: str | None = Form(default=None),
+    settings: Settings = Depends(get_app_settings),
+    limiter: RateLimiter = Depends(get_limiter),
+) -> dict[str, object]:
+    """Free stateless advisory food photo scan (EXIF stripped in memory; never certifies safety)."""
+    client_ip = request.client.host if request.client else "local"
+    limiter.check(f"public_photo:{client_ip}", limit=20, window_seconds=60)
+
+    raw_bytes = await file.read()
+    max_bytes = settings.max_upload_mb * 1024 * 1024
+    if not raw_bytes:
+        raise AppError(status_code=422, code="EMPTY_UPLOAD", message="Uploaded file is empty.")
+    if len(raw_bytes) > max_bytes:
+        raise AppError(status_code=413, code="FILE_TOO_LARGE", message=f"Image exceeds {settings.max_upload_mb} MB limit.")
+
+    try:
+        with Image.open(BytesIO(raw_bytes)) as probe:
+            fmt = (probe.format or "").upper()
+            probe.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+        raise AppError(status_code=422, code="INVALID_IMAGE", message="File is not a valid JPEG, PNG, or WebP image.") from exc
+
+    if fmt not in ALLOWED_IMAGE_FORMATS:
+        raise AppError(status_code=422, code="UNSUPPORTED_IMAGE_FORMAT", message="Only JPEG, PNG, and WebP images are supported.")
+
+    ext, _ = ALLOWED_IMAGE_FORMATS[fmt]
+    with Image.open(BytesIO(raw_bytes)) as img:
+        transposed = ImageOps.exif_transpose(img)
+        if fmt == "JPEG" and transposed.mode not in ("RGB", "L"):
+            clean = transposed.convert("RGB")
+        elif fmt in ("PNG", "WEBP") and transposed.mode not in ("RGB", "RGBA", "L"):
+            clean = transposed.convert("RGBA")
+        else:
+            clean = transposed.copy()
+        stripped = Image.frombytes(clean.mode, clean.size, clean.tobytes())
+        stripped.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+        out_buf = BytesIO()
+        save_kwargs = {"quality": 85} if fmt in ("JPEG", "WEBP") else {"optimize": True}
+        stripped.save(out_buf, format=fmt, **save_kwargs)
+
+    coordinator = AIProviderCoordinator(settings)
+    result = await coordinator.analyze_bytes(
+        image_bytes=out_buf.getvalue(),
+        image_format=ext,
+        donor_facts={"food_name": (food_hint or "Public uploaded food tray").strip()},
+    )
+    return {
+        "status": result.status,
+        "provider": result.provider,
+        "model": result.model,
+        "food_labels": result.food_labels,
+        "short_description": result.short_description,
+        "visible_concern_flags": result.visible_concern_flags,
+        "requires_human_review": result.requires_human_review,
+        "confidence": result.confidence,
+        "limitations": result.limitations,
+        "exif_stripped": True,
+        "advisory_note": (
+            "Visual check spotted potential concerns — do not share without manual inspection."
+            if result.visible_concern_flags
+            else "No visible spoilage spotted in photo. Mandatory physical check by a volunteer is still required before sharing."
+        ),
     }

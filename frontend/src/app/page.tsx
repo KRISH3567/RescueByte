@@ -28,34 +28,34 @@ const FOOD_SOURCES = [
   },
   {
     title: "Hotels & Kitchens",
-    detail: "Clean untouched cooked dishes left after daily lunch or dinner service.",
+    detail: "Clean untouched cooked dishes left after lunch or dinner service.",
   },
   {
     title: "Offices & Events",
-    detail: "Extra sealed catering meals packed from work canteens and gatherings.",
+    detail: "Sealed extra catering meals packed after meetings and gatherings.",
   },
 ] as const;
 
 const PROTOCOL_STEPS = [
   {
     num: "01",
-    title: "Take or upload a photo",
-    body: "Share food weight, temperature, pickup deadline, and a clear tray photo. GPS details are removed right away.",
+    title: "Free food photo check",
+    body: "Anyone can scan or upload a food photo with no sign-in to run an advisory visual check.",
   },
   {
     num: "02",
-    title: "Automated safety screening",
-    body: "Vision review checks for spoilage or open seals, while strict time and temperature rules hold risky items.",
+    title: "Donor shop verification & proof",
+    body: "Shops and donors verify their kitchen details, attach food proof, and submit the batch to NGOs.",
   },
   {
     num: "03",
-    title: "Nearby NGO claim & 5 checks",
-    body: "A verified NGO within 5 km claims the batch and sends a volunteer to check smell, temperature, and packing.",
+    title: "NGO claim & volunteer 5 checks",
+    body: "A nearby NGO claims the batch and a registered volunteer arrives to run five physical quality checks.",
   },
   {
     num: "04",
-    title: "Safe handover with code",
-    body: "Passing the five physical checks unlocks a one-time pickup code so meals reach people who need food safely.",
+    title: "Handover code & EOD reports",
+    body: "A one-time pickup code logs delivery straight into live dispatch, admin audit logs, and daily reports.",
   },
 ] as const;
 
@@ -132,87 +132,69 @@ export default function OverviewPage() {
 
   return (
     <AppShell allowPublic fullBleed onLiveRefresh={loadData}>
-      {/* 1. Full-Bleed Scene Hero (Edge-to-Edge Editorial Photography, Calm Left Scrim, Zero Floating Boxes) */}
+      {/* 1. First Page Above-the-Fold Scene Hero: 2-3 Line Motive + Free Photo Intake Directly Inside First Viewport */}
       <section className="relative w-full overflow-hidden bg-[#121714] text-[#F4F5F4]">
         <img
           src="/images/backdrop-kitchen.webp"
-          alt="Stainless kitchen catering trays ready for food rescue pickup"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
+          alt="Stainless kitchen trays of cooked vegetables and herbs ready for food rescue"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-60"
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg, rgba(16, 21, 18, 0.96) 0%, rgba(16, 21, 18, 0.88) 46%, rgba(16, 21, 18, 0.35) 100%)",
+              "linear-gradient(100deg, rgba(16, 21, 18, 0.96) 0%, rgba(16, 21, 18, 0.88) 52%, rgba(16, 21, 18, 0.72) 100%)",
           }}
         />
 
-        <div className="relative mx-auto max-w-7xl px-6 py-16 sm:py-20 lg:px-8 lg:py-24">
-          <div className="max-w-2xl space-y-6">
-            <p className="font-num text-xs font-medium text-[#A7D8B8]">
-              Surplus kitchen food rescue within 5 km
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-12 lg:grid-cols-12 lg:px-8 lg:py-16">
+          {/* Left: Concise 2-3 Line Motive & Clear Paths */}
+          <div className="space-y-5 lg:col-span-6">
+            <p className="font-num text-xs font-medium text-[#E59F3E]">
+              Free food check · Verified donors · 5 km NGO & volunteer dispatch
             </p>
-            <h1 className="font-display text-4xl font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-5xl">
+            <h1 className="font-display text-3xl font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-5xl">
               Route surplus food to nearby NGOs before time runs out
             </h1>
-            <p className="max-w-xl text-base leading-[1.65] text-[#D7DDD9]">
-              Every day, good cooked food and fresh baked items go to waste because no one buys them before their use-by time. RescueByte lets shops and kitchens give that extra food to nearby NGOs, so volunteers can share it with people who need meals.
+            <p className="max-w-xl text-[15.5px] leading-[1.6] text-[#DCE2DE]">
+              Good food goes to waste every day when use-by dates come near. RescueByte lets anyone scan food photos free, lets verified shops donate with proof, and sends local NGOs and volunteers within 5 km to share meals.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
-                href="/donate"
-                className="inline-flex min-h-11 items-center rounded-lg bg-[#F4F5F4] px-5 py-2.5 text-sm font-semibold text-[#141715] hover:bg-white"
+                href={session ? "/donate" : "/login?tab=donor"}
+                className="inline-flex min-h-11 items-center rounded-lg bg-[#E59F3E] px-5 py-2.5 text-sm font-semibold text-[#141715] hover:bg-[#EDA94C]"
               >
-                Donate extra food
+                {session ? "Donate & attach proof" : "Verify shop & donate"}
+              </Link>
+              <Link
+                href={session?.user.role === "VOLUNTEER" ? "/volunteer" : "/login?tab=volunteer"}
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/25 px-4 py-2.5 text-sm font-medium text-white hover:border-[#E59F3E] hover:text-[#E59F3E]"
+              >
+                {session?.user.role === "VOLUNTEER" ? "Volunteer tasks" : "Register as volunteer"}
               </Link>
               <Link
                 href="/dispatch"
-                className="inline-flex min-h-11 items-center gap-1.5 px-2 py-2.5 text-sm font-medium text-[#F4F5F4] hover:text-[#A7D8B8]"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2 py-2.5 text-sm font-medium text-[#D7DDD9] hover:text-white"
               >
-                View live dispatch
+                Live dispatch
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
           </div>
 
-          {/* Open typographic food sources baseline inside full-bleed hero */}
-          <div className="mt-12 grid max-w-4xl grid-cols-1 gap-6 border-t border-white/15 pt-7 sm:grid-cols-3">
-            {FOOD_SOURCES.map((source) => (
-              <div key={source.title} className="space-y-1">
-                <div className="text-sm font-medium text-white">{source.title}</div>
-                <p className="text-xs leading-relaxed text-[#BFC6C1]">{source.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Edge-to-Edge Top Band: Photo Intake First */}
-      <section
-        id="photo-intake"
-        className="w-full border-b border-[#DCE0DD] bg-[#EAECEB]"
-      >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-12 lg:grid-cols-12 lg:items-center lg:px-8">
-          <div className="space-y-4 lg:col-span-5">
-            <p className="font-num text-xs font-medium text-[#134E32]">Step 1 · Photo intake</p>
-            <h2 className="font-display text-2xl font-medium text-[#141715] sm:text-3xl">
-              Snap or upload your food photo first
-            </h2>
-            <p className="text-sm leading-relaxed text-[#48504B]">
-              Take a quick photo of your packed trays or pick one from your device. Location details are stripped automatically and your photo stays ready for the donation form.
-            </p>
-
+          {/* Right: Photo Intake Right Inside First Screen (Free Visual Check for All Visitors) */}
+          <div id="photo-intake" className="space-y-3 lg:col-span-6">
             {attachableDonations.length > 0 && (
-              <label className="block pt-1 text-xs font-medium text-[#48504B]">
-                Attach photo to existing draft batch
+              <label className="block text-xs font-medium text-[#D7DDD9]">
+                Attach photo to your open batch
                 <select
                   value={selectedDraftId}
                   onChange={(e) => setSelectedDraftId(e.target.value)}
-                  className="mt-1.5 block h-11 w-full bg-white px-3 text-base text-[#141715] sm:text-sm"
+                  className="mt-1.5 block h-10 w-full bg-white px-3 text-sm text-[#141715]"
                 >
-                  <option value="">Stage for new listing form</option>
+                  <option value="">Free photo scan / new donation draft</option>
                   {attachableDonations.map((d) => (
                     <option key={d.id} value={String(d.id)}>
                       {d.food_name} (Batch {d.id})
@@ -222,22 +204,6 @@ export default function OverviewPage() {
               </label>
             )}
 
-            {stagedPreview && !targetAttachId && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-3">
-                <span className="text-xs font-medium text-[#15803D]">Photo staged for listing form</span>
-                <button
-                  type="button"
-                  onClick={() => router.push("/donate")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#134E32] px-3.5 text-xs font-medium text-white hover:bg-[#0D3824]"
-                >
-                  Continue
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-7">
             <PhotoScanUpload
               file={stagedFile}
               previewUrl={stagedPreview}
@@ -248,17 +214,48 @@ export default function OverviewPage() {
               donationId={targetAttachId}
               onAttachedToDonation={() => void loadData()}
               persistToSession={!targetAttachId}
-              title="Photo intake"
-              subtitle="Capture or choose a food tray photograph to attach before listing submission."
+              enablePublicScan={!targetAttachId}
+              title="Photo intake & free food scan"
+              subtitle="Scan or upload any food tray photo free for visual screening—no account needed. Verify your shop only if you want to assign an NGO."
             />
+
+            {stagedPreview && !targetAttachId && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5">
+                <span className="text-xs font-medium text-[#14532D]">
+                  {session
+                    ? "Photo ready to submit with donation proof"
+                    : "Verify your shop details to route this food to an NGO"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => router.push(session ? "/donate" : "/login?tab=donor")}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#134E32] px-3.5 text-xs font-medium text-white hover:bg-[#0D3824]"
+                >
+                  {session ? "Donate & add proof" : "Verify & donate"}
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* 3. Open Architectural Metrics & Hairline Batch Ledger */}
-      <div className="mx-auto max-w-7xl space-y-12 px-6 py-12 lg:px-8">
+      {/* 2. Edge-to-Edge Main Sources Band */}
+      <section className="w-full border-b border-[#DCE0DD] bg-[#EAECEB]">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-8 sm:grid-cols-3 lg:px-8">
+          {FOOD_SOURCES.map((source) => (
+            <div key={source.title} className="space-y-1">
+              <div className="text-sm font-semibold text-[#141715]">{source.title}</div>
+              <p className="text-xs leading-relaxed text-[#48504B]">{source.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Open Telemetry & Hairline Batch Ledger */}
+      <div className="mx-auto max-w-7xl space-y-12 px-6 py-10 lg:px-8">
         {summary && (
-          <dl className="grid grid-cols-2 gap-6 border-b border-[#DCE0DD] pb-9 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-6 border-b border-[#DCE0DD] pb-8 lg:grid-cols-4">
             <div className="min-w-0">
               <dt className="text-xs font-medium text-[#48504B]">Rescued food</dt>
               <dd className="mt-1.5 font-num text-[34px] font-medium leading-none tracking-[-0.025em] text-[#141715] tabular-nums">
@@ -311,7 +308,7 @@ export default function OverviewPage() {
             donations.length === 0 ? (
               <div className="border-y border-[#DCE0DD] py-10 text-center">
                 <p className="text-sm text-[#48504B]">
-                  No surplus batches recorded yet. Stage a photo above to start one.
+                  No surplus batches recorded yet. Scan or upload a photo above to start one.
                 </p>
               </div>
             ) : (
@@ -408,19 +405,27 @@ export default function OverviewPage() {
             <h2 className="font-display text-2xl font-medium text-white">
               How every batch is verified
             </h2>
-            <Link
-              href="/donate"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A7D8B8] hover:text-white"
-            >
-              Start a batch
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-5 text-sm">
+              <Link
+                href="/login?tab=volunteer"
+                className="font-medium text-[#D7DDD9] hover:text-white"
+              >
+                Join as volunteer
+              </Link>
+              <Link
+                href="/donate"
+                className="inline-flex items-center gap-1.5 font-medium text-[#A7D8B8] hover:text-white"
+              >
+                Start a batch
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="mt-7 grid grid-cols-1 gap-8 border-t border-white/15 pt-7 sm:grid-cols-2 lg:grid-cols-4">
             {PROTOCOL_STEPS.map((s) => (
               <div key={s.num} className="space-y-2">
-                <div className="font-num text-sm font-medium text-[#A7D8B8] tabular-nums">{s.num}</div>
+                <div className="font-num text-sm font-medium text-[#E59F3E] tabular-nums">{s.num}</div>
                 <h3 className="font-display text-base font-medium text-white">{s.title}</h3>
                 <p className="text-xs leading-relaxed text-[#BFC6C1]">{s.body}</p>
               </div>

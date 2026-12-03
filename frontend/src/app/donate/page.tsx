@@ -143,16 +143,27 @@ export default function DonateFoodPage() {
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-8">
         <div className="border-b border-[#DCE0DD] pb-5">
-          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">List surplus food</h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#4A554E]">
-            Enter batch handling details and attach a photo. Exact pickup addresses stay private until an NGO claims the batch.
+          <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#141715]">
+            List surplus food & proof of donation
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[#48504B]">
+            Enter batch handling details and attach a food tray photo as donation proof. Exact pickup addresses stay private until an NGO claims the batch.
           </p>
+          {session?.organization && session.user.role === "DONOR" && (
+            <p className="mt-2 text-xs font-medium text-[#134E32]">
+              Verified donor shop: {session.organization.name}
+              {session.organization.fssai_number ? ` · Ref ${session.organization.fssai_number}` : ""}
+            </p>
+          )}
         </div>
 
         {session?.user.role !== "DONOR" ? (
-          <p className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm font-medium text-[#92400E]">
-            Only verified donor accounts can submit surplus food listings.
-          </p>
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm font-medium text-[#92400E] space-y-2">
+            <p>Only verified donor shop accounts can submit batches to NGOs and call pickup volunteers.</p>
+            <a href="/login?tab=donor" className="inline-block text-xs font-semibold text-[#134E32] underline">
+              Verify your shop or switch to a donor account →
+            </a>
+          </div>
         ) : (
           <form onSubmit={(e) => handleSubmit(e, true)} className="space-y-8">
             <PhotoScanUpload
@@ -163,7 +174,7 @@ export default function DonateFoodPage() {
                 setPhotoPreview(url);
               }}
               persistToSession
-              title="Food photo"
+              title="Food photo (proof of donation)"
               subtitle="Scan from a camera or upload from disk. EXIF metadata is stripped automatically before review."
             />
 

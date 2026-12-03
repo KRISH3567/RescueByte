@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import admin, auth, demo, donation_actions, donations, events, health, ngos, reports
+from app.api.deps import get_app_clock, get_app_settings
 from app.clock import get_clock
 from app.config import get_settings
 from app.db.seed import ensure_schema, seed_accounts_only, seed_demo_data
@@ -25,22 +26,23 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
-    settings = get_settings()
+async def lifespan(app: FastAPI):
+    settings = app.dependency_overrides.get(get_app_settings, get_settings)()
+    clock = app.dependency_overrides.get(get_app_clock, get_clock)()
     settings.upload_path.mkdir(parents=True, exist_ok=True)
     db_manager = get_db_manager()
     ensure_schema(db_manager)
     with db_manager.SessionLocal() as db:
         if settings.demo_mode:
-            seed_demo_data(db, settings=settings)
+            seed_demo_data(db, clock=clock, settings=settings)
         else:
             seed_accounts_only(db)
 
     with db_manager.SessionLocal() as db:
-        run_timeout_sweep(db, now=get_clock().now(), settings=settings)
+        run_timeout_sweep(db, now=clock.now(), settings=settings)
 
     stop_event = asyncio.Event()
-    worker_task = asyncio.create_task(timeout_sweep_loop(stop_event))
+    worker_task = asyncio.create_task(timeout_sweep_loop(stop_event, clock=clock, settings=settings))
     try:
         yield
     finally:

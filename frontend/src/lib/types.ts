@@ -134,9 +134,30 @@ export interface PublicListingDto {
   status: string;
 }
 
+export interface PublicNgoOptionDto {
+  id: number;
+  name: string;
+  area_hint: string;
+}
+
+export interface PublicPhotoCheckDto {
+  status: string;
+  provider: string;
+  model: string;
+  food_labels: string[];
+  short_description: string;
+  visible_concern_flags: string[];
+  requires_human_review: boolean;
+  confidence: number | null;
+  limitations: string;
+  exif_stripped: boolean;
+  advisory_note: string;
+}
+
 export interface PublicOverviewDto {
   summary: DashboardSummaryDto;
   verified_ngos_count: number;
+  verified_ngos?: PublicNgoOptionDto[];
   available_listings: PublicListingDto[];
   model_status: ModelStatusDto;
 }

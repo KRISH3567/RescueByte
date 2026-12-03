@@ -14,9 +14,18 @@ from app.api.deps import (
 )
 from app.clock import Clock
 from app.config import Settings
-from app.db.models import Organization, User
+from app.db.models import AuditEvent, Organization, User
+from app.db.seed import hash_password
 from app.db.session import get_db
-from app.schemas.auth import AuthMeOut, DemoSwitchRequest, LoginRequest, OrganizationOut, UserOut
+from app.schemas.auth import (
+    AuthMeOut,
+    DemoSwitchRequest,
+    DonorRegisterRequest,
+    LoginRequest,
+    OrganizationOut,
+    UserOut,
+    VolunteerRegisterRequest,
+)
 from app.schemas.common import AppError
 from app.services.auth_service import (
     SESSION_COOKIE_NAME,
@@ -118,6 +127,139 @@ def me(
     clock: Clock = Depends(get_app_clock),
 ) -> AuthMeOut:
     return _build_auth_me(auth.user, auth.organization, auth.csrf_token, settings, clock)
+
+
+@router.post("/register-donor", response_model=AuthMeOut)
+def register_donor(
+    body: DonorRegisterRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+    clock: Clock = Depends(get_app_clock),
+    limiter: RateLimiter = Depends(get_limiter),
+) -> AuthMeOut:
+    client_ip = request.client.host if request.client else "local"
+    limiter.check(f"register:{client_ip}", limit=20, window_seconds=60)
+    clean_email = body.email.strip().lower()
+    if db.scalar(select(User.id).where(User.email == clean_email)) is not None:
+        raise AppError(status_code=409, code="EMAIL_EXISTS", message="An account with that email already exists.")
+
+    now = clock.now()
+    org = Organization(
+        name=body.shop_name.strip(),
+        org_type="DONOR",
+        verified_status="VERIFIED",
+        fssai_number=body.proof_reference.strip()[:32],
+        accepted_diet_types=["vegetarian", "vegan", "egg", "non-vegetarian"],
+        capacity_kg=0.0,
+        operating_hours_json={"open": "06:00", "close": "23:30"},
+        address=body.address.strip(),
+        area_hint=body.area_hint.strip(),
+        latitude=body.latitude,
+        longitude=body.longitude,
+        is_demo=False,
+        created_at=now,
+    )
+    db.add(org)
+    db.flush()
+
+    user = User(
+        organization_id=org.id,
+        email=clean_email,
+        full_name=body.full_name.strip(),
+        role="DONOR",
+        password_hash=hash_password(body.password),
+        is_active=True,
+        created_at=now,
+    )
+    db.add(user)
+    db.flush()
+
+    db.add(
+        AuditEvent(
+            donation_id=None,
+            actor_user_id=user.id,
+            actor_role="DONOR",
+            action="DONOR_SELF_REGISTERED",
+            old_state=None,
+            new_state="VERIFIED",
+            reason=f"Verified shop registration: {org.name} ({body.proof_reference.strip()})",
+            metadata_json={"organization_id": org.id, "area_hint": org.area_hint},
+            created_at=now,
+        )
+    )
+    db.commit()
+    db.refresh(org)
+    db.refresh(user)
+
+    cookie_val, csrf_token = create_session_token(user.id, settings)
+    _set_session_cookie(response, cookie_val, settings)
+    return _build_auth_me(user, org, csrf_token, settings, clock)
+
+
+@router.post("/register-volunteer", response_model=AuthMeOut)
+def register_volunteer(
+    body: VolunteerRegisterRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+    clock: Clock = Depends(get_app_clock),
+    limiter: RateLimiter = Depends(get_limiter),
+) -> AuthMeOut:
+    client_ip = request.client.host if request.client else "local"
+    limiter.check(f"register:{client_ip}", limit=20, window_seconds=60)
+    clean_email = body.email.strip().lower()
+    if db.scalar(select(User.id).where(User.email == clean_email)) is not None:
+        raise AppError(status_code=409, code="EMAIL_EXISTS", message="An account with that email already exists.")
+
+    if body.ngo_org_id is not None:
+        ngo = db.get(Organization, body.ngo_org_id)
+        if ngo is None or ngo.org_type != "NGO" or ngo.verified_status != "VERIFIED":
+            raise AppError(status_code=422, code="INVALID_NGO", message="Selected NGO is not active.")
+    else:
+        ngo = db.scalar(
+            select(Organization)
+            .where(Organization.org_type == "NGO", Organization.verified_status == "VERIFIED")
+            .order_by(Organization.id.asc())
+            .limit(1)
+        )
+        if ngo is None:
+            raise AppError(status_code=404, code="NO_VERIFIED_NGO", message="No verified NGO is currently available.")
+
+    now = clock.now()
+    user = User(
+        organization_id=ngo.id,
+        email=clean_email,
+        full_name=body.full_name.strip(),
+        role="VOLUNTEER",
+        password_hash=hash_password(body.password),
+        is_active=True,
+        created_at=now,
+    )
+    db.add(user)
+    db.flush()
+
+    db.add(
+        AuditEvent(
+            donation_id=None,
+            actor_user_id=user.id,
+            actor_role="VOLUNTEER",
+            action="VOLUNTEER_SELF_REGISTERED",
+            old_state=None,
+            new_state="ACTIVE",
+            reason=f"Volunteer joined {ngo.name}",
+            metadata_json={"ngo_org_id": ngo.id, "ngo_name": ngo.name},
+            created_at=now,
+        )
+    )
+    db.commit()
+    db.refresh(user)
+
+    cookie_val, csrf_token = create_session_token(user.id, settings)
+    _set_session_cookie(response, cookie_val, settings)
+    return _build_auth_me(user, ngo, csrf_token, settings, clock)
 
 
 @router.get("/session")

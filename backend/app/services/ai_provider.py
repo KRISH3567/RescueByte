@@ -169,17 +169,28 @@ class AIProviderCoordinator:
 
         image_bytes = image_path.read_bytes()
         ext = image_path.suffix.lstrip(".").lower() or "jpeg"
+        return await self.analyze_bytes(image_bytes=image_bytes, image_format=ext, donor_facts=donor_facts)
+
+    async def analyze_bytes(
+        self,
+        *,
+        image_bytes: bytes,
+        image_format: str,
+        donor_facts: dict[str, Any],
+    ) -> AIAnalysisResult:
+        if not image_bytes:
+            return self.fallback.analyze_sync(b"", image_format, donor_facts)
 
         for provider in self._provider_chain():
             if isinstance(provider, FallbackProvider):
-                return provider.analyze_sync(image_bytes, ext, donor_facts)
+                return provider.analyze_sync(image_bytes, image_format, donor_facts)
             try:
                 return await asyncio.wait_for(
-                    asyncio.to_thread(provider.analyze_sync, image_bytes, ext, donor_facts),
+                    asyncio.to_thread(provider.analyze_sync, image_bytes, image_format, donor_facts),
                     timeout=self.settings.ai_timeout_seconds,
                 )
             except Exception as exc:
                 logger.warning("AI provider %s failed/timed out, failing over: %s", provider.name, exc)
                 continue
 
-        return self.fallback.analyze_sync(image_bytes, ext, donor_facts)
+        return self.fallback.analyze_sync(image_bytes, image_format, donor_facts)

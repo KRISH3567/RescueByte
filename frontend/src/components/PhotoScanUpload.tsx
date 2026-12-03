@@ -9,7 +9,7 @@ import {
   fileToPendingPhoto,
   savePendingPhoto,
 } from "@/lib/pending-photo";
-import type { DonationDto } from "@/lib/types";
+import type { DonationDto, PublicPhotoCheckDto } from "@/lib/types";
 
 interface PhotoScanUploadProps {
   file: File | null;
@@ -19,6 +19,8 @@ interface PhotoScanUploadProps {
   onAttachedToDonation?: (donation: DonationDto) => void;
   persistToSession?: boolean;
   compact?: boolean;
+  enablePublicScan?: boolean;
+  onPublicScanResult?: (result: PublicPhotoCheckDto | null) => void;
   title?: string;
   subtitle?: string;
 }
@@ -31,6 +33,8 @@ export function PhotoScanUpload({
   onAttachedToDonation,
   persistToSession = false,
   compact = false,
+  enablePublicScan = false,
+  onPublicScanResult,
   title = "Food photo",
   subtitle = "Attach a clear photo of the packaged trays or food containers before submission.",
 }: PhotoScanUploadProps) {
@@ -42,12 +46,34 @@ export function PhotoScanUpload({
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraNotice, setCameraNotice] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [scanningPublic, setScanningPublic] = useState(false);
+  const [publicScan, setPublicScan] = useState<PublicPhotoCheckDto | null>(null);
   const [attachError, setAttachError] = useState("");
   const [attachedId, setAttachedId] = useState<number | null>(null);
+
+  const runPublicScan = async (targetFile: File) => {
+    setScanningPublic(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", targetFile);
+      const res = await apiFetch<PublicPhotoCheckDto>("/api/v1/public/photo-check", {
+        method: "POST",
+        body: fd,
+      });
+      setPublicScan(res);
+      onPublicScanResult?.(res);
+    } catch {
+      // Keep staging flow working even if scan rate-limit/transient network issue occurs
+    } finally {
+      setScanningPublic(false);
+    }
+  };
 
   const handleFileChosen = async (chosen: File | null) => {
     setAttachError("");
     setAttachedId(null);
+    setPublicScan(null);
+    onPublicScanResult?.(null);
     if (!chosen) {
       onSelectFile(null, null);
       if (persistToSession) clearPendingPhoto();
@@ -62,6 +88,8 @@ export function PhotoScanUpload({
 
     if (donationId) {
       await uploadToBackend(donationId, chosen);
+    } else if (enablePublicScan) {
+      await runPublicScan(chosen);
     }
   };
 
@@ -276,12 +304,28 @@ export function PhotoScanUpload({
             <p className="text-xs leading-relaxed text-[#475569]">
               {uploading
                 ? "Uploading image and stripping EXIF metadata..."
-                : attachedId
-                  ? "Photo uploaded and linked to this batch."
-                  : donationId
-                    ? "Ready to upload when you save or click Attach."
-                    : "Ready to submit with your surplus food details."}
+                : scanningPublic
+                  ? "Running free visual check on your food photo..."
+                  : attachedId
+                    ? "Photo uploaded and linked to this batch."
+                    : donationId
+                      ? "Ready to upload when you save or click Attach."
+                      : "Ready to submit with your surplus food details."}
             </p>
+            {publicScan && (
+              <div
+                className={`rounded-lg border px-3 py-2 text-xs ${
+                  publicScan.visible_concern_flags.length > 0
+                    ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
+                    : "border-[#BBF7D0] bg-[#ECFDF3] text-[#14532D]"
+                }`}
+              >
+                <div className="font-medium">{publicScan.advisory_note}</div>
+                {publicScan.short_description && (
+                  <div className="mt-1 text-[#48504B]">{publicScan.short_description}</div>
+                )}
+              </div>
+            )}
             {attachedId && (
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534]">
                 <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />

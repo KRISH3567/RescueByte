@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Download, Printer } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Download, Printer } from "lucide-react";
 import { API_BASE, apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { IST_TZ, toLocalDateInputValue } from "@/lib/format";
@@ -34,10 +35,13 @@ interface EODReportDto {
   };
 }
 
+type FilterKey = "ALL" | "COMPLETED" | "ACTIVE" | "REJECTED";
+
 export default function ReportsPage() {
   const { session } = useAuth();
   const [date, setDate] = useState(() => toLocalDateInputValue(new Date(), IST_TZ));
   const [tz, setTz] = useState(IST_TZ);
+  const [filter, setFilter] = useState<FilterKey>("ALL");
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [report, setReport] = useState<EODReportDto | null>(null);
   const [error, setError] = useState("");
@@ -61,14 +65,27 @@ export default function ReportsPage() {
     load();
   }, [load]);
 
+  const filteredRows = (report?.rows || []).filter((r) => {
+    if (filter === "COMPLETED") return r.status === "COMPLETED";
+    if (filter === "REJECTED") return ["REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED", "CANCELLED", "EXPIRED"].includes(r.status);
+    if (filter === "ACTIVE") return ["PENDING_REVIEW", "AVAILABLE", "CLAIMED", "INSPECTION_PASSED", "PICKED_UP"].includes(r.status);
+    return true;
+  });
+
+  const declaredTotal = report?.totals.total_declared_kg || 0;
+  const rescuedTotal = report?.totals.total_rescued_kg || 0;
+  const recoveryPct = declaredTotal > 0 ? Math.min(100, Math.round((rescuedTotal / declaredTotal) * 100)) : 0;
+
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCE0DD] pb-5">
           <div>
-            <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">Impact and daily report</h1>
-            <p className="mt-1.5 text-sm text-[#4A554E]">
-              Calculated directly from recorded batch deliveries and physical weights.
+            <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#141715]">
+              Report management & impact ledger
+            </h1>
+            <p className="mt-1.5 text-sm text-[#48504B]">
+              Daily batch reconciliation calculated directly from physical volunteer check weights and delivery handovers.
             </p>
           </div>
           <div className="no-print flex flex-wrap items-center gap-2.5">
@@ -83,14 +100,14 @@ export default function ReportsPage() {
               aria-label="Report timezone"
               value={tz}
               onChange={(e) => setTz(e.target.value)}
-              className="h-10 bg-[#FFFFFF] px-3 text-sm text-[#141917]"
+              className="h-10 bg-white px-3 text-sm text-[#141715]"
             >
               <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
               <option value="UTC">UTC</option>
             </select>
             <a
               href={`${API_BASE}/api/v1/reports/eod.csv?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D8D4CC] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#141917] hover:border-[rgba(247,243,234,0.34)]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#C4C9C5] bg-white px-3.5 text-sm font-medium text-[#141715] hover:border-[#134E32]"
             >
               <Download className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
               Export CSV
@@ -98,7 +115,7 @@ export default function ReportsPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#134E32] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824]"
             >
               <Printer className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               Print
@@ -107,7 +124,7 @@ export default function ReportsPage() {
         </div>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-sm text-[#991B1B]">
+          <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
             {error}
           </p>
         )}
@@ -115,26 +132,26 @@ export default function ReportsPage() {
         {summary && (
           <dl className="grid grid-cols-2 gap-6 border-b border-[#DCE0DD] pb-6 sm:grid-cols-4">
             <div className="min-w-0">
-              <dt className="text-xs text-[#4A554E]">Total rescued (measured)</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#141917] tabular-nums">
+              <dt className="text-xs text-[#48504B]">Total rescued (measured)</dt>
+              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
                 {summary.rescued_weight_kg.toFixed(1)} kg
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-[#4A554E]">Estimated servings</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#141917] tabular-nums">
+              <dt className="text-xs text-[#48504B]">Estimated servings</dt>
+              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
                 {summary.estimated_servings.toFixed(0)}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-[#4A554E]">Rejection rate</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#141917] tabular-nums">
+              <dt className="text-xs text-[#48504B]">Rejection rate</dt>
+              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#141715] tabular-nums">
                 {summary.rejection_rate !== null ? `${(summary.rejection_rate * 100).toFixed(0)}%` : "—"}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-[#4A554E]">Median claim-to-delivery</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#134E32] tabular-nums">
+              <dt className="text-xs text-[#48504B]">Median claim-to-delivery</dt>
+              <dd className="mt-1 font-num text-2xl font-medium tracking-tight text-[#134E32] tabular-nums">
                 {summary.median_claim_to_delivery_min !== null ? `${summary.median_claim_to_delivery_min} min` : "—"}
               </dd>
             </div>
@@ -142,56 +159,112 @@ export default function ReportsPage() {
         )}
 
         {report && (
-          <section className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE0DD] px-5 py-4 text-sm">
-              <h2 className="font-medium text-[#141917]">
-                Daily ledger ({report.date}, {report.timezone})
-              </h2>
-              <span className="text-xs text-[#4A554E] tabular-nums">
-                {report.totals.completed_rescues} completed rescues, {report.totals.total_rescued_kg} kg total
-              </span>
+          <div className="space-y-4">
+            {/* Daily reconciliation progress & filters */}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DCE0DD] bg-white p-5">
+              <div className="min-w-[240px] flex-1 space-y-2">
+                <div className="flex items-baseline justify-between text-xs">
+                  <span className="font-medium text-[#141715]">
+                    Daily weight recovery ({rescuedTotal.toFixed(1)} / {declaredTotal.toFixed(1)} kg declared)
+                  </span>
+                  <span className="font-num font-semibold text-[#134E32] tabular-nums">{recoveryPct}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAECEB]">
+                  <div
+                    className="h-full rounded-full bg-[#134E32]"
+                    style={{ width: `${recoveryPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="no-print flex flex-wrap gap-2">
+                {(
+                  [
+                    ["ALL", `All (${report.rows.length})`],
+                    ["COMPLETED", `Completed (${report.totals.completed_rescues})`],
+                    ["ACTIVE", "In dispatch"],
+                    ["REJECTED", `Rejected (${report.totals.rejected_listings})`],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setFilter(k)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      filter === k
+                        ? "bg-[#134E32] text-white"
+                        : "border border-[#DCE0DD] bg-[#F4F5F4] text-[#48504B] hover:text-[#141715]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#DCE0DD] text-xs text-[#4A554E]">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Food item</th>
-                    <th className="px-5 py-3 font-medium">Donor</th>
-                    <th className="px-5 py-3 font-medium">NGO</th>
-                    <th className="px-5 py-3 font-medium">Status</th>
-                    <th className="px-5 py-3 text-right font-medium">Declared (kg)</th>
-                    <th className="px-5 py-3 text-right font-medium">Received (kg)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE0DD]">
-                  {report.rows.length === 0 ? (
+
+            <section className="rounded-xl border border-[#DCE0DD] bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE0DD] px-5 py-4 text-sm">
+                <h2 className="font-medium text-[#141715]">
+                  Daily ledger ({report.date}, {report.timezone})
+                </h2>
+                <span className="font-num text-xs text-[#48504B] tabular-nums">
+                  {report.totals.completed_rescues} completed rescues, {report.totals.total_rescued_kg} kg total
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#DCE0DD] text-xs text-[#48504B]">
                     <tr>
-                      <td colSpan={6} className="px-5 py-8 text-center text-[#4A554E]">
-                        No activity recorded on {report.date} in {report.timezone}.
-                      </td>
+                      <th className="px-5 py-3 font-medium">Food item</th>
+                      <th className="px-5 py-3 font-medium">Donor shop</th>
+                      <th className="px-5 py-3 font-medium">NGO</th>
+                      <th className="px-5 py-3 font-medium">Area</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 text-right font-medium">Declared (kg)</th>
+                      <th className="px-5 py-3 text-right font-medium">Received (kg)</th>
+                      <th className="no-print px-5 py-3 text-right font-medium">Audit</th>
                     </tr>
-                  ) : (
-                    report.rows.map((r) => (
-                      <tr key={r.donation_id} className="hover:bg-[#F6F5F0]">
-                        <td className="px-5 py-3.5 font-medium text-[#141917]">{r.food_name}</td>
-                        <td className="px-5 py-3.5 text-[#4A554E]">{r.donor_name}</td>
-                        <td className="px-5 py-3.5 text-[#4A554E]">{r.ngo_name || "—"}</td>
-                        <td className="px-5 py-3.5">
-                          <StatusBadge status={r.status} />
-                        </td>
-                        <td className="px-5 py-3.5 text-right text-[#141917] tabular-nums">
-                          {r.declared_weight_kg.toFixed(1)}
-                        </td>
-                        <td className="px-5 py-3.5 text-right text-[#141917] tabular-nums">
-                          {r.received_weight_kg.toFixed(1)}
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE0DD]">
+                    {filteredRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="px-5 py-8 text-center text-[#48504B]">
+                          No activity matching filter on {report.date} in {report.timezone}.
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                    ) : (
+                      filteredRows.map((r) => (
+                        <tr key={r.donation_id} className="hover:bg-[#EAECEB]/60">
+                          <td className="px-5 py-3.5 font-medium text-[#141715]">{r.food_name}</td>
+                          <td className="px-5 py-3.5 text-[#48504B]">{r.donor_name}</td>
+                          <td className="px-5 py-3.5 text-[#48504B]">{r.ngo_name || "—"}</td>
+                          <td className="px-5 py-3.5 text-[#48504B]">{r.distributed_area || "—"}</td>
+                          <td className="px-5 py-3.5">
+                            <StatusBadge status={r.status} />
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-num text-[#141715] tabular-nums">
+                            {r.declared_weight_kg.toFixed(1)}
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-num text-[#141715] tabular-nums">
+                            {r.received_weight_kg.toFixed(1)}
+                          </td>
+                          <td className="no-print px-5 py-3.5 text-right">
+                            <Link
+                              href={`/donations/${r.donation_id}`}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#134E32] hover:underline"
+                            >
+                              Proof
+                              <ArrowRight className="h-3 w-3" strokeWidth={1.75} />
+                            </Link>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
         )}
       </div>
     </AppShell>

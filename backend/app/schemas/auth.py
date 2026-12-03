@@ -14,6 +14,25 @@ class DemoSwitchRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=255)
 
 
+class DonorRegisterRequest(BaseModel):
+    shop_name: str = Field(..., min_length=2, max_length=160)
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=255)
+    password: str = Field(..., min_length=8, max_length=200)
+    area_hint: str = Field(..., min_length=2, max_length=120)
+    address: str = Field(..., min_length=5, max_length=300)
+    proof_reference: str = Field(..., min_length=3, max_length=64)
+    latitude: float = Field(default=12.9716, ge=-90, le=90)
+    longitude: float = Field(default=77.5946, ge=-180, le=180)
+
+
+class VolunteerRegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=255)
+    password: str = Field(..., min_length=8, max_length=200)
+    ngo_org_id: int | None = Field(default=None, gt=0)
+
+
 class OrganizationOut(BaseModel):
     id: int
     name: str

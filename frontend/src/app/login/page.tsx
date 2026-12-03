@@ -118,7 +118,7 @@ function LoginFormContent() {
             <button
               type="submit"
               disabled={busy}
-              className="min-h-11 w-full rounded-lg bg-[#C9A461] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472] disabled:opacity-50"
+              className="min-h-11 w-full rounded-lg bg-[#F3EFE6] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#E5DED2] disabled:opacity-50"
             >
               {busy ? "Signing in..." : "Sign in"}
             </button>

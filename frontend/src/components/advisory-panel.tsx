@@ -99,12 +99,12 @@ export function AdvisoryPanel({
               </p>
             )}
             {ai.visible_concern_flags.length > 0 && (
-              <div className="rounded-lg bg-[#C9A461]/12 p-3 text-xs text-[#E5C687]">
-                <div className="flex items-center gap-1.5 font-medium">
-                  <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <div className="border-l-2 border-[#C9A461] bg-[#1B1915] py-2.5 pl-4 pr-3 text-xs text-[#EAE3D5]">
+                <div className="flex items-center gap-1.5 font-medium text-[#F3EFE6]">
+                  <AlertTriangle className="h-3.5 w-3.5 text-[#C9A461]" strokeWidth={1.5} aria-hidden="true" />
                   Concerns flagged for review
                 </div>
-                <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[#C8C0B4]">
                   {ai.visible_concern_flags.map((f) => (
                     <li key={f}>{f}</li>
                   ))}

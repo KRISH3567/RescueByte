@@ -288,7 +288,7 @@ export function AppShell({
                   </Link>
                   <Link
                     href="/login"
-                    className="inline-flex h-10 items-center rounded-lg bg-[#C9A461] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#D6B472]"
+                    className="inline-flex h-10 items-center rounded-lg bg-[#F3EFE6] px-4 text-sm font-semibold text-[#0D0C0A] hover:bg-[#E5DED2]"
                   >
                     Sign in
                   </Link>

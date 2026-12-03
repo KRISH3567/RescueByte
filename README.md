@@ -1,37 +1,45 @@
-# RescueByte — Surplus Food Rescue, Advisory AI Screening & 5 km Dispatch Platform
+# RescueByte — Surplus Food Rescue, Google Gemini AI Screening & 5 km Dispatch Platform
 
-**Live Website:** [https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)
+**Live Website:** [https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)  
+**AI & Python Backend:** Python 3.12 + FastAPI backend connected live with the **Google Gemini API** (`google-genai`, model `gemini-3.5-flash-lite`)
 
 > **Don't waste the food — give it to NGOs who feed people in need.**
 >
-> RescueByte is a full-stack community logistics platform built with **Next.js 15 (App Router)**, **FastAPI**, **SQLite (WAL)**, and **Google Gemini Vision API**. Anyone can scan food photos free for visual freshness indicators, verified shops and bakeries can list surplus food with tray proof, verified NGOs within **5 km** claim batches, and registered volunteers complete a mandatory **5-check physical arrival inspection** and **single-use QR / 6-character handover code** before delivery.
+> RescueByte is a full-stack community logistics platform powered by **Next.js 15 (App Router)**, a **Python FastAPI + SQLite (WAL) backend**, and the **Google Gemini API**. Everyone can browse freely without login walls: scan food photos via Gemini Vision to detect visible freshness or spoilage (`PASSED` vs `NOT PASSED`), submit surplus food with optional fair-price NGO stipends for low-cost child meal distribution, match verified NGOs within **5 km**, apply directly via **Be a Volunteer**, and verify custody with a mandatory **5-check physical audit** + **single-use 6-character OTP / QR**.
+
+---
+
+## Google Gemini API & Python Backend Integration
+
+RescueByte's **Python backend (`backend/app/`)** invokes the official **`google-genai`** Python SDK against **`gemini-3.5-flash-lite`** via `AIProviderCoordinator` ([`backend/app/services/ai_provider.py`](backend/app/services/ai_provider.py)) with structured JSON output and automatic offline fallback:
+
+1. **Public AI Food Photo Screening (`POST /api/v1/public/photo-check` in [`backend/app/api/health.py`](backend/app/api/health.py)):**
+   - Strips EXIF/GPS metadata in memory via Pillow pixel re-encoding (`exif_stripped: true`).
+   - Sends the sanitized image to **Google Gemini Vision (`gemini-3.5-flash-lite`)** to extract `food_labels`, `short_description`, `visible_concern_flags`, `requires_human_review`, `confidence`, and `advisory_note`.
+   - **Verified Live Behavior:** Fresh food trays pass cleanly (`visible_concern_flags: []`, `confidence: 0.95`), whereas spoiled items (e.g., bruised/rotten fruit) return concern flags and trigger a **NOT PASSED** safety block on [`/donate`](https://rescuebyte.onrender.com/donate).
+2. **Batch Submission Advisory Audit (`POST /api/v1/donations/{id}/submit` in [`backend/app/api/donations.py`](backend/app/api/donations.py)):**
+   - Open to verified Donors, Volunteers, NGO Coordinators, and Admins; saves structured Gemini AI results into the `ai_analyses` table and routes edge cases cleanly.
 
 ---
 
 ## Core Capabilities & Workflow
 
-1. **Free Public Food Photo Scan (`POST /api/v1/public/photo-check`)**
-   - Visitors on `/` do **not** need an account to scan via device camera (`getUserMedia`) or upload a food image (`JPEG`, `PNG`, `WebP`).
-   - All EXIF/GPS metadata is stripped in memory (`Pillow` raw-pixel re-encoding) before routing to **Google Gemini Vision (`gemini-3.5-flash-lite`)** or deterministic offline `FALLBACK`.
-   - **Safety Boundary:** Visual AI is **advisory only**—it reports visible condition indicators and concerns, triggers human review when needed, and **never** certifies food as microbiologically safe to eat.
+1. **Open Public Browsing & Simple Discovery (`/`, `/donate`, `/dispatch`, `/volunteer`, `/reports`, `/admin`)**
+   - Visitors inspect live Pass/Fail safety metrics (`InspectionRateCharts`), 4 quick-action tiles, and 3 workflow sample batches with zero upfront login blockers; authentication is requested only when submitting or executing custody transitions.
+   - Real-time SVG donut and 5-gate horizontal bar charts clarify the exact Pass (`5/5 checks`) vs. Not Pass (`UNFIT_REJECT`) thresholds.
 
-2. **Verified Shop / Donor Onboarding & Proof of Donation (`POST /api/v1/auth/register-donor`)**
-   - Kitchens, bakeries, hotels, and catering shops self-verify using shop details, street address, and business/food-license proof reference (`FSSAI` / shop proof ID).
-   - Exact pickup addresses remain private until a verified NGO claims the batch.
+2. **Open Food Donation, Limits & Fair-Price NGO Stipend (`/donate`)**
+   - Shows accepted vs. blocked donation quantities (`0.5 kg–250 kg`), runs live Gemini AI edible photo screening, collects person/contact verification details, preserves form drafts across sign-in, supports optional fair-price NGO stipends for low-cost child meal distribution, and notifies the coordination desk (`ks19782008@gmail.com`).
 
-3. **5 km Geo-Matched Dispatch & NGO Partner Network (`GET /api/v1/ngos/nearby`, `POST /api/v1/auth/register-ngo`)**
-   - Haversine great-circle radius matching filters verified NGOs within **5 km**, enforcing dietary compatibility, capacity (kg), and local operating hours (`Asia/Kolkata`).
-   - Atomic SQLite WAL conditional `UPDATE` prevents race conditions so concurrent NGO claims always yield an exact single winner.
-   - New community kitchens and shelters can register on `/login?tab=ngo`, inspect open dispatches on `/dispatch`, and claim batches.
+3. **5 km Geo-Matched Dispatch & NGO Partner Network (`/dispatch`, `POST /api/v1/auth/register-ngo`)**
+   - Haversine great-circle matching connects verified NGOs within **5 km**, uses atomic SQLite WAL claim locking so concurrent claims yield a single winner, and lets NGOs log pickup ETAs and fair-price stipends.
 
-4. **Volunteer Registration, 5-Check Inspection & Single-Use Handover (`POST /api/v1/auth/register-volunteer`)**
-   - Volunteers join a partner NGO on `/login?tab=volunteer` and manage pickup tasks on `/volunteer`.
-   - Mandatory 5-point on-site physical audit covers **temperature**, **packaging integrity**, **smell/spoilage inspection**, **expiry/time checks**, and **measured weight (kg)**.
-   - Passing physical inspection unlocks a cryptographic one-time **QR payload + 6-character OTP** (`HandoverToken`) verified with `hmac.compare_digest`.
+4. **Be a Volunteer Application, 5-Check Inspection & Single-Use Handover (`/volunteer`, `POST /api/v1/auth/register-volunteer`)**
+   - Public **Be a Volunteer** form emails applications directly to coordination (`ks19782008@gmail.com`).
+   - On-site field inspection verifies **visual integrity**, **neutral odour**, **tamper-free seal**, **diet/use-by tags**, and **probe temperature**, followed by a cryptographic single-use QR / 6-character OTP verified with `hmac.compare_digest`.
 
-5. **Report Management, Admin Audit Log & Real-Time SSE**
-   - `/reports` reconciles daily delivered vs declared weights (`kg`), calculates recovery percentage, supports status filters (`All`, `Completed`, `In dispatch`, `Rejected`), exports **RFC 4180 CSV** (`/api/v1/reports/eod.csv`), and formats clean printable EOD audits.
-   - Server-Sent Events (`/api/v1/events`) push real-time status notifications to connected operators.
+5. **Report Management, Admin Audit Log & Real-Time SSE (`/reports`, `/admin`)**
+   - Reconciles daily delivered vs. declared weights (`kg`), renders live Pass/Fail ratios, exports **RFC 4180 CSV** (`/api/v1/reports/eod.csv`), and pushes live Server-Sent Events (`/api/v1/events`).
 
 ---
 
@@ -58,11 +66,11 @@ Next.js App Server (:3000)  ── rewrite /api/v1/* ──▶  FastAPI Applicat
 |---|---|
 | **Frontend** | Next.js 15, React 19, TypeScript 5, Tailwind CSS v4, Lucide Icons, Motion, Leaflet + `jsQR` |
 | **Typography** | Fontshare `Cabinet Grotesk` & `Satoshi` (self-hosted `.woff2`), `@fontsource/uncut-sans` (`tabular-nums`), `@fontsource/ibm-plex-mono` |
-| **Backend API** | FastAPI, Pydantic v2, Uvicorn, SQLAlchemy 2.x, Alembic |
+| **Backend API** | Python 3.12, FastAPI, Pydantic v2, Uvicorn, SQLAlchemy 2.x, Alembic |
 | **Database** | SQLite with WAL journaling (`rescuebyte.db`) |
 | **Security & Media** | Argon2id password hashing (`argon2-cffi`), `itsdangerous` signed session cookies, `X-CSRF-Token`, Pillow raw-pixel EXIF/GPS removal |
-| **Vision AI** | Google Gemini API (`google-genai`, default `gemini-3.5-flash-lite`) with graceful offline fallback |
-| **Testing & Audit** | `pytest` (164 backend tests), Playwright E2E (`rescue_flow.spec.ts`), `impeccable detect` |
+| **Vision AI** | Google Gemini API (`google-genai`, `gemini-3.5-flash-lite`) with graceful offline fallback |
+| **Testing & Audit** | `pytest` (167 backend tests), Playwright E2E (`rescue_flow.spec.ts`), `impeccable detect` |
 
 ---
 
@@ -77,15 +85,15 @@ Next.js App Server (:3000)  ── rewrite /api/v1/* ──▶  FastAPI Applicat
 │   │   ├── schemas/             # Pydantic request/response contracts
 │   │   ├── services/            # AI coordinator, auth/CSRF, claim locking, geo, handover QR, media sanitizer, rules engine
 │   │   └── workers/             # Async background timeout & retention sweeper
-│   ├── tests/                   # 164 unit, security, concurrency & lifecycle pytest cases
+│   ├── tests/                   # 167 unit, security, concurrency & lifecycle pytest cases
 │   └── requirements.txt
 ├── frontend/
 │   ├── public/
 │   │   ├── fonts/               # Self-hosted Cabinet Grotesk & Satoshi .woff2 weights
-│   │   └── images/              # Custom shield crest emblem & editorial photography
+│   │   └── images/              # Custom shield crest emblem & documentary photography
 │   ├── src/
 │   │   ├── app/                 # /, /login, /donate, /dispatch, /volunteer, /review, /reports, /admin, /donations/[id]
-│   │   ├── components/          # AppShell, BrandLogo, PhotoScanUpload, AdvisoryPanel, InspectionForm, HandoverPanel, LeafletMap
+│   │   ├── components/          # AppShell, BrandLogo, InspectionRateCharts, PageBannerOverlay, PhotoScanUpload, AdvisoryPanel, InspectionForm, HandoverPanel, LeafletMap
 │   │   └── lib/                 # api-client (CSRF), auth-context, pending-photo, SSE client, formatters
 │   ├── tests/e2e/               # End-to-end Playwright rescue & responsive QA suite
 │   └── next.config.ts           # Same-origin /api/v1/* rewrite to BACKEND_INTERNAL_URL
@@ -142,7 +150,7 @@ Password for seeded local profiles (`RescueByteDemo!2026`) or use **Instant role
 
 ## Automated Testing
 
-**Backend (`164 passed`):**
+**Backend (`167 passed`):**
 ```bash
 cd backend
 pytest -v

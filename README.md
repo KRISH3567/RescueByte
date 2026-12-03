@@ -1,9 +1,6 @@
 # RescueByte — Surplus Food Rescue, Advisory AI Screening & 5 km Dispatch Platform
 
-**Live Deployed Website:** [https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)  
-**Blueprint Dashboard:** `https://dashboard.render.com/blueprint/exs-dc8ocrvf3r2c73fh48n0`
-
-[![Deploy Full Stack to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/krish3567/RescueByte)
+**Live Website:** [https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)
 
 > **Don't waste the food — give it to NGOs who feed people in need.**
 >
@@ -162,10 +159,9 @@ npm run test:e2e
 
 ---
 
-## Cloud Deployment (Frontend + Backend Connected)
+## Live Hosting Architecture
 
-Because RescueByte pairs a **Next.js 15 server** with a **Python FastAPI + SQLite + Gemini API backend**, use the included [`render.yaml`](render.yaml) Blueprint to deploy **both** services together with automatic `BACKEND_INTERNAL_URL` wiring:
+RescueByte packages the **Next.js 15 server** and **Python FastAPI + SQLite + Gemini API backend** inside a single unified container (`Dockerfile` + `render.yaml`) served live at **[https://rescuebyte.onrender.com](https://rescuebyte.onrender.com)**.
 
-1. Click **[Deploy to Render](https://render.com/deploy?repo=https://github.com/krish3567/RescueByte)**.
-2. Enter your `GEMINI_API_KEY` when prompted.
-3. Once `rescuebyte-web` finishes deploying, set the repository's Website URL in GitHub to your live `.onrender.com` URL.
+- Both frontend routes and `/api/v1/*` API endpoints run over the same origin via Next.js internal rewrites (`BACKEND_INTERNAL_URL=http://127.0.0.1:8000`).
+- Adding `GEMINI_API_KEY` in the Render service environment enables cloud Gemini Vision screening alongside deterministic rules and physical volunteer verification.

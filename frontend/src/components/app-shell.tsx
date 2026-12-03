@@ -173,11 +173,11 @@ export function AppShell({
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-30 h-16 border-b border-[#DCE0DD] bg-[#FFFFFF]/95 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-30 h-[72px] border-b border-[#DCE0DD] bg-[#FFFFFF]/95 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-6 xl:gap-8">
+          <div className="flex min-w-0 items-center gap-5 xl:gap-7">
             <BrandLogo />
-            <nav aria-label="Primary navigation" className="hidden lg:flex h-16 items-stretch gap-1 xl:gap-2">
+            <nav aria-label="Primary navigation" className="hidden lg:flex h-[72px] items-stretch gap-1 xl:gap-2">
               {DESKTOP_NAV.map((item) => {
                 const active = pathname === item.href;
                 return (

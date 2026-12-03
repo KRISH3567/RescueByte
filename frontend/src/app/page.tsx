@@ -34,6 +34,59 @@ const FOOD_SOURCES = [
   { label: "Events", note: "Sealed extra catering meals" },
 ] as const;
 
+const SAMPLE_PREVIEW_BATCHES = [
+  {
+    id: "preview-1",
+    food_name: "Steamed Basmati Rice & Dal Trays",
+    weight_kg: 15.0,
+    diet_type: "vegetarian",
+    area: "Ashok Nagar → Asha Community Kitchen",
+    stageLabel: "In Transit · 5-Check Inspection",
+    progressPct: 75,
+    status: "INSPECTION_PASSED",
+    etaLabel: "ETA 14 min",
+  },
+  {
+    id: "preview-2",
+    food_name: "Artisan Whole-Wheat Loaves & Rolls",
+    weight_kg: 12.5,
+    diet_type: "vegan",
+    area: "Residency Rd → Navjeevan Shelter Trust",
+    stageLabel: "Claimed inside 5 km · En route",
+    progressPct: 50,
+    status: "CLAIMED",
+    etaLabel: "ETA 18 min",
+  },
+  {
+    id: "preview-3",
+    food_name: "Chilled Veg Pulao Catering Boxes",
+    weight_kg: 22.0,
+    diet_type: "vegetarian",
+    area: "Indiranagar → Asha Community Kitchen",
+    stageLabel: "Handover Verified · Meals Delivered",
+    progressPct: 100,
+    status: "COMPLETED",
+    etaLabel: "Delivered",
+  },
+] as const;
+
+function statusProgressPct(status: string): number {
+  switch (status) {
+    case "COMPLETED":
+      return 100;
+    case "PICKED_UP":
+      return 90;
+    case "INSPECTION_PASSED":
+      return 75;
+    case "CLAIMED":
+      return 50;
+    case "AVAILABLE":
+      return 25;
+    default:
+      return 15;
+  }
+}
+
 const PROTOCOL_STEPS = [
   { num: "01", title: "Scan food photo free", body: "Instant visual check with no login." },
   { num: "02", title: "Verify shop & donate", body: "Attach tray proof to list food." },
@@ -192,7 +245,7 @@ export default function OverviewPage() {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C1D14]/90 via-[#0C1D14]/25 to-transparent"
                 />
-                <p className="absolute bottom-2.5 left-3.5 right-3.5 font-num text-[11px] font-medium text-[#EAF1EC]">
+                <p className="absolute bottom-2.5 left-3.5 right-3.5 font-num text-xs font-medium text-[#EAF1EC]">
                   Kitchens share extra food → verified NGOs claim in 5 km → volunteers deliver safely
                 </p>
               </div>
@@ -302,11 +355,18 @@ export default function OverviewPage() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-12 lg:px-8">
         <section className="lg:col-span-7">
           <div className="mb-4 flex items-baseline justify-between gap-4">
-            <h2 className="font-display text-2xl font-medium text-[#141715]">
-              Active and recent batches
-            </h2>
-            <span className="font-num text-xs text-[#6A726D] tabular-nums">
-              {session ? `${donations.length} listed` : `${publicListings.length} open`}
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[#15803D]" aria-hidden="true" />
+              <h2 className="font-display text-2xl font-medium text-[#141715]">
+                Active and recent batches
+              </h2>
+            </div>
+            <span className="font-num text-xs text-[#48504B] tabular-nums">
+              {session
+                ? `${donations.length} listed`
+                : publicListings.length > 0
+                  ? `${publicListings.length} live`
+                  : "Sample workflow"}
             </span>
           </div>
 
@@ -323,84 +383,148 @@ export default function OverviewPage() {
               </div>
             ) : (
               <div className="divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
-                {donations.map((d) => (
-                  <div
-                    key={d.id}
-                    className="flex flex-col justify-between gap-3 py-3.5 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="truncate text-sm font-medium text-[#141715]">{d.food_name}</span>
-                        <StatusBadge status={d.status} />
+                {donations.map((d) => {
+                  const pct = statusProgressPct(d.status);
+                  return (
+                    <div
+                      key={d.id}
+                      className="space-y-2.5 py-4 transition-colors hover:bg-[#EAECEB]/60 sm:px-2"
+                    >
+                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="truncate text-sm font-medium text-[#141715]">{d.food_name}</span>
+                            <StatusBadge status={d.status} />
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 text-xs text-[#48504B]">
+                            <span className="font-num tabular-nums">{d.weight_kg.toFixed(1)} kg</span>
+                            <span>{d.diet_type}</span>
+                            <span>{d.pickup_area_hint}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-4">
+                          {!["COMPLETED", "REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED", "CANCELLED", "EXPIRED"].includes(d.status) ? (
+                            <CountdownChip
+                              targetIso={d.claim_deadline || d.pickup_deadline}
+                              serverOffsetMs={serverOffsetMs}
+                              label="Due"
+                            />
+                          ) : (
+                            <span className="font-num text-xs text-[#48504B] tabular-nums">
+                              {formatIST(d.pickup_deadline)}
+                            </span>
+                          )}
+                          <Link
+                            href={d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "/review" : `/donations/${d.id}`}
+                            className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#16462F] hover:text-[#0E2E1F]"
+                          >
+                            {d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "Review" : "Inspect"}
+                            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          </Link>
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-4 text-xs text-[#48504B]">
-                        <span className="font-num tabular-nums">{d.weight_kg.toFixed(1)} kg</span>
-                        <span>{d.diet_type}</span>
-                        <span>{d.pickup_area_hint}</span>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE0DD]">
+                        <div
+                          className="h-full rounded-full bg-[#16462F]"
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            )
+          ) : publicListings.length > 0 ? (
+            <div className="divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
+              {publicListings.map((item) => {
+                const pct = statusProgressPct(item.status);
+                return (
+                  <div
+                    key={item.id}
+                    className="space-y-2.5 py-4 transition-colors hover:bg-[#EAECEB]/60 sm:px-2"
+                  >
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="truncate text-sm font-medium text-[#141715]">{item.food_name}</span>
+                          <StatusBadge status={item.status} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 text-xs text-[#48504B]">
+                          <span className="font-num tabular-nums">{item.weight_kg.toFixed(1)} kg</span>
+                          <span>{item.diet_type}</span>
+                          <span>{item.pickup_area_hint}</span>
+                        </div>
+                      </div>
 
-                    <div className="flex shrink-0 items-center gap-4">
-                      {!["COMPLETED", "REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED", "CANCELLED", "EXPIRED"].includes(d.status) ? (
-                        <CountdownChip
-                          targetIso={d.claim_deadline || d.pickup_deadline}
-                          serverOffsetMs={serverOffsetMs}
-                          label="Due"
-                        />
-                      ) : (
-                        <span className="font-num text-xs text-[#6A726D] tabular-nums">
-                          {formatIST(d.pickup_deadline)}
+                      <div className="flex shrink-0 items-center gap-4">
+                        <span className="font-num text-xs text-[#48504B] tabular-nums">
+                          {formatIST(item.pickup_deadline)}
                         </span>
-                      )}
-                      <Link
-                        href={d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "/review" : `/donations/${d.id}`}
-                        className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#16462F] hover:text-[#0E2E1F]"
-                      >
-                        {d.status === "PENDING_REVIEW" && session.user.role === "ADMIN" ? "Review" : "Inspect"}
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      </Link>
+                        <Link
+                          href="/dispatch"
+                          className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#16462F] hover:text-[#0E2E1F]"
+                        >
+                          Dispatch
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE0DD]">
+                      <div
+                        className="h-full rounded-full bg-[#16462F]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="divide-y divide-[#DCE0DD] rounded-xl border border-[#DCE0DD] bg-white px-4">
+                {SAMPLE_PREVIEW_BATCHES.map((b) => (
+                  <div key={b.id} className="space-y-2.5 py-4">
+                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-sm font-medium text-[#141715]">{b.food_name}</span>
+                          <StatusBadge status={b.status} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 text-xs text-[#48504B]">
+                          <span className="font-num tabular-nums">{b.weight_kg.toFixed(1)} kg</span>
+                          <span>{b.diet_type}</span>
+                          <span>{b.area}</span>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3 text-xs">
+                        <span className="font-num font-medium text-[#16462F] tabular-nums">{b.etaLabel}</span>
+                        <Link href="/donate" className="font-medium text-[#141715] hover:text-[#16462F]">
+                          List live →
+                        </Link>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAECEB]">
+                        <div
+                          className="h-full rounded-full bg-[#16462F]"
+                          style={{ width: `${b.progressPct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-xs text-[#48504B]">
+                        <span>{b.stageLabel}</span>
+                        <span className="font-num tabular-nums">{b.progressPct}%</span>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
-            )
-          ) : publicListings.length === 0 ? (
-            <div className="border-y border-[#DCE0DD] py-10 text-center text-sm text-[#48504B]">
-              No open batches right now. Donors can verify & post food above.
-            </div>
-          ) : (
-            <div className="divide-y divide-[#DCE0DD] border-y border-[#DCE0DD]">
-              {publicListings.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col justify-between gap-3 py-3.5 transition-colors hover:bg-[#EAECEB]/60 sm:flex-row sm:items-center sm:px-2"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="truncate text-sm font-medium text-[#141715]">{item.food_name}</span>
-                      <StatusBadge status={item.status} />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-4 text-xs text-[#48504B]">
-                      <span className="font-num tabular-nums">{item.weight_kg.toFixed(1)} kg</span>
-                      <span>{item.diet_type}</span>
-                      <span>{item.pickup_area_hint}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-4">
-                    <span className="font-num text-xs text-[#6A726D] tabular-nums">
-                      {formatIST(item.pickup_deadline)}
-                    </span>
-                    <Link
-                      href="/dispatch"
-                      className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#16462F] hover:text-[#0E2E1F]"
-                    >
-                      Dispatch
-                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-              ))}
+              <p className="text-xs text-[#48504B]">
+                Sample workflow preview shown until the first live shop batch is submitted.{" "}
+                <Link href="/login?tab=donor" className="font-medium text-[#16462F] underline">
+                  Post first batch now →
+                </Link>
+              </p>
             </div>
           )}
         </section>

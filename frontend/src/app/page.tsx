@@ -61,17 +61,6 @@ export default function OverviewPage() {
         setSummary(sum);
         setModelStatus(ms);
         setPublicOverview(null);
-
-        const editable = dList.find(
-          (item) =>
-            session.user.role === "DONOR" &&
-            item.donor_org_id === session.organization.id &&
-            !item.facts_locked_at &&
-            !["CANCELLED", "EXPIRED", "REJECTED", "COMPLETED"].includes(item.status),
-        );
-        if (editable && !selectedDraftId) {
-          setSelectedDraftId(String(editable.id));
-        }
       } else {
         const pub = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
         setPublicOverview(pub);
@@ -83,7 +72,7 @@ export default function OverviewPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load dispatch ledger.");
     }
-  }, [authLoading, session, selectedDraftId]);
+  }, [authLoading, session]);
 
   useEffect(() => {
     void loadData();

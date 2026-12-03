@@ -1,4 +1,4 @@
-"""Pydantic schemas for Dual Cloud Vision AI (advisory only, never safe_to_eat)."""
+"""Pydantic schemas for Cloud Vision AI (Google Gemini API + Fallback, advisory only)."""
 
 from datetime import datetime
 from typing import Literal
@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class AIAnalysisResult(BaseModel):
-    status: Literal["READY_BEDROCK", "READY_GEMINI", "FALLBACK", "ERROR"]
+    status: Literal["READY_GEMINI", "FALLBACK", "ERROR"]
     provider: str
     model: str
     version: str

@@ -90,7 +90,7 @@ def evaluate_eligibility(
 
     # AI advisory hold: only live AI flags/low-confidence/mismatch trigger R-AI-CONCERN.
     # When AI is in FALLBACK ("No visual analysis performed"), deterministic rules still decide.
-    if ai_result is not None and ai_result.status in ("READY_BEDROCK", "READY_GEMINI"):
+    if ai_result is not None and ai_result.status == "READY_GEMINI":
         low_conf = ai_result.confidence is not None and ai_result.confidence < 0.65
         if ai_result.visible_concern_flags or low_conf or ai_result.requires_human_review:
             hold_rules.append("R-AI-CONCERN")

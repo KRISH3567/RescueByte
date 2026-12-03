@@ -27,7 +27,6 @@ def test_env(tmp_path: Path):
         upload_dir=str(upload_dir),
         session_secret="test-secret-32-bytes-long-rescuebyte",
         ai_provider="fallback",
-        aws_bearer_token_bedrock="",
         gemini_api_key="",
     )
     clock = FixedClock(datetime(2026, 12, 3, 9, 0, 0, tzinfo=UTC))

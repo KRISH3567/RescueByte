@@ -3,7 +3,6 @@
 import asyncio
 from contextlib import asynccontextmanager
 import logging
-import os
 import uuid
 
 from fastapi import FastAPI, Request
@@ -28,8 +27,6 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
-    if settings.aws_bearer_token_bedrock.strip():
-        os.environ["AWS_BEARER_TOKEN_BEDROCK"] = settings.aws_bearer_token_bedrock.strip()
     settings.upload_path.mkdir(parents=True, exist_ok=True)
     db_manager = get_db_manager()
     ensure_schema(db_manager)

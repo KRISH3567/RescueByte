@@ -653,7 +653,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "READY_BEDROCK" | "READY_GEMINI" | "FALLBACK" | "ERROR";
+            status: "READY_GEMINI" | "FALLBACK" | "ERROR";
             /** Provider */
             provider: string;
             /** Model */

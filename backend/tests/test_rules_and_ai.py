@@ -12,7 +12,6 @@ from app.api.donations import get_ai_coordinator
 from app.config import Settings
 from app.services.ai_provider import (
     AIProviderCoordinator,
-    BedrockVisionProvider,
     FallbackProvider,
     GeminiVisionProvider,
 )
@@ -187,54 +186,24 @@ def test_admin_only_review_and_donor_edit_reverts_to_review(client: TestClient, 
     assert edited.json()["status"] == "PENDING_REVIEW"
 
 
-def test_bedrock_gemini_failover_and_timeout_safety(client: TestClient, test_env):
+def test_gemini_vision_and_timeout_fallback_safety(client: TestClient, test_env):
     now = test_env["clock"].now()
     cfg = Settings(
         demo_mode=True,
         ai_provider="auto",
         ai_timeout_seconds=0.2,
-        aws_bearer_token_bedrock="test-token",
         gemini_api_key="test-gemini-key",
     )
 
-    class FakeBedrockClient:
-        def __init__(self, mode: str):
-            self.mode = mode
-
-        def converse(self, **_kwargs):
-            if self.mode == "slow":
-                time.sleep(0.5)
-            if self.mode == "error":
-                raise RuntimeError("Bedrock throttled")
-            return {
-                "output": {
-                    "message": {
-                        "content": [
-                            {
-                                "text": json.dumps(
-                                    {
-                                        "food_labels": ["paneer wrap", "foil container"],
-                                        "short_description": "Sealed foil trays visible.",
-                                        "visible_concern_flags": [],
-                                        "requires_human_review": False,
-                                        "confidence": 0.91,
-                                        "safe_to_eat": True,  # must be stripped!
-                                    }
-                                )
-                            }
-                        ]
-                    }
-                }
-            }
-
     class FakeGeminiClient:
-        def __init__(self, fail: bool = False, flag_concern: bool = False):
-            self.fail = fail
-            self.flag_concern = flag_concern
+        def __init__(self, mode: str = "ok"):
+            self.mode = mode
             self.models = self
 
         def generate_content(self, **_kwargs):
-            if self.fail:
+            if self.mode == "slow":
+                time.sleep(0.5)
+            if self.mode == "error":
                 raise RuntimeError("Gemini quota exhausted")
 
             from types import SimpleNamespace
@@ -242,40 +211,44 @@ def test_bedrock_gemini_failover_and_timeout_safety(client: TestClient, test_env
             return SimpleNamespace(
                 text=json.dumps(
                     {
-                        "food_labels": ["bakery box"],
-                        "short_description": "Box corner appears crushed.",
-                        "visible_concern_flags": ["damaged packaging"] if self.flag_concern else [],
-                        "requires_human_review": self.flag_concern,
-                        "confidence": 0.88,
+                        "food_labels": ["paneer wrap", "foil container"]
+                        if self.mode == "ok"
+                        else ["bakery box"],
+                        "short_description": (
+                            "Sealed foil trays visible."
+                            if self.mode == "ok"
+                            else "Box corner appears crushed."
+                        ),
+                        "visible_concern_flags": ["damaged packaging"] if self.mode == "flag" else [],
+                        "requires_human_review": self.mode == "flag",
+                        "confidence": 0.91,
+                        "safe_to_eat": True,  # must be stripped!
                     }
                 )
             )
 
-    # Case 1: Bedrock succeeds -> READY_BEDROCK, safe_to_eat absent
-    b1 = BedrockVisionProvider(cfg)
-    b1._create_client = lambda: FakeBedrockClient("ok")  # type: ignore[method-assign]
-    g1 = GeminiVisionProvider(cfg)
-    g1._create_client = lambda: FakeGeminiClient()  # type: ignore[method-assign]
-    coord1 = AIProviderCoordinator(cfg, bedrock=b1, gemini=g1, fallback=FallbackProvider(cfg))
-    test_env["app"].dependency_overrides[get_ai_coordinator] = lambda: coord1
-
     csrf = login_client(client, "donor@saffron.local")
+
+    # Case 1: Gemini succeeds cleanly -> READY_GEMINI, safe_to_eat absent, AVAILABLE
+    g1 = GeminiVisionProvider(cfg)
+    g1._create_client = lambda: FakeGeminiClient("ok")  # type: ignore[method-assign]
+    test_env["app"].dependency_overrides[get_ai_coordinator] = lambda: AIProviderCoordinator(
+        cfg, gemini=g1, fallback=FallbackProvider(cfg)
+    )
     d1 = _create_and_upload(client, csrf, _base_payload(now))
     r1 = client.post(f"/api/v1/donations/{d1}/submit", headers={"X-CSRF-Token": csrf})
     assert r1.status_code == 200
     ai1 = r1.json()["latest_ai_analysis"]
-    assert ai1["status"] == "READY_BEDROCK"
+    assert ai1["status"] == "READY_GEMINI"
     assert "safe_to_eat" not in ai1
     assert r1.json()["status"] == "AVAILABLE"
 
-    # Case 2: Bedrock times out -> Gemini failover flags concern -> HOLD_REVIEW
-    b2 = BedrockVisionProvider(cfg)
-    b2._create_client = lambda: FakeBedrockClient("slow")  # type: ignore[method-assign]
+    # Case 2: Gemini flags concern -> HOLD_REVIEW (PENDING_REVIEW, R-AI-CONCERN)
     g2 = GeminiVisionProvider(cfg)
-    g2._create_client = lambda: FakeGeminiClient(flag_concern=True)  # type: ignore[method-assign]
-    coord2 = AIProviderCoordinator(cfg, bedrock=b2, gemini=g2, fallback=FallbackProvider(cfg))
-    test_env["app"].dependency_overrides[get_ai_coordinator] = lambda: coord2
-
+    g2._create_client = lambda: FakeGeminiClient("flag")  # type: ignore[method-assign]
+    test_env["app"].dependency_overrides[get_ai_coordinator] = lambda: AIProviderCoordinator(
+        cfg, gemini=g2, fallback=FallbackProvider(cfg)
+    )
     d2 = _create_and_upload(client, csrf, _base_payload(now))
     r2 = client.post(f"/api/v1/donations/{d2}/submit", headers={"X-CSRF-Token": csrf})
     assert r2.status_code == 200
@@ -285,18 +258,17 @@ def test_bedrock_gemini_failover_and_timeout_safety(client: TestClient, test_env
     assert r2.json()["status"] == "PENDING_REVIEW"
     assert "R-AI-CONCERN" in r2.json()["latest_review"]["rule_ids"]
 
-    # Case 3: Both Bedrock and Gemini fail -> FALLBACK, rules still decide (AVAILABLE)
-    b3 = BedrockVisionProvider(cfg)
-    b3._create_client = lambda: FakeBedrockClient("error")  # type: ignore[method-assign]
-    g3 = GeminiVisionProvider(cfg)
-    g3._create_client = lambda: FakeGeminiClient(fail=True)  # type: ignore[method-assign]
-    coord3 = AIProviderCoordinator(cfg, bedrock=b3, gemini=g3, fallback=FallbackProvider(cfg))
-    test_env["app"].dependency_overrides[get_ai_coordinator] = lambda: coord3
-
-    d3 = _create_and_upload(client, csrf, _base_payload(now))
-    r3 = client.post(f"/api/v1/donations/{d3}/submit", headers={"X-CSRF-Token": csrf})
-    assert r3.status_code == 200
-    ai3 = r3.json()["latest_ai_analysis"]
-    assert ai3["status"] == "FALLBACK"
-    assert ai3["short_description"] == "No visual analysis performed"
-    assert r3.json()["status"] == "AVAILABLE"
+    # Case 3: Gemini times out or errors -> FALLBACK, rules still decide (AVAILABLE)
+    for mode in ("slow", "error"):
+        g3 = GeminiVisionProvider(cfg)
+        g3._create_client = lambda m=mode: FakeGeminiClient(m)  # type: ignore[method-assign]
+        test_env["app"].dependency_overrides[get_ai_coordinator] = lambda gm=g3: AIProviderCoordinator(
+            cfg, gemini=gm, fallback=FallbackProvider(cfg)
+        )
+        d3 = _create_and_upload(client, csrf, _base_payload(now))
+        r3 = client.post(f"/api/v1/donations/{d3}/submit", headers={"X-CSRF-Token": csrf})
+        assert r3.status_code == 200
+        ai3 = r3.json()["latest_ai_analysis"]
+        assert ai3["status"] == "FALLBACK"
+        assert ai3["short_description"] == "No visual analysis performed"
+        assert r3.json()["status"] == "AVAILABLE"

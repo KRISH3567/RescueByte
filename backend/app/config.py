@@ -49,15 +49,10 @@ class Settings(BaseSettings):
     display_timezone: str = "Asia/Kolkata"
     timeout_sweep_interval_seconds: int = 15
 
-    # Dual Cloud Vision AI (FR-03)
-    ai_provider: Literal["auto", "bedrock", "gemini", "fallback"] = "auto"
+    # Cloud Vision AI (FR-03 — Google Gemini API + Offline Fallback)
+    ai_provider: Literal["auto", "gemini", "fallback"] = "auto"
     ai_timeout_seconds: float = 15.0
     ai_version: str = "advisory-v1"
-    aws_region: str = "us-east-1"
-    bedrock_model_id: str = "global.amazon.nova-2-lite-v1:0"
-    aws_bearer_token_bedrock: str = Field(default="")
-    aws_access_key_id: str = Field(default="")
-    aws_secret_access_key: str = Field(default="")
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_api_key: str = Field(default="")
 

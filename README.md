@@ -2,7 +2,7 @@
 
 RescueByte moves surplus food from hotels, bakeries, restaurants, and event venues to nearby verified NGOs, orphanages, and community kitchens before food runs out of time.
 
-- **AI Boundary:** Visual AI (`Amazon Bedrock Nova 2 Lite` primary -> `Google Gemini` failover -> `Fallback`) is advisory only. It can trigger an admin hold; it never certifies food as safe to eat or skips mandatory physical inspection.
+- **AI Boundary:** Visual AI (`Google Gemini API` -> `Fallback`) is advisory only. It can trigger an admin hold; it never certifies food as safe to eat or skips mandatory physical inspection.
 - **Rules Engine:** Eligibility rules, temperature limits, Haversine 5 km straight-line matching, ETA timeouts, and single-use pickup codes run deterministically on any standard CPU-only Windows laptop (`ML unavailable: rules-based mode`).
 
 ## Quick Start (Windows PowerShell)
@@ -11,11 +11,8 @@ RescueByte moves surplus food from hotels, bakeries, restaurants, and event venu
 ```powershell
 Copy-Item .env.example .env
 ```
-Edit `.env` if you want live Dual Cloud Vision AI (leave blank for honest `FALLBACK` mode):
-- `AI_PROVIDER=auto`
-- `AWS_REGION=us-east-1`
-- `BEDROCK_MODEL_ID=global.amazon.nova-2-lite-v1:0`
-- `AWS_BEARER_TOKEN_BEDROCK=<your-bedrock-api-key>`
+Edit `.env` to set your Google Gemini API key (leave blank for honest `FALLBACK` mode):
+- `AI_PROVIDER=gemini`
 - `GEMINI_MODEL=gemini-3.5-flash-lite`
 - `GEMINI_API_KEY=<your-gemini-api-key>`
 
@@ -52,6 +49,5 @@ cd frontend
 npm run typecheck
 npm run lint
 npm run build
-$env:PLAYWRIGHT_BROWSERS_PATH="D:\DevCaches\playwright"
 npm run test:e2e
 ```

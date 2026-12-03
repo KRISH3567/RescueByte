@@ -109,11 +109,9 @@ export interface DashboardSummaryDto {
 }
 
 export interface ModelStatusDto {
-  status: "READY_BEDROCK" | "READY_GEMINI" | "FALLBACK" | "ERROR";
+  status: "READY_GEMINI" | "FALLBACK" | "ERROR";
   ai_provider_mode: string;
   active_provider: string;
-  bedrock_configured: boolean;
-  bedrock_model: string;
   gemini_configured: boolean;
   gemini_model: string;
   ml_status: string;

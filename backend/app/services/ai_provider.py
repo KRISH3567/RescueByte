@@ -1,16 +1,13 @@
-"""Dual Cloud Vision AI layer: Amazon Bedrock Nova 2 Lite -> Google Gemini -> Offline Fallback."""
+"""Cloud Vision AI layer: Google Gemini API -> Offline Fallback (advisory only)."""
 
 from abc import ABC, abstractmethod
 import asyncio
 import json
 import logging
-import os
 from pathlib import Path
 import time
 from typing import Any
 
-import boto3
-from botocore.config import Config as BotoConfig
 from google import genai
 from google.genai import types as genai_types
 
@@ -93,71 +90,6 @@ class FallbackProvider(AIProvider):
         )
 
 
-class BedrockVisionProvider(AIProvider):
-    name = "bedrock"
-
-    def __init__(self, settings: Settings) -> None:
-        self.settings = settings
-
-    def is_configured(self) -> bool:
-        return bool(
-            self.settings.aws_bearer_token_bedrock.strip()
-            or (self.settings.aws_access_key_id.strip() and self.settings.aws_secret_access_key.strip())
-        )
-
-    def _create_client(self):
-        # Explicitly export Bedrock API bearer token from .env into os.environ before boto3.client()
-        if self.settings.aws_bearer_token_bedrock.strip():
-            os.environ["AWS_BEARER_TOKEN_BEDROCK"] = self.settings.aws_bearer_token_bedrock.strip()
-        if self.settings.aws_access_key_id.strip() and self.settings.aws_secret_access_key.strip():
-            os.environ["AWS_ACCESS_KEY_ID"] = self.settings.aws_access_key_id.strip()
-            os.environ["AWS_SECRET_ACCESS_KEY"] = self.settings.aws_secret_access_key.strip()
-        boto_cfg = BotoConfig(
-            read_timeout=int(self.settings.ai_timeout_seconds),
-            connect_timeout=4,
-            retries={"max_attempts": 1},
-        )
-        return boto3.client("bedrock-runtime", region_name=self.settings.aws_region, config=boto_cfg)
-
-    def analyze_sync(self, image_bytes: bytes, image_format: str, donor_facts: dict[str, Any]) -> AIAnalysisResult:
-        if not self.is_configured():
-            raise RuntimeError("Bedrock credentials not configured")
-        t0 = time.monotonic()
-        client = self._create_client()
-        fmt = "jpeg" if image_format.lower() in ("jpg", "jpeg") else image_format.lower()
-        response = client.converse(
-            modelId=self.settings.bedrock_model_id,
-            system=[{"text": ADVISORY_SYSTEM_PROMPT}],
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {"text": _build_user_prompt(donor_facts)},
-                        {"image": {"format": fmt, "source": {"bytes": image_bytes}}},
-                    ],
-                }
-            ],
-            inferenceConfig={"maxTokens": 450},
-        )
-        content_blocks = response.get("output", {}).get("message", {}).get("content", [])
-        raw_text = "".join(b.get("text", "") for b in content_blocks if isinstance(b, dict))
-        parsed = _parse_advisory_json(raw_text)
-        flags = [str(x) for x in parsed.get("visible_concern_flags", [])]
-        elapsed_ms = int((time.monotonic() - t0) * 1000)
-        return AIAnalysisResult(
-            status="READY_BEDROCK",
-            provider="bedrock",
-            model=self.settings.bedrock_model_id,
-            version=self.settings.ai_version,
-            food_labels=[str(x) for x in parsed.get("food_labels", [])][:10],
-            short_description=str(parsed.get("short_description", "Visual advisory summary generated.")),
-            visible_concern_flags=flags,
-            requires_human_review=bool(parsed.get("requires_human_review", bool(flags))),
-            confidence=float(parsed["confidence"]) if parsed.get("confidence") is not None else None,
-            processing_ms=elapsed_ms,
-        )
-
-
 class GeminiVisionProvider(AIProvider):
     name = "gemini"
 
@@ -208,30 +140,23 @@ class GeminiVisionProvider(AIProvider):
 
 
 class AIProviderCoordinator:
-    """Routes visual analysis across Bedrock -> Gemini -> Fallback off the event loop."""
+    """Routes visual analysis across Gemini -> Fallback off the event loop."""
 
     def __init__(
         self,
         settings: Settings,
         *,
-        bedrock: BedrockVisionProvider | None = None,
         gemini: GeminiVisionProvider | None = None,
         fallback: FallbackProvider | None = None,
     ) -> None:
         self.settings = settings
-        self.bedrock = bedrock or BedrockVisionProvider(settings)
         self.gemini = gemini or GeminiVisionProvider(settings)
         self.fallback = fallback or FallbackProvider(settings)
 
     def _provider_chain(self) -> list[AIProvider]:
-        mode = self.settings.ai_provider
-        if mode == "fallback":
+        if self.settings.ai_provider == "fallback":
             return [self.fallback]
-        if mode == "bedrock":
-            return [self.bedrock, self.fallback]
-        if mode == "gemini":
-            return [self.gemini, self.fallback]
-        return [self.bedrock, self.gemini, self.fallback]
+        return [self.gemini, self.fallback]
 
     async def analyze_photo(
         self,

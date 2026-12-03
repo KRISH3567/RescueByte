@@ -15,27 +15,17 @@ router = APIRouter(tags=["system"])
 
 
 def compute_model_status(settings: Settings) -> dict[str, object]:
-    has_bedrock = bool(
-        settings.aws_bearer_token_bedrock.strip()
-        or (settings.aws_access_key_id.strip() and settings.aws_secret_access_key.strip())
-    )
     has_gemini = bool(settings.gemini_api_key.strip())
     mode = settings.ai_provider
 
     if mode == "fallback":
         status = "FALLBACK"
         active_provider = "fallback"
-    elif mode == "bedrock":
-        status = "READY_BEDROCK" if has_bedrock else "ERROR"
-        active_provider = "bedrock" if has_bedrock else "fallback"
     elif mode == "gemini":
         status = "READY_GEMINI" if has_gemini else "ERROR"
         active_provider = "gemini" if has_gemini else "fallback"
     else:  # auto
-        if has_bedrock:
-            status = "READY_BEDROCK"
-            active_provider = "bedrock"
-        elif has_gemini:
+        if has_gemini:
             status = "READY_GEMINI"
             active_provider = "gemini"
         else:
@@ -46,8 +36,6 @@ def compute_model_status(settings: Settings) -> dict[str, object]:
         "status": status,
         "ai_provider_mode": mode,
         "active_provider": active_provider,
-        "bedrock_configured": has_bedrock,
-        "bedrock_model": settings.bedrock_model_id,
         "gemini_configured": has_gemini,
         "gemini_model": settings.gemini_model,
         "ml_status": "ML unavailable: rules-based mode",

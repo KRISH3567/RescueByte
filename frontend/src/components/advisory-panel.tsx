@@ -4,7 +4,7 @@ import { AlertTriangle, Eye, ShieldAlert } from "lucide-react";
 
 export interface AIAnalysisDto {
   id: number;
-  status: "READY_BEDROCK" | "READY_GEMINI" | "FALLBACK" | "ERROR";
+  status: "READY_GEMINI" | "FALLBACK" | "ERROR";
   provider: string;
   model: string;
   version: string;

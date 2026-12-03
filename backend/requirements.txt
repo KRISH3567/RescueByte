@@ -10,7 +10,6 @@ python-multipart>=0.0.12,<1.0.0
 pillow>=11.0.0,<13.0.0
 qrcode[pil]>=8.0,<9.0
 tzdata>=2024.1,<2028.0
-boto3>=1.39.0,<2.0.0
 google-genai>=1.0.0,<2.0.0
 pytest>=8.3.0,<10.0.0
 httpx>=0.27.0,<1.0.0

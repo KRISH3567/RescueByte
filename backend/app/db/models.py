@@ -164,7 +164,7 @@ class AIAnalysis(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     donation_id: Mapped[int] = mapped_column(ForeignKey("donations.id"), nullable=False, index=True)
-    status: Mapped[str] = mapped_column(String(32), nullable=False)  # READY_BEDROCK | READY_GEMINI | FALLBACK | ERROR
+    status: Mapped[str] = mapped_column(String(32), nullable=False)  # READY_GEMINI | FALLBACK | ERROR
     provider: Mapped[str] = mapped_column(String(48), nullable=False)
     model: Mapped[str] = mapped_column(String(120), nullable=False)
     version: Mapped[str] = mapped_column(String(32), nullable=False)

@@ -26,9 +26,9 @@
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #0D0C0A;
-  --bg-surface: #151310;
-  --bg-subtle: #1D1A16;
+  --bg-canvas: #080706;
+  --bg-surface: #12100E;
+  --bg-subtle: #1A1714;
   --text-primary: #F3EFE6;
   --text-secondary: #A8A095;
   --accent-bronze: #C9A461;

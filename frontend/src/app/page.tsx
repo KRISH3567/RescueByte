@@ -103,29 +103,29 @@ export default function OverviewPage() {
     <AppShell allowPublic onLiveRefresh={loadData}>
       <div className="space-y-8">
         {/* Atmospheric Food-Photography Hero with Bespoke Emblem & What RescueByte Does */}
-        <section className="surface-panel relative overflow-hidden rounded-2xl p-6 sm:p-10">
+        <section className="surface-panel relative overflow-hidden rounded-2xl bg-[#080706] p-6 sm:p-10">
           {/* Overlapped Merged Darkroom Culinary Background Layers */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <img
               src="/images/backdrop-harvest.webp"
               alt=""
-              className="absolute inset-y-0 left-0 h-full w-full object-cover opacity-[0.34] sm:w-[70%]"
+              className="absolute inset-y-0 left-0 h-full w-full object-cover opacity-[0.68] brightness-[0.84] contrast-[1.12] sm:w-[68%]"
               style={{
-                maskImage: "linear-gradient(108deg, rgba(0,0,0,0.95) 22%, rgba(0,0,0,0) 88%)",
-                WebkitMaskImage: "linear-gradient(108deg, rgba(0,0,0,0.95) 22%, rgba(0,0,0,0) 88%)",
+                maskImage: "linear-gradient(104deg, rgba(0,0,0,0.85) 18%, rgba(0,0,0,0.95) 52%, rgba(0,0,0,0) 94%)",
+                WebkitMaskImage: "linear-gradient(104deg, rgba(0,0,0,0.85) 18%, rgba(0,0,0,0.95) 52%, rgba(0,0,0,0) 94%)",
               }}
             />
             <img
               src="/images/backdrop-kitchen.webp"
               alt=""
-              className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-[0.45] mix-blend-lighten sm:w-[68%]"
+              className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-[0.76] brightness-[0.86] contrast-[1.12] mix-blend-screen sm:w-[68%]"
               style={{
-                maskImage: "linear-gradient(252deg, rgba(0,0,0,0.96) 24%, rgba(0,0,0,0) 86%)",
-                WebkitMaskImage: "linear-gradient(252deg, rgba(0,0,0,0.96) 24%, rgba(0,0,0,0) 86%)",
+                maskImage: "linear-gradient(256deg, rgba(0,0,0,0.98) 28%, rgba(0,0,0,0.65) 62%, rgba(0,0,0,0) 94%)",
+                WebkitMaskImage: "linear-gradient(256deg, rgba(0,0,0,0.98) 28%, rgba(0,0,0,0.65) 62%, rgba(0,0,0,0) 94%)",
               }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0D0C0A]/94 via-[#0D0C0A]/76 to-[#0D0C0A]/30" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0D0C0A]/85 via-transparent to-[#0D0C0A]/40" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#070605]/88 via-[#070605]/55 to-[#070605]/20" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#070605]/80 via-transparent to-[#070605]/35" />
           </div>
 
           <div className="relative z-10 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">

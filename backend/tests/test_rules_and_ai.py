@@ -14,6 +14,8 @@ from app.services.ai_provider import (
     AIProviderCoordinator,
     FallbackProvider,
     GeminiVisionProvider,
+    _build_user_prompt,
+    _filter_open_scan_flags,
 )
 from tests.conftest import login_client
 
@@ -272,3 +274,15 @@ def test_gemini_vision_and_timeout_fallback_safety(client: TestClient, test_env)
         assert ai3["status"] == "FALLBACK"
         assert ai3["short_description"] == "No visual analysis performed"
         assert r3.json()["status"] == "AVAILABLE"
+
+
+def test_open_photo_scan_allows_single_fresh_items_without_donor_mismatch():
+    prompt = _build_user_prompt({"open_scan": True})
+    assert "Open standalone photo safety" in prompt
+    assert "fresh fruits" in prompt
+    assert "bakery items" in prompt
+
+    # Spurious mismatch / missing-metadata flags stripped for open scans; real rot/mold kept
+    assert _filter_open_scan_flags(["mismatch with donor facts", "missing packaging"], True) == []
+    assert _filter_open_scan_flags(["mismatch with donor facts", "visible rot"], True) == ["visible rot"]
+    assert _filter_open_scan_flags(["mismatch with donor facts"], False) == ["mismatch with donor facts"]

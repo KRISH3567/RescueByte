@@ -47,14 +47,35 @@ def _parse_advisory_json(raw_text: str) -> dict[str, Any]:
 
 
 def _build_user_prompt(donor_facts: dict[str, Any]) -> str:
+    if donor_facts.get("open_scan"):
+        hint_line = f"- Optional hint: {donor_facts['food_name']}\n" if donor_facts.get("food_name") else ""
+        return (
+            "Open standalone photo safety & freshness check (there are NO pre-declared donor facts; "
+            "NEVER flag 'mismatch with donor facts', missing description, or unpackaged whole produce/bakery items).\n"
+            "Any clean, fresh, edible food item is good to list: fresh fruits (apples, bananas, citrus, etc.), "
+            "fresh vegetables, bakery items (bread, loaves, rolls, pastries), packaged groceries, and prepared meals.\n"
+            "Return visible_concern_flags: [] and requires_human_review: false if the food looks fresh, intact, and edible.\n"
+            "ONLY add concise strings to visible_concern_flags if you clearly see actual food defects or safety hazards "
+            "(such as rot, mold, visible decay, severe bruising, insects/pests, contamination, damaged/spoiled food, or non-food items).\n"
+            f"{hint_line}"
+            "Respond with JSON only."
+        )
     return (
-        "Donor-declared facts (for cross-check only; visual evidence is advisory):\n"
+        "Donor-declared facts (for cross-check only; visual evidence is advisory; "
+        "whole uncut fruits, vegetables, and fresh bakery bread do not require sealed foil trays):\n"
         f"- Food name: {donor_facts.get('food_name', '')}\n"
         f"- Category: {donor_facts.get('category', '')}\n"
         f"- Storage form: {donor_facts.get('storage_form', '')}\n"
         f"- Packaging condition: {donor_facts.get('packaging_condition', '')}\n"
         "Respond with JSON only."
     )
+
+
+def _filter_open_scan_flags(flags: list[str], is_open_scan: bool) -> list[str]:
+    if not is_open_scan:
+        return flags
+    meta_terms = ("mismatch", "donor fact", "no description", "not declared", "missing food name", "missing packaging")
+    return [f for f in flags if not any(term in f.lower() for term in meta_terms)]
 
 
 class AIProvider(ABC):
@@ -123,7 +144,9 @@ class GeminiVisionProvider(AIProvider):
         )
         raw_text = response.text or ""
         parsed = _parse_advisory_json(raw_text)
-        flags = [str(x) for x in parsed.get("visible_concern_flags", [])]
+        raw_flags = [str(x) for x in parsed.get("visible_concern_flags", [])]
+        flags = _filter_open_scan_flags(raw_flags, bool(donor_facts.get("open_scan")))
+        requires_review = bool(flags) if donor_facts.get("open_scan") else bool(parsed.get("requires_human_review", bool(flags)))
         elapsed_ms = int((time.monotonic() - t0) * 1000)
         return AIAnalysisResult(
             status="READY_GEMINI",
@@ -133,7 +156,7 @@ class GeminiVisionProvider(AIProvider):
             food_labels=[str(x) for x in parsed.get("food_labels", [])][:10],
             short_description=str(parsed.get("short_description", "Visual advisory summary generated.")),
             visible_concern_flags=flags,
-            requires_human_review=bool(parsed.get("requires_human_review", bool(flags))),
+            requires_human_review=requires_review,
             confidence=float(parsed["confidence"]) if parsed.get("confidence") is not None else None,
             processing_ms=elapsed_ms,
         )

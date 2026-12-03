@@ -188,10 +188,13 @@ async def public_photo_check(
         stripped.save(out_buf, format=fmt, **save_kwargs)
 
     coordinator = AIProviderCoordinator(settings)
+    donor_facts: dict[str, object] = {"open_scan": True}
+    if food_hint and food_hint.strip():
+        donor_facts["food_name"] = food_hint.strip()
     result = await coordinator.analyze_bytes(
         image_bytes=out_buf.getvalue(),
         image_format=ext,
-        donor_facts={"food_name": (food_hint or "Public uploaded food tray").strip()},
+        donor_facts=donor_facts,
     )
     return {
         "status": result.status,

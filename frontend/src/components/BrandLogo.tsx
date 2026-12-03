@@ -1,33 +1,41 @@
 import Link from "next/link";
 
 interface BrandLogoProps {
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md";
+  tone?: "dark" | "light";
   href?: string;
 }
 
-export function BrandLogo({ size = "md", href = "/" }: BrandLogoProps) {
-  const iconPx = size === "sm" ? 24 : size === "lg" ? 44 : 28;
-  const wordmarkCls =
-    size === "sm"
-      ? "font-display text-[17px] tracking-tight text-[#0F172A]"
-      : size === "lg"
-        ? "font-display text-2xl tracking-tight text-[#0F172A]"
-        : "font-display text-[20px] tracking-tight text-[#0F172A]";
+export function BrandLogo({ size = "md", tone = "dark", href = "/" }: BrandLogoProps) {
+  const iconPx = size === "sm" ? 24 : 28;
+  const textColor = tone === "light" ? "text-[#F8F9F8]" : "text-[#141917]";
 
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-2.5 text-[#0F172A] hover:opacity-90"
+      className={`inline-flex items-center gap-2.5 ${textColor} hover:opacity-85`}
     >
       <img
         src="/images/rescuebyte-logo.png"
-        alt="RescueByte logo"
+        alt="RescueByte mark"
         width={iconPx}
         height={iconPx}
-        className="shrink-0 object-contain"
+        className={
+          tone === "light"
+            ? "shrink-0 rounded-md bg-white object-contain p-0.5"
+            : "shrink-0 rounded-md object-contain"
+        }
         style={{ width: iconPx, height: iconPx }}
       />
-      <span className={wordmarkCls}>RescueByte</span>
+      <span
+        className={
+          size === "sm"
+            ? "font-display font-bold text-[17px] tracking-[-0.025em]"
+            : "font-display font-bold text-[20px] tracking-[-0.025em]"
+        }
+      >
+        RescueByte
+      </span>
     </Link>
   );
 }

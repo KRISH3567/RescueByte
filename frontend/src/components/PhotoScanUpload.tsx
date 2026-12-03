@@ -147,33 +147,39 @@ export function PhotoScanUpload({
   };
 
   return (
-    <section className="surface-panel rounded-xl p-5 sm:p-6">
-      <div className="space-y-1.5">
-        <h2 className="text-base font-medium text-[#0F172A]">{title}</h2>
-        {!compact && <p className="text-sm leading-relaxed text-[#475569]">{subtitle}</p>}
+    <section className="rounded-xl border border-dashed border-[#C7C2B8] bg-white p-6">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold text-[#141917]">{title}</h2>
+        {!compact && <p className="text-xs leading-relaxed text-[#4A554E]">{subtitle}</p>}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            setCameraNotice("");
-            setCameraOpen((v) => !v);
-          }}
-          className="btn-primary inline-flex min-h-10 items-center gap-2 rounded-lg pl-3.5 pr-4 text-sm font-semibold"
-        >
-          {cameraOpen ? <X className="h-4 w-4" strokeWidth={1.75} /> : <Camera className="h-4 w-4" strokeWidth={1.75} />}
-          {cameraOpen ? "Close camera" : "Scan photo"}
-        </button>
+      <div className="mt-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setCameraNotice("");
+              setCameraOpen((v) => !v);
+            }}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824]"
+          >
+            {cameraOpen ? <X className="h-4 w-4 text-white" strokeWidth={1.75} /> : <Camera className="h-4 w-4 text-white" strokeWidth={1.75} />}
+            {cameraOpen ? "Close camera" : "Scan photo"}
+          </button>
 
-        <button
-          type="button"
-          onClick={() => uploadInputRef.current?.click()}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] pl-3.5 pr-4 text-sm font-medium text-[#0F172A] hover:border-[#14532D] hover:bg-[#F8FAFC]"
-        >
-          <Upload className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} />
-          Upload photo
-        </button>
+          <button
+            type="button"
+            onClick={() => uploadInputRef.current?.click()}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D8D4CC] bg-white px-4 text-sm font-medium text-[#141917] hover:border-[#134E32]"
+          >
+            <Upload className="h-4 w-4 text-[#4A554E]" strokeWidth={1.75} />
+            Upload photo
+          </button>
+        </div>
+
+        <p className="mt-3 text-xs text-[#6E7872]">
+          EXIF GPS stripped automatically before advisory screening.
+        </p>
       </div>
 
       <input
@@ -293,16 +299,7 @@ export function PhotoScanUpload({
             )}
           </div>
           </motion.div>
-        ) : (
-          <motion.p
-            key="hint"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-4 text-xs text-[#475569]"
-          >
-            Accepts JPEG, PNG, or WebP images. Location metadata is removed automatically on upload.
-          </motion.p>
-        )}
+        ) : null}
       </AnimatePresence>
 
       {attachError && (

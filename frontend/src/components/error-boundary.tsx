@@ -23,15 +23,15 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="mx-auto my-12 max-w-lg rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] p-6">
-          <h2 className="font-display text-xl text-[#0F172A]">Display recovery needed</h2>
-          <p className="mt-2 text-sm text-[#475569]">
+        <div className="mx-auto my-12 max-w-lg rounded-xl border border-[#D8D4CC] bg-[#FFFFFF] p-6">
+          <h2 className="text-xl font-semibold tracking-[-0.015em] text-[#141917]">Display recovery needed</h2>
+          <p className="mt-2 text-sm text-[#4A554E]">
             {this.state.message}
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 inline-flex items-center rounded-lg bg-[#14532D] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+            className="mt-5 inline-flex items-center rounded-lg bg-[#134E32] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
           >
             Reload RescueByte
           </button>

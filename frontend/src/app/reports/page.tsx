@@ -64,10 +64,10 @@ export default function ReportsPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E2DC] pb-5">
           <div>
-            <h1 className="font-display text-3xl text-[#0F172A]">Impact and daily report</h1>
-            <p className="mt-1.5 text-sm text-[#475569]">
+            <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">Impact and daily report</h1>
+            <p className="mt-1.5 text-sm text-[#4A554E]">
               Calculated directly from recorded batch deliveries and physical weights.
             </p>
           </div>
@@ -83,22 +83,22 @@ export default function ReportsPage() {
               aria-label="Report timezone"
               value={tz}
               onChange={(e) => setTz(e.target.value)}
-              className="h-10 bg-[#FFFFFF] px-3 text-sm text-[#0F172A]"
+              className="h-10 bg-[#FFFFFF] px-3 text-sm text-[#141917]"
             >
               <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
               <option value="UTC">UTC</option>
             </select>
             <a
               href={`${API_BASE}/api/v1/reports/eod.csv?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#0F172A] hover:border-[rgba(247,243,234,0.34)]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D8D4CC] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#141917] hover:border-[rgba(247,243,234,0.34)]"
             >
-              <Download className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
+              <Download className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
               Export CSV
             </a>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#14532D] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#134E32] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
             >
               <Printer className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               Print
@@ -113,28 +113,28 @@ export default function ReportsPage() {
         )}
 
         {summary && (
-          <dl className="grid grid-cols-2 gap-6 border-b border-[#E2E8F0] pb-6 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-6 border-b border-[#E5E2DC] pb-6 sm:grid-cols-4">
             <div className="min-w-0">
-              <dt className="text-xs text-[#475569]">Total rescued (measured)</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#0F172A] tabular-nums">
+              <dt className="text-xs text-[#4A554E]">Total rescued (measured)</dt>
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#141917] tabular-nums">
                 {summary.rescued_weight_kg.toFixed(1)} kg
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-[#475569]">Estimated servings</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#0F172A] tabular-nums">
+              <dt className="text-xs text-[#4A554E]">Estimated servings</dt>
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#141917] tabular-nums">
                 {summary.estimated_servings.toFixed(0)}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-[#475569]">Rejection rate</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#0F172A] tabular-nums">
+              <dt className="text-xs text-[#4A554E]">Rejection rate</dt>
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#141917] tabular-nums">
                 {summary.rejection_rate !== null ? `${(summary.rejection_rate * 100).toFixed(0)}%` : "—"}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-[#475569]">Median claim-to-delivery</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#14532D] tabular-nums">
+              <dt className="text-xs text-[#4A554E]">Median claim-to-delivery</dt>
+              <dd className="mt-1 text-2xl font-medium tracking-tight text-[#134E32] tabular-nums">
                 {summary.median_claim_to_delivery_min !== null ? `${summary.median_claim_to_delivery_min} min` : "—"}
               </dd>
             </div>
@@ -142,18 +142,18 @@ export default function ReportsPage() {
         )}
 
         {report && (
-          <section className="surface-panel rounded-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] px-5 py-4 text-sm">
-              <h2 className="font-medium text-[#0F172A]">
+          <section className="border border-[#E5E2DC] bg-white rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DC] px-5 py-4 text-sm">
+              <h2 className="font-medium text-[#141917]">
                 Daily ledger ({report.date}, {report.timezone})
               </h2>
-              <span className="text-xs text-[#475569] tabular-nums">
+              <span className="text-xs text-[#4A554E] tabular-nums">
                 {report.totals.completed_rescues} completed rescues, {report.totals.total_rescued_kg} kg total
               </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E2E8F0] text-xs text-[#475569]">
+                <thead className="border-b border-[#E5E2DC] text-xs text-[#4A554E]">
                   <tr>
                     <th className="px-5 py-3 font-medium">Food item</th>
                     <th className="px-5 py-3 font-medium">Donor</th>
@@ -163,26 +163,26 @@ export default function ReportsPage() {
                     <th className="px-5 py-3 text-right font-medium">Received (kg)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E5E2DC]">
                   {report.rows.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-5 py-8 text-center text-[#475569]">
+                      <td colSpan={6} className="px-5 py-8 text-center text-[#4A554E]">
                         No activity recorded on {report.date} in {report.timezone}.
                       </td>
                     </tr>
                   ) : (
                     report.rows.map((r) => (
-                      <tr key={r.donation_id} className="hover:bg-[#F8FAFC]">
-                        <td className="px-5 py-3.5 font-medium text-[#0F172A]">{r.food_name}</td>
-                        <td className="px-5 py-3.5 text-[#475569]">{r.donor_name}</td>
-                        <td className="px-5 py-3.5 text-[#475569]">{r.ngo_name || "—"}</td>
+                      <tr key={r.donation_id} className="hover:bg-[#F6F5F0]">
+                        <td className="px-5 py-3.5 font-medium text-[#141917]">{r.food_name}</td>
+                        <td className="px-5 py-3.5 text-[#4A554E]">{r.donor_name}</td>
+                        <td className="px-5 py-3.5 text-[#4A554E]">{r.ngo_name || "—"}</td>
                         <td className="px-5 py-3.5">
                           <StatusBadge status={r.status} />
                         </td>
-                        <td className="px-5 py-3.5 text-right text-[#0F172A] tabular-nums">
+                        <td className="px-5 py-3.5 text-right text-[#141917] tabular-nums">
                           {r.declared_weight_kg.toFixed(1)}
                         </td>
-                        <td className="px-5 py-3.5 text-right text-[#0F172A] tabular-nums">
+                        <td className="px-5 py-3.5 text-right text-[#141917] tabular-nums">
                           {r.received_weight_kg.toFixed(1)}
                         </td>
                       </tr>

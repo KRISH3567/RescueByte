@@ -136,18 +136,18 @@ export default function DonationDetailPage() {
           {error}
         </div>
       ) : !donation ? (
-        <div className="surface-panel rounded-xl p-6 text-sm text-[#475569]">
+        <div className="border border-[#E5E2DC] bg-white rounded-xl p-6 text-sm text-[#4A554E]">
           Loading batch details...
         </div>
       ) : (
         <div className="space-y-8">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2DC] pb-5">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="font-display text-3xl text-[#0F172A]">{donation.food_name}</h1>
+                <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">{donation.food_name}</h1>
                 <StatusBadge status={donation.status} />
               </div>
-              <p className="text-sm text-[#475569] tabular-nums">
+              <p className="text-sm text-[#4A554E] tabular-nums">
                 {donation.donor_org_name}, {donation.weight_kg} kg {donation.diet_type} ({donation.storage_form.toLowerCase()})
               </p>
             </div>
@@ -162,9 +162,9 @@ export default function DonationDetailPage() {
                 <button
                   type="button"
                   onClick={openPrintableLabel}
-                  className="no-print inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#0F172A] hover:border-[rgba(247,243,234,0.34)]"
+                  className="no-print inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#D8D4CC] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#141917] hover:border-[rgba(247,243,234,0.34)]"
                 >
-                  <Printer className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
+                  <Printer className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
                   Print label
                 </button>
               )}
@@ -178,51 +178,51 @@ export default function DonationDetailPage() {
           )}
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <section className="space-y-5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-                <h2 className="text-lg font-medium text-[#0F172A]">Handling details</h2>
-                <span className="text-xs text-[#475569]">
+            <section className="space-y-5 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6 lg:col-span-2">
+              <div className="flex items-center justify-between border-b border-[#E5E2DC] pb-3">
+                <h2 className="text-lg font-medium text-[#141917]">Handling details</h2>
+                <span className="text-xs text-[#4A554E]">
                   {donation.facts_locked_at ? "Locked on claim" : "Donor supplied"}
                 </span>
               </div>
 
               <dl className="grid gap-4 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-[#475569]">Storage & temperature</dt>
-                  <dd className="mt-1 font-medium text-[#0F172A] tabular-nums">
+                  <dt className="text-xs text-[#4A554E]">Storage & temperature</dt>
+                  <dd className="mt-1 font-medium text-[#141917] tabular-nums">
                     {donation.storage_method}, {donation.temperature_unknown ? "unknown" : `${donation.temperature_c}°C`}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#475569]">Packaging & allergens</dt>
-                  <dd className="mt-1 font-medium text-[#0F172A]">
+                  <dt className="text-xs text-[#4A554E]">Packaging & allergens</dt>
+                  <dd className="mt-1 font-medium text-[#141917]">
                     {donation.packaging_condition} (allergens: {donation.allergens})
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#475569]">Area & distance</dt>
-                  <dd className="mt-1 font-medium text-[#0F172A] tabular-nums">
+                  <dt className="text-xs text-[#4A554E]">Area & distance</dt>
+                  <dd className="mt-1 font-medium text-[#141917] tabular-nums">
                     {donation.pickup_area_hint}
                     {donation.distance_km !== null ? `, ${formatDistanceKm(donation.distance_km)}` : ""}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#475569]">Exact pickup address</dt>
-                  <dd className="mt-1 font-medium text-[#14532D]">
+                  <dt className="text-xs text-[#4A554E]">Exact pickup address</dt>
+                  <dd className="mt-1 font-medium text-[#134E32]">
                     {donation.pickup_address || "Hidden until claimed by your NGO"}
                   </dd>
                 </div>
                 {donation.storage_form === "PACKAGED" && (
                   <>
                     <div>
-                      <dt className="text-xs text-[#475569]">Manufacturer & batch</dt>
-                      <dd className="mt-1 text-xs text-[#0F172A] tabular-nums">
+                      <dt className="text-xs text-[#4A554E]">Manufacturer & batch</dt>
+                      <dd className="mt-1 text-xs text-[#141917] tabular-nums">
                         {donation.manufacturer}, batch {donation.batch_number}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-[#475569]">Ingredients</dt>
-                      <dd className="mt-1 text-xs text-[#0F172A]">{donation.ingredients}</dd>
+                      <dt className="text-xs text-[#4A554E]">Ingredients</dt>
+                      <dd className="mt-1 text-xs text-[#141917]">{donation.ingredients}</dd>
                     </div>
                   </>
                 )}
@@ -237,44 +237,44 @@ export default function DonationDetailPage() {
                   />
                 </div>
               ) : (
-                <p className="rounded-lg bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#475569]">
+                <p className="rounded-lg bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#4A554E]">
                   No photo attached: {donation.no_photo_reason || "No reason provided"}
                 </p>
               )}
             </section>
 
-            <section className="space-y-4 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6">
-              <h2 className="border-b border-[#E2E8F0] pb-3 text-lg font-medium text-[#0F172A]">
+            <section className="space-y-4 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6">
+              <h2 className="border-b border-[#E5E2DC] pb-3 text-lg font-medium text-[#141917]">
                 Timeline (IST)
               </h2>
               <dl className="space-y-2.5 text-sm tabular-nums">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#475569]">Prepared</dt>
-                  <dd className="text-[#0F172A]">{formatIST(donation.prepared_at)}</dd>
+                  <dt className="text-[#4A554E]">Prepared</dt>
+                  <dd className="text-[#141917]">{formatIST(donation.prepared_at)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#475569]">Use-by</dt>
-                  <dd className="text-[#0F172A]">{formatIST(donation.use_by_at)}</dd>
+                  <dt className="text-[#4A554E]">Use-by</dt>
+                  <dd className="text-[#141917]">{formatIST(donation.use_by_at)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#475569]">Pickup deadline</dt>
-                  <dd className="text-[#0F172A]">{formatIST(donation.pickup_deadline)}</dd>
+                  <dt className="text-[#4A554E]">Pickup deadline</dt>
+                  <dd className="text-[#141917]">{formatIST(donation.pickup_deadline)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#475569]">Claimed</dt>
-                  <dd className="text-[#0F172A]">{formatIST(donation.claimed_at)}</dd>
+                  <dt className="text-[#4A554E]">Claimed</dt>
+                  <dd className="text-[#141917]">{formatIST(donation.claimed_at)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#475569]">Inspected</dt>
-                  <dd className="text-[#0F172A]">{formatIST(donation.inspected_at)}</dd>
+                  <dt className="text-[#4A554E]">Inspected</dt>
+                  <dd className="text-[#141917]">{formatIST(donation.inspected_at)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#475569]">Picked up</dt>
-                  <dd className="text-[#0F172A]">{formatIST(donation.picked_up_at)}</dd>
+                  <dt className="text-[#4A554E]">Picked up</dt>
+                  <dd className="text-[#141917]">{formatIST(donation.picked_up_at)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#475569]">Delivered</dt>
-                  <dd className="text-[#0F172A]">{formatIST(donation.delivered_at)}</dd>
+                  <dt className="text-[#4A554E]">Delivered</dt>
+                  <dd className="text-[#141917]">{formatIST(donation.delivered_at)}</dd>
                 </div>
               </dl>
             </section>
@@ -306,7 +306,7 @@ export default function DonationDetailPage() {
               <button
                 type="button"
                 onClick={submitDraft}
-                className="min-h-11 rounded-lg bg-[#14532D] px-6 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+                className="min-h-11 rounded-lg bg-[#134E32] px-6 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
               >
                 Submit draft for review
               </button>
@@ -331,11 +331,11 @@ export default function DonationDetailPage() {
           )}
 
           {isClaimingNgo && donation.status === "PICKED_UP" && (
-            <section className="space-y-4 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6">
-              <h2 className="text-lg font-medium text-[#0F172A]">Confirm NGO delivery receipt</h2>
+            <section className="space-y-4 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6">
+              <h2 className="text-lg font-medium text-[#141917]">Confirm NGO delivery receipt</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Received weight (kg)</span>
+                  <span className="font-medium text-[#141917]">Received weight (kg)</span>
                   <input
                     type="number"
                     step="0.1"
@@ -345,7 +345,7 @@ export default function DonationDetailPage() {
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Condition notes</span>
+                  <span className="font-medium text-[#141917]">Condition notes</span>
                   <input
                     type="text"
                     value={conditionNotes}
@@ -359,7 +359,7 @@ export default function DonationDetailPage() {
                 <button
                   type="button"
                   onClick={() => confirmDelivery("COMPLETED")}
-                  className="min-h-11 rounded-lg bg-[#14532D] px-5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+                  className="min-h-11 rounded-lg bg-[#134E32] px-5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
                 >
                   Confirm receipt
                 </button>
@@ -382,11 +382,11 @@ export default function DonationDetailPage() {
           )}
 
           {isClaimingNgo && donation.status === "COMPLETED" && (
-            <form onSubmit={saveDistribution} className="space-y-4 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6">
-              <h2 className="text-lg font-medium text-[#0F172A]">Record community distribution</h2>
+            <form onSubmit={saveDistribution} className="space-y-4 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-6">
+              <h2 className="text-lg font-medium text-[#141917]">Record community distribution</h2>
               <div className="grid gap-4 sm:grid-cols-3">
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Distributed qty (kg)</span>
+                  <span className="font-medium text-[#141917]">Distributed qty (kg)</span>
                   <input
                     type="number"
                     step="0.1"
@@ -397,7 +397,7 @@ export default function DonationDetailPage() {
                   />
                 </label>
                 <label className="block text-sm sm:col-span-2">
-                  <span className="font-medium text-[#0F172A]">Distribution area</span>
+                  <span className="font-medium text-[#141917]">Distribution area</span>
                   <input
                     type="text"
                     required
@@ -410,7 +410,7 @@ export default function DonationDetailPage() {
               </div>
               <button
                 type="submit"
-                className="min-h-11 rounded-lg bg-[#14532D] px-5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+                className="min-h-11 rounded-lg bg-[#134E32] px-5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
               >
                 Save distribution log
               </button>
@@ -419,7 +419,7 @@ export default function DonationDetailPage() {
 
           {isOwnerDonor &&
             ["DRAFT", "PENDING_REVIEW", "AVAILABLE", "CLAIMED", "INSPECTION_PASSED"].includes(donation.status) && (
-              <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+              <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-4">
                 <input
                   type="text"
                   value={cancelReason}
@@ -439,19 +439,19 @@ export default function DonationDetailPage() {
 
           {showLabel && labelData && (
             <section className="rounded-xl border border-[#D97706] bg-[#FFFFFF] p-6">
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-                <h2 className="text-lg font-medium text-[#0F172A]">
+              <div className="flex items-center justify-between border-b border-[#E5E2DC] pb-3">
+                <h2 className="text-lg font-medium text-[#141917]">
                   Printable handover label
                 </h2>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="no-print rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                  className="no-print rounded-lg bg-[#134E32] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
                 >
                   Print label
                 </button>
               </div>
-              <pre className="mt-3 whitespace-pre-wrap font-code text-xs text-[#0F172A]">
+              <pre className="mt-3 whitespace-pre-wrap font-code text-xs text-[#141917]">
                 {JSON.stringify(labelData, null, 2)}
               </pre>
             </section>

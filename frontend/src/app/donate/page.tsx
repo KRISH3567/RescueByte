@@ -142,9 +142,9 @@ export default function DonateFoodPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-8">
-        <div className="border-b border-[#E2E8F0] pb-5">
-          <h1 className="font-display text-3xl text-[#0F172A]">List surplus food</h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+        <div className="border-b border-[#E5E2DC] pb-5">
+          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">List surplus food</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[#4A554E]">
             Enter batch handling details and attach a photo. Exact pickup addresses stay private until an NGO claims the batch.
           </p>
         </div>
@@ -169,7 +169,7 @@ export default function DonateFoodPage() {
 
             {!photo && (
               <label className="block text-sm">
-                <span className="font-medium text-[#0F172A]">
+                <span className="font-medium text-[#141917]">
                   Reason if no photo is available (places batch in review)
                 </span>
                 <input
@@ -183,10 +183,10 @@ export default function DonateFoodPage() {
             )}
             {fieldErrors.photo && <span className="text-xs text-[#991B1B]">{fieldErrors.photo[0]}</span>}
 
-            <div className="surface-panel space-y-6 rounded-xl p-6">
+            <div className="border border-[#E5E2DC] bg-white space-y-6 rounded-xl p-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Food name *</span>
+                  <span className="font-medium text-[#141917]">Food name *</span>
                   <input
                     type="text"
                     required
@@ -198,7 +198,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Category *</span>
+                  <span className="font-medium text-[#141917]">Category *</span>
                   <input
                     type="text"
                     required
@@ -209,11 +209,11 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Diet type *</span>
+                  <span className="font-medium text-[#141917]">Diet type *</span>
                   <select
                     value={dietType}
                     onChange={(e) => setDietType(e.target.value as typeof dietType)}
-                    className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#0F172A]"
+                    className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#141917]"
                   >
                     <option value="vegetarian">Vegetarian</option>
                     <option value="vegan">Vegan</option>
@@ -223,11 +223,11 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Preparation type *</span>
+                  <span className="font-medium text-[#141917]">Preparation type *</span>
                   <select
                     value={storageForm}
                     onChange={(e) => setStorageForm(e.target.value as typeof storageForm)}
-                    className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#0F172A]"
+                    className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#141917]"
                   >
                     <option value="PREPARED">Prepared food</option>
                     <option value="PACKAGED">Packaged food</option>
@@ -235,7 +235,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Prepared time *</span>
+                  <span className="font-medium text-[#141917]">Prepared time *</span>
                   <input
                     type="datetime-local"
                     required
@@ -246,7 +246,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Use-by time *</span>
+                  <span className="font-medium text-[#141917]">Use-by time *</span>
                   <input
                     type="datetime-local"
                     required
@@ -258,11 +258,11 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Storage method *</span>
+                  <span className="font-medium text-[#141917]">Storage method *</span>
                   <select
                     value={storageMethod}
                     onChange={(e) => setStorageMethod(e.target.value as typeof storageMethod)}
-                    className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#0F172A]"
+                    className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#141917]"
                   >
                     <option value="cold">Cold-stored (at or below 7°C)</option>
                     <option value="ambient">Ambient room temperature</option>
@@ -272,7 +272,7 @@ export default function DonateFoodPage() {
 
                 <div className="text-sm">
                   <label className="block">
-                    <span className="font-medium text-[#0F172A]">Temperature (°C)</span>
+                    <span className="font-medium text-[#141917]">Temperature (°C)</span>
                     <input
                       type="number"
                       step="0.1"
@@ -282,7 +282,7 @@ export default function DonateFoodPage() {
                       className="mt-1.5 block h-11 w-full px-3 text-sm tabular-nums disabled:opacity-45"
                     />
                   </label>
-                  <label className="mt-2 inline-flex items-center gap-2 text-xs text-[#475569]">
+                  <label className="mt-2 inline-flex items-center gap-2 text-xs text-[#4A554E]">
                     <input
                       type="checkbox"
                       checked={tempUnknown}
@@ -293,7 +293,7 @@ export default function DonateFoodPage() {
                 </div>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Weight (kg) *</span>
+                  <span className="font-medium text-[#141917]">Weight (kg) *</span>
                   <input
                     type="number"
                     step="0.1"
@@ -306,7 +306,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Allergens *</span>
+                  <span className="font-medium text-[#141917]">Allergens *</span>
                   <input
                     type="text"
                     required
@@ -318,9 +318,9 @@ export default function DonateFoodPage() {
               </div>
 
               {storageForm === "PACKAGED" && (
-                <div className="grid gap-4 border-t border-[#E2E8F0] pt-5 sm:grid-cols-2">
+                <div className="grid gap-4 border-t border-[#E5E2DC] pt-5 sm:grid-cols-2">
                   <label className="block text-sm sm:col-span-2">
-                    <span className="font-medium text-[#0F172A]">Ingredients *</span>
+                    <span className="font-medium text-[#141917]">Ingredients *</span>
                     <input
                       type="text"
                       required
@@ -330,7 +330,7 @@ export default function DonateFoodPage() {
                     />
                   </label>
                   <label className="block text-sm">
-                    <span className="font-medium text-[#0F172A]">Manufacturer *</span>
+                    <span className="font-medium text-[#141917]">Manufacturer *</span>
                     <input
                       type="text"
                       required
@@ -340,7 +340,7 @@ export default function DonateFoodPage() {
                     />
                   </label>
                   <label className="block text-sm">
-                    <span className="font-medium text-[#0F172A]">Batch number *</span>
+                    <span className="font-medium text-[#141917]">Batch number *</span>
                     <input
                       type="text"
                       required
@@ -350,7 +350,7 @@ export default function DonateFoodPage() {
                     />
                   </label>
                   <label className="block text-sm">
-                    <span className="font-medium text-[#0F172A]">Original expiry *</span>
+                    <span className="font-medium text-[#141917]">Original expiry *</span>
                     <input
                       type="datetime-local"
                       required
@@ -362,9 +362,9 @@ export default function DonateFoodPage() {
                 </div>
               )}
 
-              <div className="grid gap-4 border-t border-[#E2E8F0] pt-5 sm:grid-cols-2">
+              <div className="grid gap-4 border-t border-[#E5E2DC] pt-5 sm:grid-cols-2">
                 <label className="block text-sm sm:col-span-2">
-                  <span className="font-medium text-[#0F172A]">Packaging condition *</span>
+                  <span className="font-medium text-[#141917]">Packaging condition *</span>
                   <input
                     type="text"
                     required
@@ -375,7 +375,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Exact pickup address *</span>
+                  <span className="font-medium text-[#141917]">Exact pickup address *</span>
                   <input
                     type="text"
                     required
@@ -386,7 +386,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Neighborhood or area *</span>
+                  <span className="font-medium text-[#141917]">Neighborhood or area *</span>
                   <input
                     type="text"
                     required
@@ -397,7 +397,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Latitude *</span>
+                  <span className="font-medium text-[#141917]">Latitude *</span>
                   <input
                     type="number"
                     step="any"
@@ -410,7 +410,7 @@ export default function DonateFoodPage() {
 
                 <div className="flex items-end gap-2">
                   <label className="block flex-1 text-sm">
-                    <span className="font-medium text-[#0F172A]">Longitude *</span>
+                    <span className="font-medium text-[#141917]">Longitude *</span>
                     <input
                       type="number"
                       step="any"
@@ -423,15 +423,15 @@ export default function DonateFoodPage() {
                   <button
                     type="button"
                     onClick={useBrowserLocation}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm font-medium text-[#0F172A] hover:border-[rgba(247,243,234,0.34)]"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#D8D4CC] bg-[#EFECE6] px-3.5 text-sm font-medium text-[#141917] hover:border-[rgba(247,243,234,0.34)]"
                   >
-                    <MapPin className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
+                    <MapPin className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
                     Locate
                   </button>
                 </div>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Pickup window opens *</span>
+                  <span className="font-medium text-[#141917]">Pickup window opens *</span>
                   <input
                     type="datetime-local"
                     required
@@ -442,7 +442,7 @@ export default function DonateFoodPage() {
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#0F172A]">Pickup deadline *</span>
+                  <span className="font-medium text-[#141917]">Pickup deadline *</span>
                   <input
                     type="datetime-local"
                     required
@@ -468,14 +468,14 @@ export default function DonateFoodPage() {
                 type="button"
                 disabled={busy}
                 onClick={(e) => handleSubmit(e, false)}
-                className="min-h-11 rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] px-5 text-sm font-medium text-[#0F172A] hover:border-[rgba(247,243,234,0.34)]"
+                className="min-h-11 rounded-lg border border-[#D8D4CC] bg-[#FFFFFF] px-5 text-sm font-medium text-[#141917] hover:border-[rgba(247,243,234,0.34)]"
               >
                 Save draft
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="min-h-11 rounded-lg bg-[#14532D] px-6 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534] disabled:opacity-50"
+                className="min-h-11 rounded-lg bg-[#134E32] px-6 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824] disabled:opacity-50"
               >
                 {busy ? "Submitting..." : "Submit for review"}
               </button>

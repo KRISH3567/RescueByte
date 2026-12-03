@@ -45,7 +45,7 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
     // Unauthenticated / shows main dispatch content & Scan/Upload controls at y=0 (zero fake data)
     await donorPage.goto("/");
     await expect(
-      donorPage.getByRole("heading", { name: /Food rescue dispatch/i }),
+      donorPage.getByRole("heading", { name: /Route surplus food to nearby NGOs/i }),
     ).toBeVisible();
     await expect(donorPage.getByRole("button", { name: /Scan photo/i })).toBeVisible();
     await expect(donorPage.getByRole("button", { name: /Upload photo/i })).toBeVisible();
@@ -171,7 +171,7 @@ test.describe("RescueByte End-to-End Rescue & QA Suite", () => {
 
     // Capture verification screenshots across desktop & mobile for inspection
     await donorPage.goto("/");
-    await expect(donorPage.getByText("Fresh Paneer Rice Bowls")).toBeVisible();
+    await expect(donorPage.getByText("Fresh Paneer Rice Bowls").first()).toBeVisible();
     await donorPage.screenshot({ path: path.join("..", "qa_screenshots", "desktop_1280_top.png") });
     await donorPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await donorPage.screenshot({ path: path.join("..", "qa_screenshots", "desktop_1280_bottom.png") });

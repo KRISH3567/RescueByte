@@ -45,56 +45,56 @@ export function AdvisoryPanel({
 }) {
   return (
     <div className="grid gap-5 md:grid-cols-2">
-      <section className="surface-panel min-w-0 rounded-xl p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-          <h2 className="flex items-center gap-2 text-base font-medium text-[#0F172A]">
-            <ShieldAlert className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
+      <section className="border border-[#E5E2DC] bg-white min-w-0 rounded-xl p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E5E2DC] pb-3">
+          <h2 className="flex items-center gap-2 text-base font-medium text-[#141917]">
+            <ShieldAlert className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
             Eligibility rules
           </h2>
-          <span className="text-xs text-[#475569]">Automated check</span>
+          <span className="text-xs text-[#4A554E]">Automated check</span>
         </div>
         {review ? (
           <div className="mt-4 space-y-3 text-sm">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#475569]">Outcome</span>
-              <span className="font-medium text-[#0F172A]">
+              <span className="text-[#4A554E]">Outcome</span>
+              <span className="font-medium text-[#141917]">
                 {formatDecisionLabel(review.decision)}
               </span>
             </div>
-            <p className="text-sm leading-relaxed text-[#475569]">{review.reason}</p>
+            <p className="text-sm leading-relaxed text-[#4A554E]">{review.reason}</p>
             {review.rule_ids.length > 0 && (
-              <p className="pt-1 text-xs text-[#475569]">
+              <p className="pt-1 text-xs text-[#4A554E]">
                 Checks: {review.rule_ids.map(formatRuleLabel).join(", ")}
               </p>
             )}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-[#475569]">
+          <p className="mt-4 text-sm text-[#4A554E]">
             Eligibility rules run automatically when a batch is submitted.
           </p>
         )}
       </section>
 
-      <section className="surface-panel min-w-0 rounded-xl p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-          <h2 className="flex items-center gap-2 text-base font-medium text-[#0F172A]">
-            <Eye className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
+      <section className="border border-[#E5E2DC] bg-white min-w-0 rounded-xl p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E5E2DC] pb-3">
+          <h2 className="flex items-center gap-2 text-base font-medium text-[#141917]">
+            <Eye className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
             Photo screening
           </h2>
-          <span className="text-xs text-[#475569]">
+          <span className="text-xs text-[#4A554E]">
             {ai ? (ai.status === "READY_GEMINI" ? "Gemini advisory" : "Offline fallback") : "Pending"}
           </span>
         </div>
         {ai ? (
           <div className="mt-4 space-y-3 text-sm">
-            <p className="leading-relaxed text-[#0F172A]">{ai.short_description}</p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#475569] tabular-nums">
+            <p className="leading-relaxed text-[#141917]">{ai.short_description}</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#4A554E] tabular-nums">
               <span>Model: {ai.model}</span>
               {ai.confidence !== null && <span>Confidence: {(ai.confidence * 100).toFixed(0)}%</span>}
               <span>Time: {(ai.processing_ms / 1000).toFixed(1)}s</span>
             </div>
             {ai.food_labels.length > 0 && (
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#4A554E]">
                 Detected contents: {ai.food_labels.join(", ")}
               </p>
             )}
@@ -111,12 +111,12 @@ export function AdvisoryPanel({
                 </ul>
               </div>
             )}
-            <p className="border-t border-[#E2E8F0] pt-3 text-xs text-[#475569]">
+            <p className="border-t border-[#E5E2DC] pt-3 text-xs text-[#4A554E]">
               {ai.limitations}
             </p>
           </div>
         ) : (
-          <p className="mt-4 text-sm text-[#475569]">
+          <p className="mt-4 text-sm text-[#4A554E]">
             No visual screening run yet. Physical inspection remains mandatory before pickup.
           </p>
         )}

@@ -107,9 +107,9 @@ export default function AdminControlsPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="border-b border-[#E2E8F0] pb-5">
-          <h1 className="font-display text-3xl text-[#0F172A]">Organizations and audit log</h1>
-          <p className="mt-1.5 text-sm text-[#475569]">
+        <div className="border-b border-[#E5E2DC] pb-5">
+          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">Organizations and audit log</h1>
+          <p className="mt-1.5 text-sm text-[#4A554E]">
             Manage participating kitchens and NGO verification status, and inspect recorded state changes.
           </p>
         </div>
@@ -140,27 +140,27 @@ export default function AdminControlsPage() {
               <button
                 type="button"
                 onClick={() => shiftClock(15)}
-                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm text-[#0F172A]"
+                className="min-h-10 rounded-lg border border-[#D8D4CC] bg-[#EFECE6] px-3.5 text-sm text-[#141917]"
               >
                 +15 min
               </button>
               <button
                 type="button"
                 onClick={() => shiftClock(60)}
-                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm text-[#0F172A]"
+                className="min-h-10 rounded-lg border border-[#D8D4CC] bg-[#EFECE6] px-3.5 text-sm text-[#141917]"
               >
                 +60 min
               </button>
               <button
                 type="button"
                 onClick={() => shiftClock(0, true)}
-                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm text-[#0F172A]"
+                className="min-h-10 rounded-lg border border-[#D8D4CC] bg-[#EFECE6] px-3.5 text-sm text-[#141917]"
               >
                 Reset clock
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] pt-4">
-              <label className="inline-flex items-center gap-2 text-xs text-[#475569]">
+            <div className="flex flex-wrap items-center gap-4 border-t border-[#E5E2DC] pt-4">
+              <label className="inline-flex items-center gap-2 text-xs text-[#4A554E]">
                 <input
                   type="checkbox"
                   checked={confirmReset}
@@ -180,16 +180,16 @@ export default function AdminControlsPage() {
           </section>
         )}
 
-        <section className="surface-panel rounded-xl">
-          <div className="border-b border-[#E2E8F0] px-6 py-4">
-            <h2 className="text-lg font-medium text-[#0F172A]">Organizations</h2>
+        <section className="border border-[#E5E2DC] bg-white rounded-xl">
+          <div className="border-b border-[#E5E2DC] px-6 py-4">
+            <h2 className="text-lg font-medium text-[#141917]">Organizations</h2>
           </div>
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#E5E2DC]">
             {orgs.map((o) => (
               <div key={o.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
                 <div>
-                  <div className="font-medium text-[#0F172A]">{o.name}</div>
-                  <div className="mt-0.5 text-xs text-[#475569] tabular-nums">
+                  <div className="font-medium text-[#141917]">{o.name}</div>
+                  <div className="mt-0.5 text-xs text-[#4A554E] tabular-nums">
                     {o.org_type === "NGO" ? "NGO" : o.org_type === "DONOR" ? "Donor" : "Platform"} ({o.verified_status.toLowerCase()})
                     {o.fssai_number ? `, FSSAI ${o.fssai_number}` : ""}, {o.area_hint}
                   </div>
@@ -199,7 +199,7 @@ export default function AdminControlsPage() {
                     <button
                       type="button"
                       onClick={() => setVerification(o.id, "VERIFIED")}
-                      className="min-h-10 rounded-lg bg-[#14532D] px-3.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+                      className="min-h-10 rounded-lg bg-[#134E32] px-3.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
                     >
                       Verify
                     </button>
@@ -217,13 +217,13 @@ export default function AdminControlsPage() {
           </div>
         </section>
 
-        <section className="surface-panel rounded-xl">
-          <div className="border-b border-[#E2E8F0] px-6 py-4">
-            <h2 className="text-lg font-medium text-[#0F172A]">Audit log</h2>
+        <section className="border border-[#E5E2DC] bg-white rounded-xl">
+          <div className="border-b border-[#E5E2DC] px-6 py-4">
+            <h2 className="text-lg font-medium text-[#141917]">Audit log</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2E8F0] text-xs text-[#475569]">
+              <thead className="border-b border-[#E5E2DC] text-xs text-[#4A554E]">
                 <tr>
                   <th className="px-6 py-3 font-medium">Time (IST)</th>
                   <th className="px-6 py-3 font-medium">Actor</th>
@@ -232,19 +232,19 @@ export default function AdminControlsPage() {
                   <th className="px-6 py-3 font-medium">Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E5E2DC]">
                 {audits.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#F8FAFC]">
-                    <td className="px-6 py-3 text-xs text-[#475569] tabular-nums">{formatIST(a.created_at)}</td>
-                    <td className="px-6 py-3 text-xs text-[#0F172A]">{formatRoleLabel(a.actor_role)}</td>
-                    <td className="px-6 py-3 text-xs font-medium text-[#0F172A]">
+                  <tr key={a.id} className="hover:bg-[#F6F5F0]">
+                    <td className="px-6 py-3 text-xs text-[#4A554E] tabular-nums">{formatIST(a.created_at)}</td>
+                    <td className="px-6 py-3 text-xs text-[#141917]">{formatRoleLabel(a.actor_role)}</td>
+                    <td className="px-6 py-3 text-xs font-medium text-[#141917]">
                       {formatAuditAction(a.action)}
                       {a.donation_id ? ` (Batch ${a.donation_id})` : ""}
                     </td>
-                    <td className="px-6 py-3 text-xs text-[#475569]">
+                    <td className="px-6 py-3 text-xs text-[#4A554E]">
                       {formatStatusLabel(a.old_state)} to {formatStatusLabel(a.new_state)}
                     </td>
-                    <td className="px-6 py-3 text-xs text-[#475569]">{a.reason || "—"}</td>
+                    <td className="px-6 py-3 text-xs text-[#4A554E]">{a.reason || "—"}</td>
                   </tr>
                 ))}
               </tbody>

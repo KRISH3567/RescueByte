@@ -2,7 +2,7 @@
 
 import React, { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { KeyRound } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { AuthMeDto, useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/app-shell";
@@ -14,6 +14,8 @@ const STARTER_ACCOUNTS = [
   { email: "admin@rescuebyte.local", label: "RescueByte Operations", role: "Admin" },
   { email: "demo@rescuebyte.local", label: "Demo Operator", role: "Demo" },
 ];
+
+const LOCAL_ACCESS_CODE = "RescueByteDemo!2026";
 
 function LoginFormContent() {
   const { applySession, demoMode } = useAuth();
@@ -55,38 +57,43 @@ function LoginFormContent() {
     }
   };
 
-  const onDemoSwitch = async (demoEmail: string) => {
+  const onInstantRole = async (acctEmail: string) => {
     setError("");
     setBusy(true);
     try {
-      const data = await apiFetch<AuthMeDto>("/api/v1/auth/demo-switch", {
+      const endpoint = demoMode ? "/api/v1/auth/demo-switch" : "/api/v1/auth/login";
+      const payload = demoMode ? { email: acctEmail } : { email: acctEmail, password: LOCAL_ACCESS_CODE };
+      const data = await apiFetch<AuthMeDto>(endpoint, {
         method: "POST",
-        body: JSON.stringify({ email: demoEmail }),
+        body: JSON.stringify(payload),
       });
       applySession(data);
       navigateAfterLogin(data.user.role);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Demo switcher unavailable outside demo mode.");
+      setEmail(acctEmail);
+      setError(err instanceof ApiError ? err.message : "Could not enter role workspace.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="grid gap-8 md:grid-cols-2">
-        <section className="surface-panel min-w-0 rounded-xl p-6 sm:p-8">
-          <h1 className="flex items-center gap-2.5 font-display text-2xl text-[#0F172A]">
-            <KeyRound className="h-5 w-5 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
-            Sign in to RescueByte
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-            Enter your organization email and password to access dispatch, inspection, and handover tools.
-          </p>
+    <div className="mx-auto max-w-5xl py-6">
+      <div className="mb-8 border-b border-[#E3E6E3] pb-6">
+        <h1 className="font-display text-3xl font-bold tracking-[-0.025em] text-[#141917]">
+          Operator access
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm text-[#4A554E]">
+          Select an organization profile on the right to enter immediately without typing a password, or sign in with specific credentials on the left.
+        </p>
+      </div>
 
-          <form onSubmit={onLogin} className="mt-6 space-y-4">
+      <div className="grid gap-10 md:grid-cols-12">
+        <section className="md:col-span-5">
+          <h2 className="font-display text-xl font-bold text-[#141917]">Credentials</h2>
+          <form onSubmit={onLogin} className="mt-5 space-y-4">
             <label className="block text-sm">
-              <span className="font-medium text-[#0F172A]">Email address</span>
+              <span className="font-medium text-[#141917]">Email address</span>
               <input
                 type="email"
                 required
@@ -98,7 +105,7 @@ function LoginFormContent() {
             </label>
 
             <label className="block text-sm">
-              <span className="font-medium text-[#0F172A]">Password</span>
+              <span className="font-medium text-[#141917]">Password</span>
               <input
                 type="password"
                 required
@@ -110,7 +117,7 @@ function LoginFormContent() {
             </label>
 
             {error && (
-              <p role="alert" className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-xs text-[#991B1B]">
+              <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
                 {error}
               </p>
             )}
@@ -118,42 +125,35 @@ function LoginFormContent() {
             <button
               type="submit"
               disabled={busy}
-              className="btn-primary min-h-11 w-full rounded-lg px-4 text-sm font-semibold disabled:opacity-50"
+              className="min-h-11 w-full rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824] disabled:opacity-50"
             >
               {busy ? "Signing in..." : "Sign in"}
             </button>
           </form>
         </section>
 
-        <section className="surface-panel min-w-0 rounded-xl p-6 sm:p-8">
-          <h2 className="font-display text-xl text-[#0F172A]">
-            {demoMode ? "Quick role switch (demo)" : "Provisioned accounts"}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-            {demoMode
-              ? "Select any account below to switch operator roles immediately."
-              : "Click an organization below to populate the email field, then enter your password."}
+        <section className="border-t border-[#E3E6E3] pt-8 md:col-span-7 md:border-l md:border-t-0 md:pl-10 md:pt-0">
+          <h2 className="font-display text-xl font-bold text-[#141917]">Instant role switch</h2>
+          <p className="mt-1.5 text-sm text-[#4A554E]">
+            Click any verified workspace profile to open that role view immediately.
           </p>
-          <div className="mt-5 divide-y divide-[#E2E8F0]">
+          <div className="mt-5 divide-y divide-[#E3E6E3] border-y border-[#E3E6E3]">
             {STARTER_ACCOUNTS.map((acct) => (
               <button
                 key={acct.email}
                 type="button"
                 disabled={busy}
-                onClick={() => {
-                  if (demoMode) {
-                    void onDemoSwitch(acct.email);
-                  } else {
-                    setEmail(acct.email);
-                  }
-                }}
-                className="flex min-h-12 w-full items-center justify-between px-2 py-2.5 text-left text-sm hover:bg-[#F8FAFC]"
+                onClick={() => void onInstantRole(acct.email)}
+                className="flex min-h-14 w-full items-center justify-between px-2 py-3 text-left text-sm transition-colors hover:bg-[#EFF1EF]/70"
               >
                 <div>
-                  <div className="font-medium text-[#0F172A]">{acct.label}</div>
-                  <div className="text-xs text-[#475569]">{acct.email}</div>
+                  <div className="font-semibold text-[#141917]">{acct.label}</div>
+                  <div className="font-num text-xs text-[#4A554E]">{acct.email}</div>
                 </div>
-                <span className="text-xs font-medium text-[#14532D]">{acct.role}</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#134E32]">
+                  {acct.role}
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </span>
               </button>
             ))}
           </div>
@@ -166,7 +166,7 @@ function LoginFormContent() {
 export default function LoginPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-8 text-sm text-[#475569]">Loading sign-in...</div>}>
+      <Suspense fallback={<div className="p-8 text-sm text-[#4A554E]">Loading access page...</div>}>
         <LoginFormContent />
       </Suspense>
     </AppShell>

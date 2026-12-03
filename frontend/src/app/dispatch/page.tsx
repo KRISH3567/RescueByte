@@ -92,10 +92,10 @@ export default function NgoDispatchPage() {
   return (
     <AppShell onLiveRefresh={load}>
       <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E2DC] pb-5">
           <div>
-            <h1 className="font-display text-3xl text-[#0F172A]">NGO dispatch board</h1>
-            <p className="mt-1.5 text-sm text-[#475569]">
+            <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#141917]">NGO dispatch board</h1>
+            <p className="mt-1.5 text-sm text-[#4A554E]">
               Batches within 5 km straight-line radius. Exact street address unlocks when claimed.
             </p>
           </div>
@@ -104,7 +104,7 @@ export default function NgoDispatchPage() {
               aria-label="Filter by diet type"
               value={dietFilter}
               onChange={(e) => setDietFilter(e.target.value)}
-              className="h-10 bg-[#FFFFFF] px-3 text-sm text-[#0F172A]"
+              className="h-10 bg-[#FFFFFF] px-3 text-sm text-[#141917]"
             >
               <option value="all">All diet types</option>
               <option value="vegetarian">Vegetarian</option>
@@ -112,14 +112,14 @@ export default function NgoDispatchPage() {
               <option value="egg">Egg</option>
               <option value="non-vegetarian">Non-vegetarian</option>
             </select>
-            <div className="inline-flex rounded-lg bg-[#FFFFFF] p-1 border border-[#E2E8F0]">
+            <div className="inline-flex rounded-lg bg-[#FFFFFF] p-1 border border-[#E5E2DC]">
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium ${
                   viewMode === "list"
-                    ? "bg-[#14532D] text-[#FFFFFF]"
-                    : "text-[#475569] hover:text-[#0F172A]"
+                    ? "bg-[#134E32] text-[#FFFFFF]"
+                    : "text-[#4A554E] hover:text-[#141917]"
                 }`}
               >
                 <List className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -130,8 +130,8 @@ export default function NgoDispatchPage() {
                 onClick={() => setViewMode("map")}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium ${
                   viewMode === "map"
-                    ? "bg-[#14532D] text-[#FFFFFF]"
-                    : "text-[#475569] hover:text-[#0F172A]"
+                    ? "bg-[#134E32] text-[#FFFFFF]"
+                    : "text-[#4A554E] hover:text-[#141917]"
                 }`}
               >
                 <MapIcon className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -163,11 +163,11 @@ export default function NgoDispatchPage() {
         )}
 
         {filtered.length === 0 ? (
-          <div className="surface-panel rounded-xl p-8 text-center text-sm text-[#475569]">
+          <div className="border border-[#E5E2DC] bg-white rounded-xl p-8 text-center text-sm text-[#4A554E]">
             No matching verified batches right now.
           </div>
         ) : (
-          <div className="surface-panel divide-y divide-[#E2E8F0] rounded-xl">
+          <div className="border border-[#E5E2DC] bg-white divide-y divide-[#E5E2DC] rounded-xl">
             {filtered.map((d) => (
               <div
                 key={d.id}
@@ -177,10 +177,10 @@ export default function NgoDispatchPage() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-3">
-                      <h2 className="text-lg font-medium text-[#0F172A]">{d.food_name}</h2>
+                      <h2 className="text-lg font-medium text-[#141917]">{d.food_name}</h2>
                       <StatusBadge status={d.status} />
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#475569] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#4A554E] tabular-nums">
                       <span>{d.weight_kg} kg {d.diet_type}</span>
                       <span>{d.pickup_area_hint}</span>
                       <span>{formatDistanceKm(d.distance_km)}</span>
@@ -192,7 +192,7 @@ export default function NgoDispatchPage() {
                       </p>
                     )}
                     {d.latest_ai_analysis && (
-                      <p className="text-xs text-[#475569]">
+                      <p className="text-xs text-[#4A554E]">
                         Photo note: {d.latest_ai_analysis.short_description}
                       </p>
                     )}
@@ -206,11 +206,11 @@ export default function NgoDispatchPage() {
                         label={d.claim_deadline ? "Claim window" : "Pickup"}
                       />
                     ) : (
-                      <span className="text-xs text-[#475569]">Closed</span>
+                      <span className="text-xs text-[#4A554E]">Closed</span>
                     )}
                     <Link
                       href={`/donations/${d.id}`}
-                      className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[#14532D] hover:text-[#166534]"
+                      className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[#134E32] hover:text-[#0D3824]"
                     >
                       Open
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -220,7 +220,7 @@ export default function NgoDispatchPage() {
 
                 {d.status === "AVAILABLE" && session?.user.role === "NGO_COORDINATOR" && (
                   <div className="mt-4 flex flex-wrap items-center gap-3 pt-2">
-                    <label className="flex items-center gap-2 text-sm text-[#475569]">
+                    <label className="flex items-center gap-2 text-sm text-[#4A554E]">
                       ETA (min)
                       <input
                         type="number"
@@ -234,7 +234,7 @@ export default function NgoDispatchPage() {
                     <button
                       type="button"
                       onClick={() => claim(d.id)}
-                      className="min-h-10 rounded-lg bg-[#14532D] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+                      className="min-h-10 rounded-lg bg-[#134E32] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
                     >
                       Claim with ETA
                     </button>
@@ -249,7 +249,7 @@ export default function NgoDispatchPage() {
                         aria-label={`Assign volunteer for batch ${d.id}`}
                         value={volMap[d.id] || d.active_claim.assigned_volunteer_id || volunteers[0]?.id || ""}
                         onChange={(e) => setVolMap((m) => ({ ...m, [d.id]: e.target.value }))}
-                        className="h-10 bg-[#FFFFFF] px-3 text-sm text-[#0F172A]"
+                        className="h-10 bg-[#FFFFFF] px-3 text-sm text-[#141917]"
                       >
                         {volunteers.map((v) => (
                           <option key={v.id} value={v.id}>
@@ -260,14 +260,14 @@ export default function NgoDispatchPage() {
                       <button
                         type="button"
                         onClick={() => assignVol(d.id)}
-                        className="min-h-10 rounded-lg bg-[#14532D] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+                        className="min-h-10 rounded-lg bg-[#134E32] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
                       >
                         {d.active_claim.assigned_volunteer_id ? "Reassign volunteer" : "Assign volunteer"}
                       </button>
                       <button
                         type="button"
                         onClick={() => release(d.id)}
-                        className="min-h-10 rounded-lg px-3 text-sm text-[#475569] hover:text-[#991B1B]"
+                        className="min-h-10 rounded-lg px-3 text-sm text-[#4A554E] hover:text-[#991B1B]"
                       >
                         Release claim
                       </button>

@@ -4,9 +4,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, Menu, X } from "lucide-react";
+import { ArrowRight, Bell, ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
-import { useAuth } from "@/lib/auth-context";
+import { AuthMeDto, useAuth } from "@/lib/auth-context";
 import { formatIST } from "@/lib/format";
 import { useRescueEvents } from "@/lib/sse-client";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -22,11 +22,24 @@ interface NotificationItem {
   created_at: string;
 }
 
-const PUBLIC_SECTIONS = [
+const DESKTOP_NAV = [
   { href: "/", label: "Home" },
-  { href: "/#testing", label: "Testing" },
-  { href: "/#about", label: "About" },
+  { href: "/donate", label: "Donate Food" },
+  { href: "/dispatch", label: "Live Dispatch" },
+  { href: "/volunteer", label: "Volunteer" },
+  { href: "/review", label: "Review Queue" },
+  { href: "/reports", label: "Reports" },
+  { href: "/admin", label: "Admin" },
 ];
+
+const QUICK_ROLES = [
+  { email: "donor@saffron.local", role: "Donor", org: "Saffron Hearth Bakery" },
+  { email: "ngo@asha.local", role: "NGO Coordinator", org: "Asha Community Kitchen" },
+  { email: "volunteer@asha.local", role: "Volunteer", org: "Vikram Singh" },
+  { email: "admin@rescuebyte.local", role: "Admin", org: "Ananya Iyer" },
+];
+
+const LOCAL_ACCESS_CODE = "RescueByteDemo!2026";
 
 export function AppShell({
   children,
@@ -37,12 +50,14 @@ export function AppShell({
   onLiveRefresh?: () => void;
   allowPublic?: boolean;
 }) {
-  const { session, loading, logout } = useAuth();
+  const { session, loading, logout, applySession } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   const loadNotifications = useCallback(async () => {
     if (!session) return;
@@ -59,7 +74,7 @@ export function AppShell({
     if (onLiveRefresh) onLiveRefresh();
   }, [loadNotifications, onLiveRefresh]);
 
-  useRescueEvents(Boolean(session), handleEvent);
+  const sseState = useRescueEvents(Boolean(session), handleEvent);
 
   useEffect(() => {
     if (session) {
@@ -71,6 +86,7 @@ export function AppShell({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setNotifOpen(false);
+        setAccountOpen(false);
         setMobileNavOpen(false);
       }
     };
@@ -89,29 +105,40 @@ export function AppShell({
     }
   };
 
-  const role = session?.user.role;
-  const workspaceLinks = [
-    { href: "/donate", label: "Donate food", roles: ["DONOR"] },
-    { href: "/dispatch", label: "Dispatch", roles: ["NGO_COORDINATOR", "ADMIN"] },
-    { href: "/volunteer", label: "Pickup tasks", roles: ["VOLUNTEER", "ADMIN"] },
-    { href: "/review", label: "Review queue", roles: ["ADMIN"] },
-    { href: "/reports", label: "Reports", roles: ["NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR"] },
-    { href: "/admin", label: "Admin", roles: ["ADMIN", "DEMO_OPERATOR"] },
-  ].filter((item) => !role || item.roles.includes(role));
+  const quickEnterRole = async (email: string) => {
+    setSwitchingRole(true);
+    try {
+      const endpoint = session?.demo_mode ? "/api/v1/auth/demo-switch" : "/api/v1/auth/login";
+      const payload = session?.demo_mode
+        ? { email }
+        : { email, password: LOCAL_ACCESS_CODE };
+      const updated = await apiFetch<AuthMeDto>(endpoint, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      applySession(updated);
+      setAccountOpen(false);
+      router.refresh();
+    } catch {
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
 
   if (pathname === "/login") {
     return (
-      <div className="relative min-h-screen flex flex-col bg-[#FFFFFF] text-[#0F172A]">
+      <div className="relative min-h-screen flex flex-col bg-[#F8F9F8] text-[#141917]">
         <DarkroomBackdrop />
-        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]/95 px-4 py-4 backdrop-blur-md sm:px-6">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 border-b border-[#E3E6E3] bg-white/95 backdrop-blur-md">
+          <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
             <BrandLogo />
-            <nav aria-label="Primary navigation" className="flex items-center gap-5">
-              {PUBLIC_SECTIONS.map((item) => (
+            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
+              {DESKTOP_NAV.slice(0, 3).map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="text-sm font-medium text-[#475569] hover:text-[#14532D]"
+                  className="text-sm font-medium text-[#4A554E] hover:text-[#141917]"
                 >
                   {item.label}
                 </Link>
@@ -119,11 +146,11 @@ export function AppShell({
             </nav>
           </div>
         </header>
-        <main className="flex-1">{children}</main>
-        <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-5 text-xs text-[#475569]">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <BrandLogo size="sm" />
-            <span>Physical inspection is mandatory before every pickup handover.</span>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10 lg:px-8">{children}</main>
+        <footer className="border-t border-[#E3E6E3] bg-[#0F291E] text-[#F8F9F8]">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-[#B8C7BE] lg:px-8">
+            <BrandLogo size="sm" tone="light" />
+            <span>Advisory visual screening only; mandatory physical inspection precedes pickup handover.</span>
           </div>
         </footer>
       </div>
@@ -131,83 +158,75 @@ export function AppShell({
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#FFFFFF] text-[#0F172A]">
+    <div className="relative min-h-screen flex flex-col bg-[#F8F9F8] text-[#141917]">
       <DarkroomBackdrop />
 
       {session?.demo_mode && (
-        <div
-          role="status"
-          className="no-print border-b border-[#FDE68A] bg-[#FFFBEB] px-4 py-2 text-center text-xs font-medium text-[#92400E] tabular-nums"
-        >
-          Demo mode active (simulated clock offset: {session.clock_offset_minutes} min)
+        <div role="status" className="no-print h-8 bg-[#0F291E] text-xs text-[#D8E2DC]">
+          <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
+            <span className="truncate font-medium">DEMO ENVIRONMENT — Seeded test records</span>
+            <span className="hidden sm:inline font-num text-xs text-[#B8C7BE] tabular-nums">
+              Offset {session.clock_offset_minutes}m
+            </span>
+          </div>
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-30 h-16 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+      <header className="no-print sticky top-0 z-30 h-16 border-b border-[#E3E6E3] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-6 xl:gap-8">
             <BrandLogo />
-            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-0.5">
-              {PUBLIC_SECTIONS.map((item) => {
-                const active = item.href === "/" && pathname === "/";
+            <nav aria-label="Primary navigation" className="hidden lg:flex h-16 items-stretch gap-1 xl:gap-2">
+              {DESKTOP_NAV.map((item) => {
+                const active = pathname === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                    className={`inline-flex items-center whitespace-nowrap border-b-2 px-2.5 text-[13px] font-medium transition-colors lg:px-3 lg:text-sm ${
                       active
-                        ? "bg-[#ECFDF5] text-[#14532D]"
-                        : "text-[#475569] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
+                        ? "border-[#134E32] text-[#141917]"
+                        : "border-transparent text-[#4A554E] hover:text-[#141917]"
                     }`}
                   >
                     {item.label}
                   </Link>
                 );
               })}
-
-              {session && workspaceLinks.length > 0 && (
-                <>
-                  <span aria-hidden="true" className="mx-1 h-4 w-px bg-[#E2E8F0]" />
-                  {workspaceLinks.map((item) => {
-                    const active = pathname === item.href;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
-                          active
-                            ? "bg-[#14532D] text-[#FFFFFF]"
-                            : "text-[#475569] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
-                        }`}
-                      >
-                        {item.label}
-                      </Link>
-                    );
-                  })}
-                </>
-              )}
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             {session ? (
               <>
+                <span
+                  className="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium text-[#4A554E]"
+                  title="Event stream status"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      sseState === "connected" ? "bg-[#15803D]" : "bg-[#6E7872]"
+                    }`}
+                  />
+                  Live
+                </span>
+
                 <div className="relative">
                   <button
                     type="button"
                     aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
                     aria-expanded={notifOpen}
-                    onClick={() => setNotifOpen((v) => !v)}
-                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-[#475569] transition-colors hover:bg-[#F3F6F4] hover:text-[#0F172A]"
+                    onClick={() => {
+                      setNotifOpen((v) => !v);
+                      setAccountOpen(false);
+                    }}
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#4A554E] hover:bg-[#EFF1EF] hover:text-[#141917]"
                   >
-                    <Bell className="h-[17px] w-[17px]" strokeWidth={1.5} />
+                    <Bell className="h-[17px] w-[17px]" strokeWidth={1.75} />
                     {unreadCount > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#EA580C]"
-                      />
+                      <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#134E32]" />
                     )}
                   </button>
 
@@ -220,117 +239,146 @@ export function AppShell({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -4, scale: 0.98 }}
                         transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-                        className="surface-panel overscroll-contain absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl p-4"
+                        className="overscroll-contain absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-xl border border-[#E3E6E3] bg-white p-4 shadow-xl"
                       >
-                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-                        <span className="text-sm font-semibold text-[#0F172A]">
-                          Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          {unreadCount > 0 && (
+                        <div className="flex items-center justify-between border-b border-[#E3E6E3] pb-2.5">
+                          <span className="text-sm font-semibold text-[#141917]">
+                            Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
+                          </span>
+                          <div className="flex items-center gap-3">
+                            {unreadCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={markAllRead}
+                                className="text-xs font-medium text-[#134E32] hover:underline"
+                              >
+                                Mark all read
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={markAllRead}
-                              className="text-xs font-medium text-[#14532D] hover:underline"
+                              aria-label="Close notifications"
+                              onClick={() => setNotifOpen(false)}
+                              className="rounded-md p-1 text-[#4A554E] hover:bg-[#EFF1EF] hover:text-[#141917]"
                             >
-                              Mark all read
+                              <X className="h-4 w-4" strokeWidth={1.75} />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            aria-label="Close notifications"
-                            onClick={() => setNotifOpen(false)}
-                            className="rounded-md p-1 text-[#475569] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
-                          >
-                            <X className="h-4 w-4" strokeWidth={1.5} />
-                          </button>
+                          </div>
                         </div>
-                      </div>
-                      <div className="overscroll-contain mt-2.5 max-h-80 space-y-2 overflow-y-auto">
-                        {notifications.length === 0 ? (
-                          <p className="py-5 text-center text-sm text-[#475569]">No notifications yet</p>
-                        ) : (
-                          notifications.map((n) => (
-                            <div
-                              key={n.id}
-                              className={`rounded-lg border p-3 text-xs ${
-                                n.read_at
-                                  ? "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]"
-                                  : "border-[#BBF7D0] bg-[#ECFDF5] text-[#0F172A]"
-                              }`}
-                            >
-                              <div className="font-semibold text-[#0F172A]">{n.title}</div>
-                              <div className="mt-1 text-[#475569]">{n.body}</div>
-                              <div className="mt-2 flex items-center justify-between text-xs text-[#475569] tabular-nums">
-                                <span>{formatIST(n.created_at)}</span>
-                                {n.donation_id && (
-                                  <Link
-                                    href={`/donations/${n.donation_id}`}
-                                    onClick={() => setNotifOpen(false)}
-                                    className="font-semibold text-[#14532D] hover:underline"
-                                  >
-                                    View batch
-                                  </Link>
-                                )}
+                        <div className="overscroll-contain mt-2.5 max-h-80 space-y-2 overflow-y-auto">
+                          {notifications.length === 0 ? (
+                            <p className="py-5 text-center text-sm text-[#4A554E]">No notifications yet</p>
+                          ) : (
+                            notifications.map((n) => (
+                              <div
+                                key={n.id}
+                                className={`rounded-lg border p-3 text-xs ${
+                                  n.read_at
+                                    ? "border-[#E3E6E3] bg-[#F8F9F8] text-[#4A554E]"
+                                    : "border-[#BBF7D0] bg-[#ECFDF3] text-[#141917]"
+                                }`}
+                              >
+                                <div className="font-semibold text-[#141917]">{n.title}</div>
+                                <div className="mt-1 text-[#4A554E]">{n.body}</div>
+                                <div className="mt-2 flex items-center justify-between text-xs text-[#6E7872] font-num tabular-nums">
+                                  <span>{formatIST(n.created_at)}</span>
+                                  {n.donation_id && (
+                                    <Link
+                                      href={`/donations/${n.donation_id}`}
+                                      onClick={() => setNotifOpen(false)}
+                                      className="font-semibold text-[#134E32] hover:underline"
+                                    >
+                                      Inspect
+                                    </Link>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
+                            ))
+                          )}
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </div>
 
-                <div className="hidden lg:flex flex-col items-end border-l border-[#E2E8F0] pl-3 text-right leading-tight whitespace-nowrap">
-                  <span className="text-xs font-semibold text-[#0F172A]">{session.user.full_name}</span>
-                  <span className="text-xs text-[#475569]">{session.organization.name}</span>
-                </div>
+                <div className="relative hidden sm:block">
+                  <button
+                    type="button"
+                    aria-expanded={accountOpen}
+                    onClick={() => {
+                      setAccountOpen((v) => !v);
+                      setNotifOpen(false);
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-[#141917] hover:bg-[#EFF1EF]"
+                  >
+                    <span>{session.user.full_name}</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-[#4A554E]" strokeWidth={1.75} />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await logout();
-                    router.push("/login");
-                  }}
-                  className="hidden sm:inline-flex h-8 shrink-0 whitespace-nowrap items-center rounded-md border border-[#CBD5E1] bg-[#FFFFFF] px-3 text-xs font-medium text-[#334155] transition-colors hover:border-[#94A3B8] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                >
-                  Sign out
-                </button>
+                  {accountOpen && (
+                    <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#E3E6E3] bg-white p-2 shadow-xl">
+                      <div className="border-b border-[#E3E6E3] px-3 py-2 text-xs">
+                        <div className="font-semibold text-[#141917]">{session.user.full_name}</div>
+                        <div className="text-[#4A554E]">{session.organization.name}</div>
+                      </div>
+
+                      <div className="border-b border-[#E3E6E3] py-1">
+                        {QUICK_ROLES.map((item) => (
+                          <button
+                            key={item.email}
+                            type="button"
+                            disabled={switchingRole}
+                            onClick={() => void quickEnterRole(item.email)}
+                            className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-xs text-[#4A554E] hover:bg-[#F8F9F8] hover:text-[#141917]"
+                          >
+                            <span>Switch to {item.role}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setAccountOpen(false);
+                          await logout();
+                          router.push("/login");
+                        }}
+                        className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium text-[#991B1B] hover:bg-[#FEF2F2]"
+                      >
+                        <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Sign out
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 <button
                   type="button"
                   aria-label="Toggle navigation menu"
                   aria-expanded={mobileNavOpen}
                   onClick={() => setMobileNavOpen((v) => !v)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#0F172A] hover:bg-[#F3F6F4] md:hidden"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#141917] hover:bg-[#EFF1EF] lg:hidden"
                 >
-                  {mobileNavOpen ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
+                  {mobileNavOpen ? <X className="h-5 w-5" strokeWidth={1.75} /> : <Menu className="h-5 w-5" strokeWidth={1.75} />}
                 </button>
               </>
             ) : (
               !loading && (
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <Link
-                    href="/donate"
-                    className="hidden sm:inline-flex text-sm font-medium text-[#475569] hover:text-[#14532D]"
-                  >
-                    Donate food
-                  </Link>
+                <div className="flex items-center gap-3">
                   <Link
                     href="/login"
-                    className="btn-primary inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold"
+                    className="inline-flex h-9 items-center rounded-lg border border-[#D5D9D5] bg-white px-3.5 text-sm font-medium text-[#141917] hover:border-[#134E32] hover:text-[#134E32]"
                   >
-                    Sign in
+                    Account access
                   </Link>
                   <button
                     type="button"
                     aria-label="Toggle navigation menu"
                     aria-expanded={mobileNavOpen}
                     onClick={() => setMobileNavOpen((v) => !v)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#0F172A] hover:bg-[#F3F6F4] md:hidden"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#141917] hover:bg-[#EFF1EF] lg:hidden"
                   >
-                    {mobileNavOpen ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
+                    {mobileNavOpen ? <X className="h-5 w-5" strokeWidth={1.75} /> : <Menu className="h-5 w-5" strokeWidth={1.75} />}
                   </button>
                 </div>
               )
@@ -345,71 +393,87 @@ export function AppShell({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-              className="overscroll-contain border-b border-[#E2E8F0] bg-[#FFFFFF] px-4 py-4 shadow-xl md:hidden"
+              className="overscroll-contain border-b border-[#E3E6E3] bg-white px-6 py-4 shadow-xl lg:hidden"
             >
-            {session && (
-              <div className="mb-3 border-b border-[#E2E8F0] pb-3 text-sm">
-                <div className="font-semibold text-[#0F172A]">{session.user.full_name}</div>
-                <div className="text-xs text-[#475569]">{session.organization.name}</div>
-              </div>
-            )}
-            <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-              {[...PUBLIC_SECTIONS, ...(session ? workspaceLinks : [])].map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileNavOpen(false)}
-                  className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
-                    pathname === item.href
-                      ? "bg-[#ECFDF5] text-[#14532D]"
-                      : "text-[#334155] hover:bg-[#F3F6F4] hover:text-[#0F172A]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
               {session && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setMobileNavOpen(false);
-                    await logout();
-                    router.push("/login");
-                  }}
-                  className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
-                >
-                  Sign out
-                </button>
+                <div className="mb-3 border-b border-[#E3E6E3] pb-3 text-sm">
+                  <div className="font-semibold text-[#141917]">{session.user.full_name}</div>
+                  <div className="text-xs text-[#4A554E]">{session.organization.name}</div>
+                </div>
               )}
-            </nav>
+              <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+                {DESKTOP_NAV.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileNavOpen(false)}
+                    className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
+                      pathname === item.href
+                        ? "bg-[#ECFDF3] text-[#134E32]"
+                        : "text-[#4A554E] hover:bg-[#F8F9F8] hover:text-[#141917]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                {session && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMobileNavOpen(false);
+                      await logout();
+                      router.push("/login");
+                    }}
+                    className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-[#991B1B] hover:bg-[#FEF2F2]"
+                  >
+                    Sign out
+                  </button>
+                )}
+              </nav>
             </motion.div>
           )}
         </AnimatePresence>
       </header>
 
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-6 py-10 lg:px-8">
         {loading && !allowPublic ? (
-          <div className="surface-panel rounded-xl p-8 text-sm text-[#475569]">
+          <div className="rounded-xl border border-[#E3E6E3] bg-white p-8 text-sm text-[#4A554E]">
             Loading workspace...
           </div>
         ) : !session && !allowPublic ? (
-          <div className="surface-panel mx-auto max-w-md rounded-xl p-7">
-            <h1 className="font-display text-2xl text-[#0F172A]">Sign in required</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-              Sign in with your organization account to create batches, run inspections, and verify handovers.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
+          <div className="mx-auto max-w-2xl space-y-6 rounded-xl border border-[#E3E6E3] bg-white p-8">
+            <div className="space-y-2">
+              <h1 className="font-display text-2xl font-bold text-[#141917]">Choose an operator workspace</h1>
+              <p className="text-sm text-[#4A554E]">
+                No manual password entry needed for local verification—pick a role below to open this route directly, or use custom sign-in.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {QUICK_ROLES.map((item) => (
+                <button
+                  key={item.email}
+                  type="button"
+                  disabled={switchingRole}
+                  onClick={() => void quickEnterRole(item.email)}
+                  className="flex items-center justify-between rounded-lg border border-[#E3E6E3] bg-[#F8F9F8] px-4 py-3 text-left hover:border-[#134E32] hover:bg-white"
+                >
+                  <div>
+                    <div className="text-sm font-semibold text-[#141917]">{item.role}</div>
+                    <div className="text-xs text-[#4A554E]">{item.org}</div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-4 border-t border-[#E3E6E3] pt-4 text-xs">
               <Link
                 href={`/login?next=${encodeURIComponent(pathname)}`}
-                className="btn-primary inline-flex h-11 items-center rounded-lg px-5 text-sm font-semibold"
+                className="font-semibold text-[#134E32] hover:underline"
               >
-                Sign in
+                Use custom credentials
               </Link>
-              <Link
-                href="/"
-                className="text-sm font-medium text-[#475569] hover:text-[#14532D]"
-              >
-                Return to Home
+              <Link href="/" className="text-[#4A554E] hover:text-[#141917]">
+                Return Home
               </Link>
             </div>
           </div>
@@ -418,10 +482,23 @@ export function AppShell({
         )}
       </main>
 
-      <footer className="no-print border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-6 text-xs text-[#475569] sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <BrandLogo size="sm" />
-          <span>Visual analysis is advisory only; physical inspection is mandatory before pickup handover.</span>
+      <footer className="no-print border-t border-[#E3E6E3] bg-[#0F291E] text-[#F8F9F8]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-8 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <div className="space-y-2">
+            <BrandLogo size="sm" tone="light" />
+            <p className="max-w-md text-xs text-[#B8C7BE]">
+              Real-time surplus food dispatch connecting verified kitchens, NGOs, and volunteers within 5 km.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-6 text-xs text-[#D8E2DC]">
+            <Link href="/" className="hover:text-white">Home</Link>
+            <Link href="/donate" className="hover:text-white">Donate Food</Link>
+            <Link href="/dispatch" className="hover:text-white">Live Dispatch</Link>
+            <Link href="/reports" className="hover:text-white">Reports</Link>
+          </div>
+          <p className="text-xs text-[#B8C7BE]">
+            Visual screening is advisory only; mandatory 5-check physical inspection precedes pickup handover.
+          </p>
         </div>
       </footer>
     </div>

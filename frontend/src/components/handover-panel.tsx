@@ -50,7 +50,7 @@ export function DonorHandoverPanel({
             <QrCode className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             One-time handover code
           </h3>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-1 text-sm text-[#4A554E]">
             Inspection passed. Generate a single-use QR and backup code for the assigned volunteer.
           </p>
         </div>
@@ -58,7 +58,7 @@ export function DonorHandoverPanel({
           type="button"
           disabled={busy}
           onClick={generate}
-          className="min-h-11 rounded-lg bg-[#14532D] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534]"
+          className="min-h-11 rounded-lg bg-[#134E32] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824]"
         >
           {busy ? "Generating..." : token ? "Regenerate pickup code" : "Generate pickup code"}
         </button>
@@ -80,11 +80,11 @@ export function DonorHandoverPanel({
             className="h-40 w-40 rounded-lg bg-white p-1.5"
           />
           <div className="space-y-1.5">
-            <div className="text-xs text-[#475569]">Single-use backup code</div>
-            <div className="font-code text-3xl font-semibold tracking-widest text-[#14532D]">
+            <div className="text-xs text-[#4A554E]">Single-use backup code</div>
+            <div className="font-code text-3xl font-semibold tracking-widest text-[#134E32]">
               {token.code}
             </div>
-            <div className="text-xs text-[#475569] tabular-nums">
+            <div className="text-xs text-[#4A554E] tabular-nums">
               Expires {formatIST(token.expires_at)}
             </div>
           </div>
@@ -185,16 +185,16 @@ export function VolunteerHandoverVerifyPanel({
   }, [scanning]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section className="space-y-4 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6">
+    <section className="space-y-4 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-lg font-medium text-[#0F172A]">
-          <KeyRound className="h-4 w-4 text-[#14532D]" strokeWidth={1.5} aria-hidden="true" />
+        <h3 className="flex items-center gap-2 text-lg font-medium text-[#141917]">
+          <KeyRound className="h-4 w-4 text-[#134E32]" strokeWidth={1.5} aria-hidden="true" />
           Verify pickup code
         </h3>
         <button
           type="button"
           onClick={() => setScanning((v) => !v)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-[#F1F5F9] px-3.5 text-sm font-medium text-[#0F172A] hover:border-[rgba(247,243,234,0.34)]"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#D8D4CC] bg-[#EFECE6] px-3.5 text-sm font-medium text-[#141917] hover:border-[rgba(247,243,234,0.34)]"
         >
           {scanning ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Camera className="h-4 w-4" strokeWidth={1.5} />}
           {scanning ? "Stop camera" : "Scan QR"}
@@ -226,7 +226,7 @@ export function VolunteerHandoverVerifyPanel({
         <button
           type="submit"
           disabled={busy || !code.trim()}
-          className="min-h-11 rounded-lg bg-[#14532D] px-5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#166534] disabled:opacity-50"
+          className="min-h-11 rounded-lg bg-[#134E32] px-5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0D3824] disabled:opacity-50"
         >
           {busy ? "Verifying..." : "Confirm pickup"}
         </button>

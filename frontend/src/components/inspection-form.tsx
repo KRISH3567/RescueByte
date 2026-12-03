@@ -83,16 +83,16 @@ export function InspectionForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+      className="space-y-5 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-5 sm:p-6"
     >
-      <div className="border-b border-[#E2E8F0] pb-3">
-        <h3 className="text-lg font-medium text-[#0F172A]">Physical pickup inspection</h3>
-        <p className="mt-1 text-sm text-[#475569]">
+      <div className="border-b border-[#E5E2DC] pb-3">
+        <h3 className="text-lg font-medium text-[#141917]">Physical pickup inspection</h3>
+        <p className="mt-1 text-sm text-[#4A554E]">
           Every mandatory check must pass before a handover code can be generated. Any failure blocks pickup.
         </p>
       </div>
 
-      <div className="divide-y divide-[#E2E8F0]">
+      <div className="divide-y divide-[#E5E2DC]">
         {checks.map((c) => (
           <div
             key={c.key}
@@ -100,15 +100,15 @@ export function InspectionForm({
             aria-label={c.label}
             className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
           >
-            <span className="text-sm text-[#0F172A]">{c.label}</span>
+            <span className="text-sm text-[#141917]">{c.label}</span>
             <div className="flex shrink-0 gap-2">
               <button
                 type="button"
                 onClick={() => c.set(true)}
                 className={`min-h-11 min-w-20 rounded-lg px-3.5 text-sm font-medium ${
                   c.val
-                    ? "bg-[#14532D] text-[#FFFFFF]"
-                    : "bg-[#F1F5F9] text-[#475569] hover:text-[#0F172A]"
+                    ? "bg-[#134E32] text-[#FFFFFF]"
+                    : "bg-[#EFECE6] text-[#4A554E] hover:text-[#141917]"
                 }`}
               >
                 Pass
@@ -122,7 +122,7 @@ export function InspectionForm({
                 className={`min-h-11 min-w-20 rounded-lg px-3.5 text-sm font-medium ${
                   !c.val
                     ? "bg-[#F87171] text-[#FFFFFF]"
-                    : "bg-[#F1F5F9] text-[#475569] hover:text-[#0F172A]"
+                    : "bg-[#EFECE6] text-[#4A554E] hover:text-[#141917]"
                 }`}
               >
                 Fail
@@ -134,7 +134,7 @@ export function InspectionForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="font-medium text-[#0F172A]">Measured temp (°C)</span>
+          <span className="font-medium text-[#141917]">Measured temp (°C)</span>
           <input
             type="number"
             step="0.1"
@@ -144,7 +144,7 @@ export function InspectionForm({
           />
         </label>
         <label className="block text-sm">
-          <span className="font-medium text-[#0F172A]">Measured weight (kg)</span>
+          <span className="font-medium text-[#141917]">Measured weight (kg)</span>
           <input
             type="number"
             step="0.1"
@@ -159,19 +159,19 @@ export function InspectionForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="font-medium text-[#0F172A]">Inspection decision</span>
+          <span className="font-medium text-[#141917]">Inspection decision</span>
           <select
             value={effectiveFit}
             disabled={anyFailed}
             onChange={(e) => setFitDecision(e.target.value as "FIT_TO_EAT" | "UNFIT_REJECT")}
-            className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#0F172A]"
+            className="mt-1.5 block h-11 w-full bg-[#FFFFFF] px-3 text-sm text-[#141917]"
           >
             <option value="FIT_TO_EAT">Pass inspection (fit for pickup)</option>
             <option value="UNFIT_REJECT">Block pickup (reject batch)</option>
           </select>
         </label>
         <label className="block text-sm">
-          <span className="font-medium text-[#0F172A]">Evidence photo (optional)</span>
+          <span className="font-medium text-[#141917]">Evidence photo (optional)</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -182,7 +182,7 @@ export function InspectionForm({
       </div>
 
       <label className="block text-sm">
-        <span className="font-medium text-[#0F172A]">
+        <span className="font-medium text-[#141917]">
           Inspection notes {effectiveFit === "UNFIT_REJECT" ? "(reason required)" : ""}
         </span>
         <textarea
@@ -207,7 +207,7 @@ export function InspectionForm({
         className={`min-h-11 w-full rounded-lg px-4 text-sm font-semibold ${
           effectiveFit === "UNFIT_REJECT"
             ? "bg-[#F87171] text-[#FFFFFF] hover:opacity-90"
-            : "bg-[#14532D] text-[#FFFFFF] hover:bg-[#166534]"
+            : "bg-[#134E32] text-[#FFFFFF] hover:bg-[#0D3824]"
         }`}
       >
         {submitting

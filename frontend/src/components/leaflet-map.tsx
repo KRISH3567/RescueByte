@@ -96,7 +96,7 @@ export function DispatchLeafletMap({
       )}
       <div
         ref={containerRef}
-        className="h-80 w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#FFFFFF]"
+        className="h-80 w-full overflow-hidden rounded-xl border border-[#E5E2DC] bg-[#FFFFFF]"
         aria-label="OpenStreetMap dispatch map"
       />
     </div>

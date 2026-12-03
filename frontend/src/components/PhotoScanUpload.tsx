@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, CheckCircle2, Trash2, Upload, X } from "lucide-react";
+import { Camera, CheckCircle2, Loader2, Trash2, Upload, X } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import {
   clearPendingPhoto,
@@ -370,6 +370,21 @@ export function PhotoScanUpload({
                         ? "Full Gemini AI report generated below."
                         : "Photo uploaded — press Enter below to inspect freshness, defects & edibility."}
             </p>
+            {scanningPublic && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="space-y-1.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-3 text-xs text-[#78350F]"
+              >
+                <div className="flex items-center gap-2 font-semibold text-[#92400E]">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#B45309]" strokeWidth={2} aria-hidden="true" />
+                  <span>Verification Processing · Gemini AI Checking Photo...</span>
+                </div>
+                <p className="leading-relaxed text-[#78350F]">
+                  Please wait while Google Gemini Vision inspects food edibility, labels, spoilage defects, and EXIF safety.
+                </p>
+              </div>
+            )}
             {enablePublicScan && !donationId && file && !publicScan && !scanningPublic && (
               <button
                 type="button"

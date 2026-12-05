@@ -1,8 +1,10 @@
-"""Delivery confirmation, once-only ImpactEvent accounting, dashboard KPIs, and EOD reports."""
+"""Delivery confirmation, tamper-hashed FSSAI Schedule-II log, once-only ImpactEvent, and tenant-scoped EOD reports."""
 
 import csv
 from datetime import UTC, datetime, time, timedelta
+import hashlib
 from io import StringIO
+import json
 from statistics import median
 from zoneinfo import ZoneInfo
 
@@ -10,20 +12,82 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import Claim, Delivery, Donation, ImpactEvent, Inspection, Organization, User
+from app.db.models import (
+    Claim,
+    Delivery,
+    Donation,
+    FssaiSchedule2Log,
+    ImpactEvent,
+    Inspection,
+    Organization,
+    User,
+)
 from app.schemas.common import AppError
 from app.services.event_bus import append_notification
+from app.services.payment_provider import auto_refund_escrow, release_escrow_for_claim
 from app.services.state_machine import transition_donation
 
 
 def escape_csv_cell(value: object) -> str:
-    """Escape formula-injection prefixes (=, +, -, @, tab, CR) per PRD FR-12."""
+    """Escape formula-injection prefixes (=, +, -, @, tab, CR, LF, leading space+formula) per PRD FR-12."""
     if value is None:
         return ""
     s = str(value)
-    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+    stripped = s.lstrip(" ")
+    if s and (s[0] in ("=", "+", "-", "@", "\t", "\r", "\n") or (stripped and stripped[0] in ("=", "+", "-", "@"))):
         return f"'{s}"
     return s
+
+
+def _create_schedule2_log_if_missing(
+    db: Session,
+    *,
+    donation: Donation,
+    claim: Claim,
+    delivery: Delivery,
+    tz_name: str,
+    now: datetime,
+) -> None:
+    if db.scalar(select(FssaiSchedule2Log.id).where(FssaiSchedule2Log.claim_id == claim.id)) is not None:
+        return
+    donor_org = db.get(Organization, donation.donor_org_id)
+    ngo_org = db.get(Organization, claim.ngo_org_id)
+    insp = db.scalar(select(Inspection).where(Inspection.claim_id == claim.id).order_by(Inspection.id.desc()).limit(1))
+    tz = ZoneInfo(tz_name)
+    donor_details = f"{donor_org.name if donor_org else ''} | {donation.pickup_address} | FSSAI: {donor_org.fssai_number if donor_org else 'N/A'}"
+    ngo_details = f"{ngo_org.name if ngo_org else ''} | {ngo_org.address if ngo_org else ''} | FSSAI: {ngo_org.fssai_number if ngo_org else 'N/A'}"
+    payload = {
+        "claim_id": claim.id,
+        "donation_id": donation.id,
+        "donor": donor_details,
+        "receiver": ngo_details,
+        "food": donation.food_name,
+        "qty_kg": donation.weight_kg,
+        "received_kg": delivery.received_weight_kg,
+        "temp_c": insp.temperature_c if insp else donation.temperature_c,
+    }
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    db.add(
+        FssaiSchedule2Log(
+            claim_id=claim.id,
+            donation_id=donation.id,
+            donor_details=donor_details,
+            ngo_receiver_details=ngo_details,
+            donation_date_ist=donation.created_at.astimezone(tz).strftime("%Y-%m-%d"),
+            food_item_name=donation.food_name,
+            batch_number=donation.batch_number or f"BATCH-{donation.id}",
+            mfg_or_prepared_date=donation.prepared_at.astimezone(tz).strftime("%Y-%m-%d %H:%M IST"),
+            best_before_expiry=donation.use_by_at.astimezone(tz).strftime("%Y-%m-%d %H:%M IST"),
+            qty_donated_kg=donation.weight_kg,
+            food_temp_c=insp.temperature_c if insp else donation.temperature_c,
+            qty_distributed_kg=delivery.distributed_qty_kg,
+            distribution_area=delivery.distribution_area,
+            distribution_date_ist=delivery.distributed_at.astimezone(tz).strftime("%Y-%m-%d") if delivery.distributed_at else None,
+            content_sha256=digest,
+            pdf_storage_path=f"schedule2/claim_{claim.id}.json",
+            created_at=now,
+        )
+    )
 
 
 def confirm_delivery(
@@ -43,12 +107,25 @@ def confirm_delivery(
     if donation is None:
         raise AppError(status_code=404, code="DONATION_NOT_FOUND", message="Donation not found.")
     latest_claim = db.scalar(select(Claim).where(Claim.donation_id == donation.id).order_by(Claim.id.desc()).limit(1))
-    if latest_claim is None or latest_claim.ngo_org_id != ngo_org_id:
-        raise AppError(status_code=403, code="FORBIDDEN_CLAIM", message="Only the claiming NGO can confirm delivery.")
+    if latest_claim is None or (latest_claim.ngo_org_id != ngo_org_id and latest_claim.receiver_user_id != coordinator.id):
+        raise AppError(status_code=403, code="FORBIDDEN_CLAIM", message="Only the claiming organization or receiver can confirm delivery.")
     if donation.status != "PICKED_UP":
         raise AppError(status_code=409, code="INVALID_STATE_TRANSITION", message="Delivery can only be confirmed after verified pickup.")
-    claim = db.scalar(select(Claim).where(Claim.donation_id == donation.id, Claim.status == "ACTIVE"))
-    if claim is None or claim.ngo_org_id != ngo_org_id:
+    from sqlalchemy import or_
+
+    claim_filters = [
+        Claim.receiver_user_id == coordinator.id,
+        Claim.claimed_by_user_id == coordinator.id,
+    ]
+    if coordinator.account_subtype != "individual_buyer":
+        claim_filters.append(Claim.ngo_org_id == ngo_org_id)
+    claim = db.scalar(
+        select(Claim)
+        .where(Claim.donation_id == donation.id, Claim.status == "ACTIVE", or_(*claim_filters))
+        .order_by(Claim.id.desc())
+        .limit(1)
+    )
+    if claim is None:
         raise AppError(status_code=409, code="NO_ACTIVE_CLAIM", message="Active claim not found for delivery.")
 
     if outcome == "COMPLETED" and donation.use_by_at <= now:
@@ -57,6 +134,8 @@ def confirm_delivery(
             code="PAST_USE_BY",
             message="Food is past its use-by time and must be recorded as DELIVERY_FAILED.",
         )
+
+    target_orgs = [donation.donor_org_id, claim.ngo_org_id]
 
     if outcome == "COMPLETED":
         if received_weight_kg is None or received_weight_kg <= 0:
@@ -80,10 +159,9 @@ def confirm_delivery(
         claim.ended_at = now
         claim.end_reason = "Delivery confirmed"
         donation.delivered_at = now
+        release_escrow_for_claim(db, claim_id=claim.id, now=now)
 
-        # Write ImpactEvent exactly once in the same transaction
-        existing_impact = db.scalar(select(ImpactEvent).where(ImpactEvent.donation_id == donation.id))
-        if existing_impact is None:
+        if db.scalar(select(ImpactEvent).where(ImpactEvent.donation_id == donation.id)) is None:
             db.add(
                 ImpactEvent(
                     donation_id=donation.id,
@@ -93,6 +171,9 @@ def confirm_delivery(
                     created_at=now,
                 )
             )
+        _create_schedule2_log_if_missing(
+            db, donation=donation, claim=claim, delivery=delivery, tz_name=settings.display_timezone, now=now
+        )
         evt = transition_donation(
             db,
             donation=donation,
@@ -102,6 +183,7 @@ def confirm_delivery(
             action="DELIVERY_COMPLETED",
             reason=delivery.condition_notes or "Completed",
             now=now,
+            target_org_ids=target_orgs,
             metadata={"received_weight_kg": received_weight_kg},
         )
         append_notification(
@@ -135,6 +217,7 @@ def confirm_delivery(
         claim.status = "FAILED"
         claim.ended_at = now
         claim.end_reason = failure_reason.strip()
+        auto_refund_escrow(db, donation_id=donation.id, claim_id=claim.id, reason=failure_reason.strip(), now=now)
         evt = transition_donation(
             db,
             donation=donation,
@@ -144,6 +227,7 @@ def confirm_delivery(
             action="DELIVERY_FAILED",
             reason=failure_reason.strip(),
             now=now,
+            target_org_ids=target_orgs,
         )
         append_notification(
             db,
@@ -183,6 +267,11 @@ def record_distribution(
     delivery.distributed_qty_kg = distributed_qty_kg
     delivery.distribution_area = distribution_area.strip()
     delivery.distributed_at = distributed_at
+    s2 = db.scalar(select(FssaiSchedule2Log).where(FssaiSchedule2Log.claim_id == claim.id))
+    if s2 is not None:
+        s2.qty_distributed_kg = distributed_qty_kg
+        s2.distribution_area = delivery.distribution_area
+        s2.distribution_date_ist = distributed_at.strftime("%Y-%m-%d")
     db.commit()
     db.refresh(delivery)
     return delivery
@@ -251,7 +340,9 @@ def build_eod_report(
     report_date: str,
     tz_name: str,
     settings: Settings,
+    scoped_org_id: int | None = None,
 ) -> dict[str, object]:
+    """Build daily report scoped strictly to caller organization unless scoped_org_id is None (ADMIN)."""
     try:
         tz = ZoneInfo(tz_name)
     except Exception as exc:
@@ -267,7 +358,6 @@ def build_eod_report(
     utc_start = local_start.astimezone(UTC)
     utc_end = local_end.astimezone(UTC)
 
-    # Filter donations whose primary activity timestamp (delivered_at or submitted_at or created_at) falls in [utc_start, utc_end)
     all_donations = db.scalars(select(Donation).order_by(Donation.id.asc())).all()
     rows: list[dict[str, object]] = []
     total_declared_kg = 0.0
@@ -279,9 +369,15 @@ def build_eod_report(
         anchor = d.delivered_at or d.submitted_at or d.created_at
         if not (utc_start <= anchor < utc_end):
             continue
+        claim = db.scalar(select(Claim).where(Claim.donation_id == d.id).order_by(Claim.id.desc()).limit(1))
+        if scoped_org_id is not None:
+            is_donor = d.donor_org_id == scoped_org_id
+            is_claimer = claim is not None and claim.ngo_org_id == scoped_org_id
+            if not (is_donor or is_claimer):
+                continue
+
         donor_org = db.get(Organization, d.donor_org_id)
         delivery = db.scalar(select(Delivery).where(Delivery.donation_id == d.id))
-        claim = db.scalar(select(Claim).where(Claim.donation_id == d.id).order_by(Claim.id.desc()).limit(1))
         ngo_org = db.get(Organization, claim.ngo_org_id) if claim else None
 
         received_kg = delivery.received_weight_kg if (delivery and delivery.outcome == "COMPLETED") else 0.0

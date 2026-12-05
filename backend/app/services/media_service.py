@@ -14,6 +14,29 @@ from app.schemas.common import AppError
 ALLOWED_IMAGE_FORMATS = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png"), "WEBP": ("webp", "image/webp")}
 
 
+async def read_upload_bounded(upload_file: object, max_bytes: int) -> bytes:
+    """Stream multipart file in 64 KB chunks so oversized payloads abort before buffering RAM."""
+    chunks: list[bytes] = []
+    total = 0
+    chunk_size = 64 * 1024
+    while True:
+        chunk = await upload_file.read(chunk_size)  # type: ignore[attr-defined]
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise AppError(
+                status_code=413,
+                code="FILE_TOO_LARGE",
+                message=f"Image exceeds {max_bytes // (1024 * 1024)} MB limit.",
+            )
+        chunks.append(chunk)
+    raw_bytes = b"".join(chunks)
+    if not raw_bytes:
+        raise AppError(status_code=422, code="EMPTY_UPLOAD", message="Uploaded file is empty.")
+    return raw_bytes
+
+
 def sanitize_and_save_image(
     raw_bytes: bytes,
     *,
@@ -76,7 +99,7 @@ def sanitize_and_save_image(
 def resolve_upload_file(relative_path: str, settings: Settings) -> Path:
     base = settings.upload_path.resolve()
     target = (base / relative_path).resolve()
-    if not str(target).startswith(str(base)) or not target.is_file():
+    if not target.is_relative_to(base) or not target.is_file():
         raise AppError(status_code=404, code="PHOTO_NOT_FOUND", message="Photo not found.")
     return target
 

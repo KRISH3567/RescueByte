@@ -9,6 +9,14 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings, get_settings
 
 
+def _normalize_database_url(database_url: str) -> str:
+    if database_url.startswith("postgres://"):
+        return "postgresql+psycopg://" + database_url.removeprefix("postgres://")
+    if database_url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + database_url.removeprefix("postgresql://")
+    return database_url
+
+
 def _ensure_sqlite_dir(database_url: str) -> None:
     if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
         raw_path = database_url.removeprefix("sqlite:///")
@@ -16,18 +24,21 @@ def _ensure_sqlite_dir(database_url: str) -> None:
 
 
 def build_engine(database_url: str) -> Engine:
-    _ensure_sqlite_dir(database_url)
+    normalized_url = _normalize_database_url(database_url)
+    _ensure_sqlite_dir(normalized_url)
     connect_args = {}
-    if database_url.startswith("sqlite"):
+    if normalized_url.startswith("sqlite"):
         connect_args = {"check_same_thread": False, "timeout": 30.0}
 
-    pool_kwargs: dict[str, int] = {}
-    if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
+    pool_kwargs: dict[str, int | bool] = {}
+    if normalized_url.startswith("sqlite:///") and ":memory:" not in normalized_url:
         pool_kwargs = {"pool_size": 20, "max_overflow": 40}
+    elif normalized_url.startswith("postgresql"):
+        pool_kwargs = {"pool_size": 10, "max_overflow": 20, "pool_pre_ping": True}
 
-    engine = create_engine(database_url, connect_args=connect_args, future=True, **pool_kwargs)
+    engine = create_engine(normalized_url, connect_args=connect_args, future=True, **pool_kwargs)
 
-    if database_url.startswith("sqlite"):
+    if normalized_url.startswith("sqlite"):
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
             cursor = dbapi_connection.cursor()

@@ -5,8 +5,14 @@ export interface ClaimDto {
   ngo_org_id: number;
   ngo_name: string;
   claimed_by_user_id: number;
-  assigned_volunteer_id: number | null;
-  assigned_volunteer_name: string | null;
+  receiver_user_id: number | null;
+  claim_intent: "ngo" | "buy_donate" | "personal" | "rescue_pass" | string;
+  claimed_qty_kg: number;
+  is_paid: boolean;
+  unit_price_inr: number;
+  total_amount_inr: number;
+  payment_status: "NONE" | "PENDING" | "ESCROW_HELD" | "SETTLED" | "REFUNDED" | "FAILED" | string;
+  pg_order_id: string | null;
   eta_minutes: number;
   status: string;
   claimed_at: string;
@@ -19,6 +25,7 @@ export interface ClaimDto {
 export interface InspectionDto {
   id: number;
   volunteer_user_id: number;
+  inspector_user_id?: number | null;
   visual_ok: boolean;
   odour_ok: boolean;
   packaging_handling_ok: boolean;
@@ -63,6 +70,19 @@ export interface DonationDto {
   temperature_c: number | null;
   temperature_unknown: boolean;
   weight_kg: number;
+  remaining_kg: number;
+  slot_size_kg: number;
+  retail_price: number;
+  asking_price: number;
+  ocr_mrp: number | null;
+  currency: string;
+  visibility: "ngo_only" | "all_buyers" | string;
+  routing_mode: "walkin_micro" | "bulk_ngo" | string;
+  auto_free_optin: boolean;
+  decay_stage: number;
+  disposal_route: string | null;
+  price_flag_count: number;
+  is_price_flagged: boolean;
   allergens: string;
   ingredients: string | null;
   manufacturer: string | null;
@@ -95,6 +115,37 @@ export interface DonationDto {
   delivery: DeliveryDto | null;
 }
 
+export interface WalletTxDto {
+  id: number;
+  claim_id: number | null;
+  donation_id: number;
+  dest_shop_org_id: number;
+  payment_mode: string;
+  pg_order_id: string | null;
+  pg_payment_id: string | null;
+  gross_amt: number;
+  platform_fee: number;
+  net_payout: number;
+  status: string;
+  batch_payout_id: string | null;
+  refund_ref: string | null;
+  escrow_released_at: string | null;
+  paid_out_at: string | null;
+  refunded_at: string | null;
+  created_at: string;
+}
+
+export interface RescuePassDto {
+  id: number;
+  issuer_ngo_org_id: number;
+  beneficiary_alias: string;
+  qr_pass_uuid: string;
+  daily_limit: number;
+  funded_balance_inr: number;
+  active_status: string;
+  created_at: string;
+}
+
 export interface DashboardSummaryDto {
   rescued_weight_kg: number;
   estimated_servings: number;
@@ -117,6 +168,7 @@ export interface ModelStatusDto {
   ml_status: string;
   policy_version: string;
   demo_mode: boolean;
+  payment_mode?: string;
 }
 
 export interface PublicListingDto {
@@ -126,6 +178,12 @@ export interface PublicListingDto {
   diet_type: string;
   storage_form: string;
   weight_kg: number;
+  remaining_kg?: number;
+  retail_price?: number;
+  asking_price?: number;
+  currency?: string;
+  routing_mode?: string;
+  visibility?: string;
   pickup_area_hint: string;
   pickup_deadline: string;
   use_by_at: string;

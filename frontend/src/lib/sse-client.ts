@@ -71,8 +71,9 @@ export function useRescueEvents(
         "DONATION_DELIVERY_FAILED",
         "DONATION_CANCELLED",
         "DONATION_EXPIRED",
-        "VOLUNTEER_ASSIGNED",
-        "VOLUNTEER_ARRIVED",
+        "RECEIVER_ARRIVED",
+        "PAYMENT_ESCROW_HELD",
+        "RESCUE_PASS_REDEEMED",
       ];
       for (const name of eventNames) {
         es.addEventListener(name, () => {

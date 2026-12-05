@@ -15,7 +15,8 @@ import type { DonationDto, PublicContactResponseDto, PublicPhotoCheckDto } from 
 import { AppShell } from "@/components/app-shell";
 import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
-import { estimateFairPriceBand } from "@/lib/fair-price";
+import { clampTo40Percent, estimateFairPriceBand } from "@/lib/fair-price";
+import { SUPPORT_EMAIL } from "@/lib/format";
 
 function defaultDateTimeLocal(offsetHours: number): string {
   const d = new Date(Date.now() + offsetHours * 3600 * 1000);
@@ -57,9 +58,14 @@ export default function DonateFoodPage() {
   const [guestContactEmail, setGuestContactEmail] = useState("");
   const [guestContactPhone, setGuestContactPhone] = useState("");
   const [compensationMode, setCompensationMode] = useState<"free" | "fair_price">("fair_price");
-  const [fairPriceInr, setFairPriceInr] = useState("");
-  const [lowCostChildDist, setLowCostChildDist] = useState(true);
+  const [retailPriceInr, setRetailPriceInr] = useState("100");
+  const [ocrMrpInr, setOcrMrpInr] = useState("");
+  const [sliderPct, setSliderPct] = useState(25);
+  const [visibility, setVisibility] = useState<"all_buyers" | "ngo_only">("all_buyers");
+  const [autoFreeOptin, setAutoFreeOptin] = useState(true);
+  const [disposalRoute, setDisposalRoute] = useState<"compost" | "gaushala" | "disposal">("compost");
   const [emailSentNotice, setEmailSentNotice] = useState<PublicContactResponseDto | null>(null);
+  const [lastBatch, setLastBatch] = useState<DonationDto | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [authPrompt, setAuthPrompt] = useState(false);
   const [error, setError] = useState("");
@@ -67,7 +73,13 @@ export default function DonateFoodPage() {
 
   const PENDING_DONATION_KEY = "rescuebyte_pending_donate_form_v1";
   const parsedWeight = Number(weightKg);
-  const fairBand = estimateFairPriceBand(parsedWeight > 0 ? parsedWeight : 10, storageForm);
+  const parsedRetailPerKg = Math.max(0, Number(retailPriceInr) || 0);
+  const parsedOcrMrp = ocrMrpInr.trim() ? Number(ocrMrpInr) : null;
+  const fairBand = estimateFairPriceBand(parsedWeight > 0 ? parsedWeight : 10, storageForm, parsedRetailPerKg);
+  const computedAskingPerKg =
+    compensationMode === "free"
+      ? 0
+      : clampTo40Percent((parsedRetailPerKg * sliderPct) / 100, parsedRetailPerKg, parsedOcrMrp);
 
   useEffect(() => {
     const staged = loadPendingPhoto();
@@ -123,7 +135,50 @@ export default function DonateFoodPage() {
     setPickupAreaHint((prev) => prev || session.organization.area_hint || "");
     setPickupLat((prev) => prev || String(session.organization.latitude ?? ""));
     setPickupLng((prev) => prev || String(session.organization.longitude ?? ""));
+    if (session.user.login_role === "donor" && session.organization.is_verified) {
+      apiFetch<DonationDto[]>("/api/v1/donations")
+        .then((rows) => {
+          if (rows && rows.length > 0) setLastBatch(rows[0]);
+        })
+        .catch(() => {});
+    }
   }, [session]);
+
+  const applyLastBatchTemplate = () => {
+    if (!lastBatch) return;
+    setFoodName(lastBatch.food_name);
+    setCategory(lastBatch.category);
+    setDietType(lastBatch.diet_type as "vegetarian" | "non-vegetarian" | "egg" | "vegan");
+    setStorageForm(lastBatch.storage_form as "PREPARED" | "PACKAGED");
+    setStorageMethod(lastBatch.storage_method as "cold" | "hot" | "ambient");
+    if (lastBatch.temperature_c !== null) {
+      setTempC(String(lastBatch.temperature_c));
+      setTempUnknown(false);
+    } else {
+      setTempUnknown(lastBatch.temperature_unknown);
+    }
+    setAllergens(lastBatch.allergens);
+    setPackagingCondition(lastBatch.packaging_condition);
+    if (lastBatch.pickup_address) setPickupAddress(lastBatch.pickup_address);
+    setPickupAreaHint(lastBatch.pickup_area_hint);
+    setPickupLat(String(lastBatch.pickup_lat));
+    setPickupLng(String(lastBatch.pickup_lng));
+    if (lastBatch.retail_price > 0) {
+      setRetailPriceInr(String(lastBatch.retail_price));
+      if (lastBatch.asking_price > 0) {
+        setCompensationMode("fair_price");
+        const pct = Math.min(40, Math.max(1, Math.round((lastBatch.asking_price / lastBatch.retail_price) * 100)));
+        setSliderPct(pct);
+      } else {
+        setCompensationMode("free");
+      }
+    }
+    setVisibility((lastBatch.visibility as "all_buyers" | "ngo_only") || "all_buyers");
+    setAutoFreeOptin(lastBatch.auto_free_optin);
+    if (lastBatch.disposal_route) {
+      setDisposalRoute(lastBatch.disposal_route as "compost" | "gaushala" | "disposal");
+    }
+  };
 
   const useBrowserLocation = () => {
     if (!navigator.geolocation) {
@@ -174,7 +229,7 @@ export default function DonateFoodPage() {
 
   const notifyOwnerAboutDonation = async (batchId?: number) => {
     const senderName = session ? session.user.full_name : guestContactName.trim() || "Public Surplus Donor";
-    const senderEmail = session ? session.user.email : guestContactEmail.trim() || "ks19782008@gmail.com";
+    const senderEmail = session ? session.user.email : guestContactEmail.trim() || SUPPORT_EMAIL;
     const aiNote = scanResult
       ? scanResult.visible_concern_flags.length > 0
         ? `AI Check: NOT PASSED (${scanResult.visible_concern_flags.join(", ")})`
@@ -184,11 +239,9 @@ export default function DonateFoodPage() {
         : "No photo attached (coordinator check requested)";
     const priceLine =
       compensationMode === "fair_price"
-        ? `Compensation: Fair-price NGO stipend${fairPriceInr.trim() ? ` (₹${fairPriceInr.trim()} requested)` : " (NGO fair-price valuation)"}`
-        : "Compensation: Free community surplus donation";
-    const childDistLine = lowCostChildDist
-      ? "Distribution Plan: Approved for low-cost meal distribution to children & shelters"
-      : "Distribution Plan: Standard NGO shelter dispatch";
+        ? `Compensation: Capped 1%–40% (${sliderPct}% · ₹${computedAskingPerKg.toFixed(2)}/kg vs MRP ₹${parsedRetailPerKg}/kg)`
+        : "Compensation: ₹0 Free community surplus donation (PG bypassed)";
+    const childDistLine = "Distribution Plan: Verified NGO (<5 km) & Walk-In Counter Rescue";
     return apiFetch<PublicContactResponseDto>("/api/v1/public/contact", {
       method: "POST",
       body: JSON.stringify({
@@ -197,7 +250,8 @@ export default function DonateFoodPage() {
         role_type: "Surplus Food Donation Submission",
         organization_name: session ? session.organization.name : guestContactName.trim() || "Local Kitchen / Donor",
         area_hint: pickupAreaHint || "Local Pickup Zone",
-        message: `${batchId ? `Batch #${batchId} · ` : ""}Food: ${foodName} (${category}) | Diet: ${dietType} | Weight: ${weightKg} kg | Condition: ${packagingCondition} | Expiry/Use-by: ${useByAt} | Pickup: ${pickupAddress || pickupAreaHint} | ${priceLine} | ${childDistLine} | ${aiNote}. Next step: Coordinator approval -> NGO claim & volunteer dispatch.`,
+        message: `${batchId ? `Batch #${batchId} · ` : ""}Food: ${foodName} (${category}) | Diet: ${dietType} | Weight: ${weightKg} kg | Condition: ${packagingCondition} | Expiry/Use-by: ${useByAt} | Pickup: ${pickupAddress || pickupAreaHint} | ${priceLine} | ${childDistLine} | ${aiNote}. Next step: Direct NGO (<5 km) or Walk-In claim & 5/5 audit.`,
+        website: "",
       }),
     });
   };
@@ -225,7 +279,7 @@ export default function DonateFoodPage() {
 
     if (!session && (!guestContactName.trim() || !guestContactEmail.trim())) {
       setError(
-        "Enter your full name and email under Person & Contact Details below so we can verify your identity and email your donation summary to ks19782008@gmail.com.",
+        `Enter your full name and email under Person & Contact Details below so we can verify your identity and route your donation summary to ${SUPPORT_EMAIL}.`,
       );
       return;
     }
@@ -270,7 +324,13 @@ export default function DonateFoodPage() {
         pickup_window_start: new Date(windowStart).toISOString(),
         pickup_deadline: new Date(pickupDeadline).toISOString(),
         no_photo_reason: !photo && noPhotoReason.trim() ? noPhotoReason.trim() : null,
-        submit_now: submitNow,
+        retail_price: parsedRetailPerKg,
+        asking_price: computedAskingPerKg,
+        ocr_mrp: parsedOcrMrp,
+        currency: "INR",
+        visibility,
+        auto_free_optin: autoFreeOptin,
+        disposal_route: disposalRoute,
       };
 
       const created = await apiFetch<DonationDto>("/api/v1/donations", {
@@ -292,7 +352,6 @@ export default function DonateFoodPage() {
         await apiFetch(`/api/v1/donations/${created.id}/submit`, {
           method: "POST",
         });
-        void notifyOwnerAboutDonation(created.id).catch(() => {});
       }
 
       try {
@@ -320,7 +379,7 @@ export default function DonateFoodPage() {
         imageSrc="/images/backdrop-kitchen.webp"
         eyebrow="Open Food Listing · Donate Free or Low-Cost Sale to NGOs"
         title="Donate food or sell surplus at low cost"
-        subtitle="Restaurants, small shops, marketers, and volunteers can share meals free or list safe unsold items at a fair low price so NGOs can feed children within 5 km."
+        subtitle="Commercial kitchens, bakeries, and shops share surplus free (₹0) or at 1%–40% hard-capped recovery pricing (<10 kg auto-splits to walk-in buyers; ≥10 kg routes to <5 km NGOs)."
         rightSlot={
           session ? (
             <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-xs backdrop-blur-md">
@@ -403,63 +462,103 @@ export default function DonateFoodPage() {
 
                 {compensationMode === "fair_price" && (
                   <div className="space-y-4 border-t border-[#DCE0DD] pt-4">
-                    <div className="border-l-2 border-[#134E32] pl-4 text-xs space-y-2">
+                    <div className="border-l-2 border-[#134E32] pl-4 text-xs space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[#141715]">
-                          Auto Fair-Price Benchmark ({parsedWeight > 0 ? `${parsedWeight} kg` : "10 kg sample"} · {storageForm === "PACKAGED" ? "Packaged / Dry" : "Cooked / Prepared"})
+                          Hard-Locked 0%–40% Slider ({parsedWeight > 0 ? `${parsedWeight} kg` : "10 kg"} · ≤ ₹{fairBand.maxAskingPerKgInr}/kg cap)
                         </span>
                         <span className="font-num font-semibold text-[#134E32] tabular-nums">
-                          Suggested ₹{fairBand.ngoFloorInr}–₹{fairBand.sellerCeilingInr} (~₹{fairBand.perServingInr}/meal)
+                          ₹{computedAskingPerKg.toFixed(2)}/kg ({sliderPct}% of ₹{parsedRetailPerKg}/kg MRP)
                         </span>
                       </div>
-                      <p className="max-w-[60ch] leading-relaxed text-[#48504B]">
-                        Normal retail ~₹{fairBand.retailInr}. Balanced middle price balances <strong>NGO child-meal budget (₹{fairBand.ngoFloorInr})</strong> and <strong>seller ingredient recovery (₹{fairBand.sellerCeilingInr})</strong>; final rate can be negotiated directly with the claiming NGO.
+                      <p className="max-w-[64ch] leading-relaxed text-[#48504B]">
+                        Asking price cannot exceed <strong>40%</strong> of verified Retail/MRP or weekly Mandi ceiling. Auto-decay drops unclaimed paid food to 25% at +45 min and ₹0 Free at T-60 min.
                       </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setFairPriceInr(String(fairBand.ngoFloorInr))}
-                          className="rounded-md border border-[#DCE0DD] bg-white px-2.5 py-1 text-xs font-medium text-[#141715] hover:border-[#134E32]"
-                        >
-                          Use NGO Budget Rate (₹{fairBand.ngoFloorInr})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFairPriceInr(String(fairBand.balancedInr))}
-                          className="rounded-md border border-[#134E32] bg-[#ECFDF3] px-2.5 py-1 text-xs font-semibold text-[#134E32]"
-                        >
-                          Use Balanced Fair Price (₹{fairBand.balancedInr})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFairPriceInr(String(fairBand.sellerCeilingInr))}
-                          className="rounded-md border border-[#DCE0DD] bg-white px-2.5 py-1 text-xs font-medium text-[#141715] hover:border-[#134E32]"
-                        >
-                          Seller Recovery Max (₹{fairBand.sellerCeilingInr})
-                        </button>
-                      </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-sm">
-                        <span className="font-medium text-[#141917]">Asking / Negotiable NGO Price (₹)</span>
+                        <span className="font-medium text-[#141917]">Retail / MRP per kg (₹) *</span>
                         <input
                           type="number"
-                          min="0"
-                          step="10"
-                          value={fairPriceInr}
-                          onChange={(e) => setFairPriceInr(e.target.value)}
-                          placeholder={`Suggested ₹${fairBand.balancedInr} (or leave blank to negotiate)`}
+                          min="1"
+                          step="1"
+                          required
+                          value={retailPriceInr}
+                          onChange={(e) => setRetailPriceInr(e.target.value)}
                           className="mt-1.5 block h-11 w-full px-3 text-sm tabular-nums"
                         />
                       </label>
-                      <label className="flex items-center gap-2.5 self-end pb-2.5 text-xs font-medium text-[#141715]">
+                      <label className="block text-sm">
+                        <span className="font-medium text-[#141917]">Packet OCR MRP per kg (optional ₹)</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={ocrMrpInr}
+                          onChange={(e) => setOcrMrpInr(e.target.value)}
+                          placeholder="Caps asking price against packet MRP"
+                          className="mt-1.5 block h-11 w-full px-3 text-sm tabular-nums"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="rounded-xl border border-[#DCE0DD] bg-[#F8FAF9] p-4 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-semibold text-[#141715]">
+                        <span>Fair-Price Cap Slider (Hard-Locked 1%–40%)</span>
+                        <span className="font-num text-[#134E32] tabular-nums">
+                          {sliderPct}% → ₹{computedAskingPerKg.toFixed(2)}/kg
+                          {parsedWeight > 0 ? ` (₹${(computedAskingPerKg * parsedWeight).toFixed(2)} batch)` : ""}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label="Fair price percentage slider capped at 40 percent"
+                        min={1}
+                        max={40}
+                        step={1}
+                        value={Math.max(1, Math.min(40, sliderPct))}
+                        onChange={(e) => setSliderPct(Number(e.target.value))}
+                        className="w-full accent-[#134E32]"
+                      />
+                      <div className="flex justify-between text-[11px] text-[#48504B]">
+                        <span>1% (Ultra-Subsidized)</span>
+                        <span>25% (+45m Decay Tier)</span>
+                        <span>40% (Hard Max Cap)</span>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <label className="block text-xs">
+                        <span className="font-medium text-[#141715]">Routing Visibility</span>
+                        <select
+                          value={visibility}
+                          onChange={(e) => setVisibility(e.target.value as "all_buyers" | "ngo_only")}
+                          className="mt-1 block h-10 w-full bg-white px-2.5 text-xs text-[#141715]"
+                        >
+                          <option value="all_buyers">Verified NGOs &amp; Walk-In Buyers</option>
+                          <option value="ngo_only">Verified NGOs Only</option>
+                        </select>
+                      </label>
+                      <label className="block text-xs">
+                        <span className="font-medium text-[#141715]">Disposal Fallback Route</span>
+                        <select
+                          value={disposalRoute}
+                          onChange={(e) => setDisposalRoute(e.target.value as "compost" | "gaushala" | "disposal")}
+                          className="mt-1 block h-10 w-full bg-white px-2.5 text-xs text-[#141715]"
+                        >
+                          <option value="compost">Compost Bio-Bin</option>
+                          <option value="gaushala">Gaushala Cattle Feed</option>
+                          <option value="disposal">Municipal Disposal</option>
+                        </select>
+                      </label>
+                      <label className="flex items-center gap-2 self-end pb-2 text-xs font-medium text-[#141715]">
                         <input
                           type="checkbox"
-                          checked={lowCostChildDist}
-                          onChange={(e) => setLowCostChildDist(e.target.checked)}
+                          checked={autoFreeOptin}
+                          onChange={(e) => setAutoFreeOptin(e.target.checked)}
                         />
-                        Approve for low-cost meal distribution to children
+                        Auto-decay to 25% (+45m) → ₹0 (T-60m)
                       </label>
                     </div>
                   </div>
@@ -522,7 +621,7 @@ export default function DonateFoodPage() {
                       Person &amp; Contact Verification Details
                     </h2>
                     <p className="mt-0.5 text-xs text-[#48504B]">
-                      Confirms the submitting person is real and routes donation details directly to ks19782008@gmail.com.
+                      Confirms the submitting person is real and routes donation details to {SUPPORT_EMAIL}.
                     </p>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-3">
@@ -562,13 +661,24 @@ export default function DonateFoodPage() {
                 </section>
 
               <section className="rounded-2xl border border-[#DCE0DD] bg-white p-6 shadow-sm space-y-6">
-                <div className="border-b border-[#DCE0DD] pb-3">
-                  <h2 className="font-display text-lg font-medium text-[#141715]">
-                    2. Batch details & food safety facts
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[#48504B]">
-                    All fields represent exact current batch quantities—no prefilled demo estimates.
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE0DD] pb-3">
+                  <div>
+                    <h2 className="font-display text-lg font-medium text-[#141715]">
+                      2. Batch details & food safety facts
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#48504B]">
+                      All fields represent exact current batch quantities—no prefilled demo estimates.
+                    </p>
+                  </div>
+                  {lastBatch && (
+                    <button
+                      type="button"
+                      onClick={applyLastBatchTemplate}
+                      className="inline-flex min-h-9 items-center rounded-lg border border-[#134E32] bg-[#ECFDF3] px-3 text-xs font-semibold text-[#134E32] hover:bg-[#DCFCE7]"
+                    >
+                      Repeat last batch ({lastBatch.food_name})
+                    </button>
+                  )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -652,9 +762,9 @@ export default function DonateFoodPage() {
                       onChange={(e) => setStorageMethod(e.target.value as typeof storageMethod)}
                       className="mt-1.5 block h-11 w-full bg-white px-3 text-sm text-[#141917]"
                     >
-                      <option value="cold">Cold-stored (at or below 7°C)</option>
+                      <option value="cold">Cold-stored (at or below 5.0°C)</option>
                       <option value="ambient">Ambient room temperature</option>
-                      <option value="hot">Hot-held (sent to admin review)</option>
+                      <option value="hot">Hot-held (at or above 60.0°C)</option>
                     </select>
                   </label>
 
@@ -861,11 +971,11 @@ export default function DonateFoodPage() {
                 <div role="alert" className="rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] p-5 text-sm text-[#14532D] space-y-3">
                   <div className="font-semibold">
                     {emailSentNotice
-                      ? `Donation offer sent to ${emailSentNotice.recipient} — sign in to publish live batch & trigger NGO/volunteer approval`
-                      : "Details & photo saved — Sign in to publish live batch & notify ks19782008@gmail.com"}
+                      ? `Donation offer sent to ${emailSentNotice.recipient} — sign in to publish live batch & unlock NGO/buyer claims`
+                      : `Details & photo saved — Sign in to publish live batch & notify ${SUPPORT_EMAIL}`}
                   </div>
                   <p className="text-xs text-[#166534]">
-                    All entered food items, veg/non-veg classification, weights, expiry times, and photo screening results are safely staged. Sign in now to submit cleanly; volunteer pickup dispatch unlocks after coordinator/NGO approval.
+                    All entered food items, veg/non-veg classification, weights, expiry times, and photo screening results are safely staged. Sign in now to submit cleanly for direct NGO (&lt;5 km) or walk-in buyer pickup.
                   </p>
                   {emailSentNotice && (
                     <a
@@ -916,7 +1026,7 @@ export default function DonateFoodPage() {
                 <div className="relative h-36 w-full border-b border-[#DCE0DD]">
                   <img
                     src="/images/food-inspection.webp"
-                    alt="Volunteer thermometer and seal verification on stainless gastronorm trays"
+                    alt="Collecting NGO staff verifying seal and probe temperature on stainless gastronorm trays"
                     className="h-full w-full object-cover object-top"
                   />
                   <div
@@ -943,7 +1053,7 @@ export default function DonateFoodPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#134E32]" strokeWidth={2} />
-                    <span>Volunteer inspection verifies packaging seal, odor, and temperature in person before handover OTP.</span>
+                    <span>Direct NGO staff or walk-in buyers verify all 5/5 checks (Cold ≤ 5.0°C / Hot ≥ 60.0°C) in person before OTP handover.</span>
                   </li>
                 </ul>
                 </div>
@@ -955,11 +1065,11 @@ export default function DonateFoodPage() {
                   Large event excess or cold-chain transport questions are routed directly to the RescueByte owner.
                 </p>
                 <a
-                  href="mailto:ks19782008@gmail.com?subject=RescueByte%20Donor%20Dispatch%20Assistance"
+                  href={`mailto:${SUPPORT_EMAIL}?subject=RescueByte%20Donor%20Dispatch%20Assistance`}
                   className="inline-flex items-center gap-1.5 pt-1 font-medium text-[#134E32] hover:underline"
                 >
                   <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  ks19782008@gmail.com
+                  {SUPPORT_EMAIL}
                 </a>
               </div>
             </aside>

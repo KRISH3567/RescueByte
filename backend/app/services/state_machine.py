@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import AuditEvent, Donation, Event
 from app.schemas.common import AppError
+from app.services.audit_service import append_security_audit
 from app.services.event_bus import append_event
 
 ALL_STATES = (
@@ -38,7 +39,7 @@ TERMINAL_STATES = frozenset(
 ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "DRAFT": frozenset({"PENDING_REVIEW", "CANCELLED", "EXPIRED"}),
     "PENDING_REVIEW": frozenset({"AVAILABLE", "REJECTED", "CANCELLED", "EXPIRED"}),
-    "AVAILABLE": frozenset({"PENDING_REVIEW", "CLAIMED", "CANCELLED", "EXPIRED"}),
+    "AVAILABLE": frozenset({"PENDING_REVIEW", "CLAIMED", "INSPECTION_PASSED", "REJECTED_AT_PICKUP", "CANCELLED", "EXPIRED"}),
     "CLAIMED": frozenset({"AVAILABLE", "INSPECTION_PASSED", "REJECTED_AT_PICKUP", "CANCELLED", "EXPIRED"}),
     "INSPECTION_PASSED": frozenset(
         {"CLAIMED", "AVAILABLE", "REJECTED_AT_PICKUP", "PICKED_UP", "CANCELLED", "EXPIRED"}
@@ -96,13 +97,26 @@ def transition_donation(
         created_at=now,
     )
     db.add(audit)
+    append_security_audit(
+        db,
+        event_type=action,
+        severity="WARN" if to_status in ("REJECTED", "REJECTED_AT_PICKUP", "DELIVERY_FAILED") else "INFO",
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        target_table="donations",
+        target_id=donation.id,
+        donation_id=donation.id,
+        details={"old_state": from_status, "new_state": to_status, "reason": reason, **(metadata or {})},
+        created_at=now,
+    )
 
+    resolved_org_ids = target_org_ids if target_org_ids is not None else [donation.donor_org_id]
     evt = append_event(
         db,
         event_type=f"DONATION_{to_status}",
         donation_id=donation.id,
-        target_roles=target_roles if target_roles is not None else ["DONOR", "NGO_COORDINATOR", "VOLUNTEER", "ADMIN"],
-        target_org_ids=target_org_ids if target_org_ids is not None else [],
+        target_roles=target_roles if target_roles is not None else ["DONOR", "NGO_COORDINATOR", "RECEIVER", "ADMIN"],
+        target_org_ids=resolved_org_ids,
         payload={
             "donation_id": donation.id,
             "old_state": from_status,

@@ -41,13 +41,22 @@ class Settings(BaseSettings):
     claim_cooldown_minutes: int = 60
     max_upload_mb: int = 8
     max_image_dimension_px: int = 1600
-    cold_hold_max_c: float = 7.0
-    hot_hold_min_c: float | None = None
+    cold_hold_max_c: float = 5.0
+    hot_hold_min_c: float | None = 60.0
     kg_per_serving: float = 0.4
     co2e_per_kg: float | None = None
     location_retention_hours: int = 24
     display_timezone: str = "Asia/Kolkata"
     timeout_sweep_interval_seconds: int = 15
+
+    # v2.0 Single-Gateway Demo Payment & Security Config
+    payment_mode: Literal["demo_gateway", "pg_automated", "mvp_counter_upi"] = "demo_gateway"
+    demo_pg_webhook_secret: str = "demo-gateway-webhook-secret-local-only"
+    rescue_pass_hmac_secret: str = "dev-rescue-pass-hmac-secret-32bytes"
+    platform_fee_rate: float = 0.06
+    turnstile_secret_key: str = ""
+    admin_bootstrap_password: str = ""
+    trust_proxy_headers: bool = False
 
     # Cloud Vision AI (FR-03 — Google Gemini API + Offline Fallback)
     ai_provider: Literal["auto", "gemini", "fallback"] = "auto"
@@ -64,6 +73,7 @@ class Settings(BaseSettings):
     smtp_pass: str = ""
     smtp_from: str = ""
     smtp_use_tls: bool = True
+    webhook_alert_url: str = ""
 
     @property
     def active_database_url(self) -> str:

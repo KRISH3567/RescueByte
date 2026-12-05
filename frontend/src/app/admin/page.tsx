@@ -12,6 +12,7 @@ import {
   formatStatusLabel,
 } from "@/lib/format";
 import { AppShell } from "@/components/app-shell";
+import { AdminV2Panels } from "@/components/admin-v2-panels";
 import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import type { PublicNgoOptionDto, PublicOverviewDto } from "@/lib/types";
 
@@ -36,11 +37,17 @@ export default function AdminControlsPage() {
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
+  const isAdmin = session?.user.role === "ADMIN" || session?.user.role === "DEMO_OPERATOR";
+
   const load = useCallback(async () => {
     try {
-      if (!session) {
+      if (!session || !isAdmin) {
         const overview = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
         setPublicNgos(overview.verified_ngos ?? []);
+        setOrgs([]);
+        setUsers([]);
+        setAudits([]);
+        setError("");
         return;
       }
       const [oList, uList, aList] = await Promise.all([
@@ -55,7 +62,7 @@ export default function AdminControlsPage() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load admin controls.");
     }
-  }, [session]);
+  }, [session, isAdmin]);
 
   useEffect(() => {
     load();
@@ -121,8 +128,8 @@ export default function AdminControlsPage() {
       <PageBannerOverlay
         imageSrc="/images/dispatch-logistics.webp"
         eyebrow="ADMIN & COMPLIANCE"
-        title="Organizations, volunteers & audit log"
-        subtitle="Verify donor kitchens and partner NGOs, inspect active field operators, and trace every state transition on the rescue ledger."
+        title="Organizations, RescuePasses, payouts & audit log"
+        subtitle="Verify kitchens and partner NGOs, set weekly Mandi caps, issue RescuePasses, settle nightly payouts, and inspect sealed audit logs."
         rightSlot={
           <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
             <Link
@@ -280,7 +287,7 @@ export default function AdminControlsPage() {
 
         <section className="border border-[#DCE0DD] bg-[#FFFFFF] rounded-xl">
           <div className="flex items-center justify-between border-b border-[#DCE0DD] px-6 py-4">
-            <h2 className="text-lg font-medium text-[#141715]">Registered volunteers & operators</h2>
+            <h2 className="text-lg font-medium text-[#141715]">Registered donors, receivers &amp; operators</h2>
             <span className="font-num text-xs text-[#6A726D] tabular-nums">{users.length} accounts</span>
           </div>
           <div className="divide-y divide-[#DCE0DD]">
@@ -350,6 +357,8 @@ export default function AdminControlsPage() {
             </table>
           </div>
         </section>
+
+        <AdminV2Panels session={session} onNotify={setMsg} onError={setError} />
       </div>
     </AppShell>
   );

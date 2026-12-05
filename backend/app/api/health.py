@@ -1,24 +1,26 @@
-"""Health, readiness, and AI/ML model status endpoints."""
+"""Health, readiness, AI model status, public photo check, and hardened SponsorshipInquiry relay."""
 
+import hashlib
 from io import BytesIO
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+import httpx
 from PIL import Image, ImageOps, UnidentifiedImageError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import AuthContext, get_app_clock, get_app_settings, get_auth_context, get_limiter
 from app.clock import Clock
 from app.config import Settings
-from app.db.models import AuditEvent, Donation, Organization
+from app.db.models import Donation, Organization, SponsorshipInquiry
 from app.db.session import get_db
 from app.schemas.common import AppError
 from app.services.ai_provider import AIProviderCoordinator
-from app.services.auth_service import RateLimiter
+from app.services.auth_service import RateLimiter, get_client_ip
 from app.services.email_service import dispatch_owner_email
-from app.services.media_service import ALLOWED_IMAGE_FORMATS
+from app.services.media_service import ALLOWED_IMAGE_FORMATS, read_upload_bounded
 from app.services.report_service import build_dashboard_summary
 
 router = APIRouter(tags=["system"])
@@ -51,6 +53,7 @@ def compute_model_status(settings: Settings) -> dict[str, object]:
         "ml_status": "ML unavailable: rules-based mode",
         "policy_version": settings.policy_version,
         "demo_mode": settings.demo_mode,
+        "payment_mode": settings.payment_mode,
     }
 
 
@@ -89,19 +92,20 @@ def public_overview(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ) -> dict[str, object]:
-    """Sanitized live operational summary for the main landing ledger (zero PII, zero addresses, zero codes)."""
+    """Sanitized live operational summary for the landing ledger (zero PII, zero exact addresses/GPS)."""
     summary = build_dashboard_summary(db, settings=settings)
     verified_ngo_rows = db.scalars(
         select(Organization)
         .where(
             Organization.org_type == "NGO",
             Organization.verified_status == "VERIFIED",
+            Organization.is_verified.is_(True),
         )
         .order_by(Organization.id.asc())
     ).all()
     available = db.scalars(
         select(Donation)
-        .where(Donation.status == "AVAILABLE")
+        .where(Donation.status == "AVAILABLE", Donation.is_price_flagged.is_(False))
         .order_by(desc(Donation.id))
         .limit(12)
     ).all()
@@ -116,6 +120,12 @@ def public_overview(
                 "diet_type": d.diet_type,
                 "storage_form": d.storage_form,
                 "weight_kg": d.weight_kg,
+                "remaining_kg": d.remaining_kg,
+                "retail_price": float(d.retail_price or 0),
+                "asking_price": float(d.asking_price or 0),
+                "currency": d.currency,
+                "routing_mode": d.routing_mode,
+                "visibility": d.visibility,
                 "pickup_area_hint": d.pickup_area_hint,
                 "pickup_deadline": d.pickup_deadline.isoformat(),
                 "use_by_at": d.use_by_at.isoformat(),
@@ -151,16 +161,12 @@ async def public_photo_check(
     settings: Settings = Depends(get_app_settings),
     limiter: RateLimiter = Depends(get_limiter),
 ) -> dict[str, object]:
-    """Free stateless advisory food photo scan (EXIF stripped in memory; never certifies safety)."""
-    client_ip = request.client.host if request.client else "local"
+    """Free stateless advisory food photo scan (EXIF stripped in memory; chunk-bounded)."""
+    client_ip = get_client_ip(request, settings)
     limiter.check(f"public_photo:{client_ip}", limit=20, window_seconds=60)
 
-    raw_bytes = await file.read()
     max_bytes = settings.max_upload_mb * 1024 * 1024
-    if not raw_bytes:
-        raise AppError(status_code=422, code="EMPTY_UPLOAD", message="Uploaded file is empty.")
-    if len(raw_bytes) > max_bytes:
-        raise AppError(status_code=413, code="FILE_TOO_LARGE", message=f"Image exceeds {settings.max_upload_mb} MB limit.")
+    raw_bytes = await read_upload_bounded(file, max_bytes)
 
     try:
         with Image.open(BytesIO(raw_bytes)) as probe:
@@ -190,7 +196,7 @@ async def public_photo_check(
     coordinator = AIProviderCoordinator(settings)
     donor_facts: dict[str, object] = {"open_scan": True}
     if food_hint and food_hint.strip():
-        donor_facts["food_name"] = food_hint.strip()
+        donor_facts["food_name"] = food_hint.strip()[:80]
     result = await coordinator.analyze_bytes(
         image_bytes=out_buf.getvalue(),
         image_format=ext,
@@ -208,20 +214,24 @@ async def public_photo_check(
         "limitations": result.limitations,
         "exif_stripped": True,
         "advisory_note": (
-            "Visual check spotted potential concerns — do not share without manual inspection."
+            "Visual check spotted potential concerns — do not list without inspection."
             if result.visible_concern_flags
-            else "No visible spoilage spotted in photo. Mandatory physical check by a volunteer is still required before sharing."
+            else "No visible spoilage spotted in photo. Mandatory 5/5 on-site physical audit is still required at pickup."
         ),
     }
 
 
 class PublicContactRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     sender_name: str = Field(min_length=2, max_length=120)
     sender_email: str = Field(min_length=5, max_length=255)
-    role_type: str = Field(default="NGO / Volunteer Inquiry", max_length=60)
+    role_type: str = Field(default="Sponsorship / CSR Partner Inquiry", max_length=60)
     organization_name: str | None = Field(default=None, max_length=160)
     area_hint: str | None = Field(default=None, max_length=160)
     message: str = Field(min_length=5, max_length=2000)
+    website: str = Field(default="", max_length=120)  # Bot honeypot (must stay blank)
+    turnstile_token: str | None = Field(default=None, max_length=2048)
 
 
 @router.post("/public/contact")
@@ -233,13 +243,32 @@ async def public_contact_owner(
     clock: Clock = Depends(get_app_clock),
     limiter: RateLimiter = Depends(get_limiter),
 ) -> dict[str, object]:
-    """Route NGO partnership inquiries, volunteer requests, and owner messages to settings.owner_email."""
-    client_ip = request.client.host if request.client else "local"
-    limiter.check(f"public_contact:{client_ip}", limit=20, window_seconds=60)
+    """Zero-login Sponsorship / NGO partnership form stored in SponsorshipInquiry with honeypot & Turnstile."""
+    if body.website.strip():
+        raise AppError(status_code=422, code="SPAM_REJECTED", message="Submission rejected.")
+
+    client_ip = get_client_ip(request, settings)
+    limiter.check(f"public_contact:{client_ip}", limit=3, window_seconds=3600)
 
     clean_sender_email = body.sender_email.strip().lower()
     if "@" not in clean_sender_email or "." not in clean_sender_email.split("@")[-1]:
         raise AppError(status_code=422, code="INVALID_EMAIL", message="Please enter a valid reply email address.")
+
+    turnstile_ok = False
+    if settings.turnstile_secret_key.strip():
+        if not body.turnstile_token:
+            raise AppError(status_code=422, code="CAPTCHA_REQUIRED", message="Human verification challenge required.")
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as http_client:
+                ts_resp = await http_client.post(
+                    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    data={"secret": settings.turnstile_secret_key.strip(), "response": body.turnstile_token},
+                )
+                turnstile_ok = bool(ts_resp.json().get("success"))
+        except Exception as exc:
+            raise AppError(status_code=503, code="CAPTCHA_UNAVAILABLE", message="Verification service unavailable.") from exc
+        if not turnstile_ok:
+            raise AppError(status_code=403, code="CAPTCHA_FAILED", message="Human verification failed.")
 
     subject = f"[RescueByte] {body.role_type.strip()} from {body.sender_name.strip()}"
     lines = [
@@ -260,23 +289,16 @@ async def public_contact_owner(
         settings=settings,
     )
 
+    ip_hash = hashlib.sha256(f"{settings.session_secret}:{client_ip}".encode("utf-8")).hexdigest()
     db.add(
-        AuditEvent(
-            donation_id=None,
-            actor_user_id=None,
-            actor_role="PUBLIC",
-            action="OWNER_CONTACT_SUBMITTED",
-            old_state=None,
-            new_state=email_result.delivery_mode.upper(),
-            reason=f"{body.role_type.strip()} routed to {email_result.recipient}",
-            metadata_json={
-                "recipient": email_result.recipient,
-                "sender_email": clean_sender_email,
-                "sender_name": body.sender_name.strip(),
-                "role_type": body.role_type.strip(),
-                "organization_name": body.organization_name,
-                "delivery_mode": email_result.delivery_mode,
-            },
+        SponsorshipInquiry(
+            name_or_company=(body.organization_name or body.sender_name).strip()[:160],
+            email=clean_sender_email,
+            interest_tier=body.role_type.strip()[:80],
+            message=body.message.strip(),
+            client_ip_hash=ip_hash,
+            turnstile_verified=turnstile_ok,
+            email_delivery_mode=email_result.delivery_mode,
             created_at=clock.now(),
         )
     )

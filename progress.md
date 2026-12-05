@@ -1,0 +1,22 @@
+# RescueByte v2.0 Hardening & Migration Progress
+
+- **Mode:** Hardened v2.0 + Courtroom Fixes Ready for GitHub Push & Render Deploy.
+- **Completed:**
+  - **Checkpoint 1:** Database models (`models.py`), Alembic v2 migration (`b7e2c1a94d10`), `hardening.py` anti-escalation triggers, PostgreSQL/PostGIS DDL (`002_postgres_hardening.sql`), and fail-closed RLS policy fix.
+  - **Cloudflare `/security-audit` Full Audit (`rescuebyte-run-1`):** Mapped 12 coverage units, documented 14 `needs_validation` leads & 4 rejected leads in `.security-audit-out/rescuebyte-run-1/`.
+  - **Checkpoint 2 & 3 (Backend Hardening & v2.0 Business Engine):**
+    - Config/startup secret guard, SQLite `RLock`-guarded `admin_tx_override`, security response headers.
+    - Strictly 2 user-facing portals (`donor` / `receiver` + `admin`), removed `VOLUNTEER` routes/roles, defaulted self-registration to `PENDING` (`Shop/Hotel`/`NGO`) or personal buyer/home donor, server-backed `UsedNonce` logout revocation, `demo-switch` guard, removed non-demo `DEMO_PASSWORD` leak.
+    - Enforced `0%–40%` hard pricing cap + weekly Mandi ceilings, 5-min auto-decay (`+45m` 25% -> `T-60m` `Rs 0`), buyer `<=3.0 kg / <=2 slots/day` IST quota, numeric `5.0 C` cold / `60.0 C` hot inspection bounds, RescuePass anti-replay HMAC QR + `<=150 m` shop GPS lock.
+    - Demo Payment Gateway (`PAYMENT_MODE=demo_gateway` + HMAC-SHA256 webhook verification + escrow hold + auto-refund on 5/5 fail/cancel + nightly payout batch + `403` lock outside demo mode).
+    - Tenant-scoped EOD/SSE/GPS masking, Turnstile/honeypot `SponsorshipInquiry`, streaming upload size limits, immutable SHA-256 `AuditLog`.
+  - **Frontend Humanization & v2.0 UI:**
+    - Inline geometric SVG `BrandLogo`, removed `/volunteer` & `LOCAL_ACCESS_CODE`, `sanitizeNextPath` redirect check, Leaflet DOM `textContent` popup fix (`leaflet-map.tsx`).
+    - Strictly 2-login `/login` portal, `0%–40%` hard-locked intake slider on `/donate`, live market + `DemoPaymentModal` (`Demo Mode — No Real Charge` with `Simulate Success` / `Simulate Failure`) on `/dispatch`, `RescuePassRedeemPanel` & 5/5 thermal audit on `/donations/[id]`, Mandi/RescuePass/Escrow Ledger/`AuditLog` panels on `/admin`, plus zero-login `/sponsorship`, `/terms`, `/privacy`, `/refund-policy`, `/contact`.
+  - **Verification Proof:**
+    - `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -q --tb=short`: **177 passed, 0 failed** (3 upstream warnings).
+    - Frontend: `npx tsc --noEmit` (`exit 0`), `npm run lint` (`0 errors, 0 warnings`), `npm run build` (`16/16` routes built cleanly).
+    - Playwright multi-viewport QA (`1280x720` & `390x844`): **0 console errors, 0 page errors, 0 HTTP >=400 errors, 0 broken images, 0px horizontal overflow**, verified open dropdowns, Demo Escrow Checkout modal, Admin console, and mobile menu drawer.
+- **Courtroom Trial & Remediation (`RESCUEBYTE_COURTROOM_VERDICT.md`):**
+  - Added PostgreSQL `rescuebyte-db` + SMTP/Webhook env wiring in `render.yaml`, startup persistence/SMTP warnings in `main.py`, 14-digit FSSAI + `/terms` consent on `login/page.tsx` & `schemas/auth.py`, walk-in sealed thermal probe waiver + `REJECTION_DETAILS_REQUIRED` guard in `handover_service.py`, 1-tap `Repeat last batch` on `/donate`, WhatsApp/webhook alerts on `/dispatch`, SEO `canonical` & `openGraph` tags in `layout.tsx`, and `SUPPORT_EMAIL` (`support@rescuebyte.org`) across public UI.
+- **Open / Next:** Push to `origin/main` and deploy on Render (`https://rescuebyte.onrender.com/`).

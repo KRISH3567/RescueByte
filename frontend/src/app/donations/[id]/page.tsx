@@ -11,7 +11,9 @@ import type { DonationDto, PublicListingDto, PublicOverviewDto } from "@/lib/typ
 import { AdvisoryPanel } from "@/components/advisory-panel";
 import { AppShell } from "@/components/app-shell";
 import { PageBannerOverlay } from "@/components/PageBannerOverlay";
-import { DonorHandoverPanel, VolunteerHandoverVerifyPanel } from "@/components/handover-panel";
+import { DonorHandoverPanel, ReceiverHandoverVerifyPanel } from "@/components/handover-panel";
+import { DemoPaymentModal } from "@/components/demo-payment-modal";
+import { RescuePassRedeemPanel } from "@/components/rescue-pass-panel";
 import { InspectionForm } from "@/components/inspection-form";
 import { PhotoScanUpload } from "@/components/PhotoScanUpload";
 import { CountdownChip, StatusBadge } from "@/components/status-badge";
@@ -33,6 +35,8 @@ export default function DonationDetailPage() {
   const [distQty, setDistQty] = useState("");
   const [distArea, setDistArea] = useState("");
   const [cancelReason, setCancelReason] = useState("");
+  const [pgOpen, setPgOpen] = useState(false);
+  const [flagBusy, setFlagBusy] = useState(false);
 
   const [newPhoto, setNewPhoto] = useState<File | null>(null);
   const [newPhotoPreview, setNewPhotoPreview] = useState<string | null>(null);
@@ -67,11 +71,16 @@ export default function DonationDetailPage() {
   const role = session?.user.role;
   const isOwnerDonor =
     Boolean(session && donation && donation.created_by_user_id === session.user.id) ||
-    (role === "DONOR" && donation?.donor_org_id === session?.organization.id);
+    (session?.user.login_role === "donor" && donation?.donor_org_id === session?.organization.id);
   const isClaimingNgo =
     role === "NGO_COORDINATOR" && donation?.active_claim?.ngo_org_id === session?.organization.id;
-  const isAssignedVol =
-    role === "VOLUNTEER" && donation?.active_claim?.assigned_volunteer_id === session?.user.id;
+  const isClaimingReceiver = Boolean(
+    session &&
+      donation?.active_claim &&
+      (donation.active_claim.receiver_user_id === session.user.id ||
+        donation.active_claim.claimed_by_user_id === session.user.id ||
+        isClaimingNgo),
+  );
 
   const submitDraft = async () => {
     try {
@@ -185,12 +194,8 @@ export default function DonationDetailPage() {
                   </div>
                 </dl>
                 {publicPreview.has_photo ? (
-                  <div className="overflow-hidden rounded-lg border border-[#DCE0DD] bg-[#F7F9F8] p-2">
-                    <img
-                      src={`${API_BASE}/api/v1/donations/${publicPreview.id}/photo`}
-                      alt={`Food listing photo for ${publicPreview.food_name}`}
-                      className="max-h-64 w-full rounded object-contain"
-                    />
+                  <div className="flex items-center rounded-lg border border-[#DCE0DD] bg-[#F7F9F8] p-4 text-xs text-[#4A554E]">
+                    EXIF-scrubbed tray photo is stored safely on server. Sign in as a verified NGO or receiver to inspect full photo &amp; claim.
                   </div>
                 ) : (
                   <div className="flex items-center rounded-lg border border-[#DCE0DD] bg-[#F7F9F8] p-4 text-xs text-[#4A554E]">
@@ -263,7 +268,11 @@ export default function DonationDetailPage() {
                 <StatusBadge status={donation.status} />
               </div>
               <p className="text-sm text-[#4A554E] tabular-nums">
-                {donation.donor_org_name}, {donation.weight_kg} kg {donation.diet_type} ({donation.storage_form.toLowerCase()})
+                {donation.donor_org_name}, {donation.remaining_kg.toFixed(1)}/{donation.weight_kg} kg {donation.diet_type} ·{" "}
+                {donation.asking_price > 0
+                  ? `₹${donation.asking_price.toFixed(2)}/kg (MRP ₹${donation.retail_price.toFixed(0)})`
+                  : "₹0 Free Donation"}{" "}
+                · {donation.routing_mode === "walkin_micro" ? "Walk-In Micro Slots" : "Bulk NGO (<5 km)"}
               </p>
             </div>
 
@@ -428,21 +437,121 @@ export default function DonationDetailPage() {
             </div>
           )}
 
+          {donation.active_claim && donation.active_claim.is_paid && (
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] p-5">
+              <div className="space-y-1 text-xs">
+                <div className="font-semibold text-[#92400E]">
+                  Demo Payment Escrow · Order {donation.active_claim.pg_order_id || "—"} ({donation.active_claim.payment_status})
+                </div>
+                <p className="text-[#78350F] tabular-nums">
+                  Claim Amount: ₹{donation.active_claim.total_amount_inr.toFixed(2)} · Funds auto-refund 100% if 5/5 audit fails.
+                </p>
+              </div>
+              {(donation.active_claim.payment_status === "PENDING" ||
+                donation.active_claim.payment_status === "FAILED") &&
+                donation.active_claim.pg_order_id && (
+                  <button
+                    type="button"
+                    onClick={() => setPgOpen(true)}
+                    className="min-h-10 rounded-lg bg-[#134E32] px-4 text-xs font-semibold text-white hover:bg-[#0D3824]"
+                  >
+                    {donation.active_claim.payment_status === "FAILED"
+                      ? "Retry Demo Escrow Checkout"
+                      : "Open Demo Escrow Checkout"}
+                  </button>
+                )}
+            </section>
+          )}
+
+          {session && donation.asking_price > 0 && !isOwnerDonor && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={flagBusy}
+                onClick={async () => {
+                  setFlagBusy(true);
+                  setError("");
+                  try {
+                    const res = await apiFetch<{ price_flag_count: number; is_price_flagged: boolean }>(
+                      `/api/v1/donations/${donation.id}/price-flag`,
+                      { method: "POST", body: JSON.stringify({ reason: "Price appears inflated above local 40% fair ceiling" }) },
+                    );
+                    setActionMsg(`Recorded 1-tap fair-price flag (total flags: ${res.price_flag_count}).`);
+                    await load();
+                  } catch (err) {
+                    setError(err instanceof ApiError ? err.message : "Could not flag price.");
+                  } finally {
+                    setFlagBusy(false);
+                  }
+                }}
+                className="min-h-9 rounded-lg border border-[#FCD34D] bg-[#FFFBEB] px-3.5 text-xs font-medium text-[#92400E] hover:bg-[#FEF3C7]"
+              >
+                {flagBusy ? "Flagging..." : `Flag Fair-Price Anomaly (${donation.price_flag_count})`}
+              </button>
+            </div>
+          )}
+
           {isOwnerDonor && (
             <DonorHandoverPanel donationId={donation.id} status={donation.status} />
           )}
 
-          {isAssignedVol && (donation.status === "CLAIMED" || donation.status === "INSPECTION_PASSED") && (
-            <InspectionForm
-              donationId={donation.id}
-              defaultWeightKg={donation.weight_kg}
-              defaultTempC={donation.temperature_c}
-              onSubmitted={load}
-            />
+          {(isOwnerDonor || role === "ADMIN") &&
+            donation.routing_mode === "walkin_micro" &&
+            donation.remaining_kg > 0 &&
+            ["AVAILABLE", "CLAIMED"].includes(donation.status) && (
+              <RescuePassRedeemPanel
+                donationId={donation.id}
+                defaultLat={session?.organization.latitude ?? donation.pickup_lat}
+                defaultLng={session?.organization.longitude ?? donation.pickup_lng}
+                onRedeemed={load}
+              />
+            )}
+
+          {isClaimingReceiver &&
+            donation.active_claim &&
+            donation.active_claim.status === "ACTIVE" &&
+            (!donation.active_claim.is_paid ||
+              donation.active_claim.payment_status === "ESCROW_HELD" ||
+              donation.active_claim.payment_status === "SETTLED") &&
+            (donation.status === "AVAILABLE" ||
+              donation.status === "CLAIMED" ||
+              donation.status === "INSPECTION_PASSED") && (
+              <InspectionForm
+                donationId={donation.id}
+                defaultWeightKg={donation.active_claim.claimed_qty_kg || donation.weight_kg}
+                defaultTempC={donation.temperature_c}
+                storageMethod={donation.storage_method as "cold" | "hot" | "ambient"}
+                allowProbeWaiver={
+                  session?.user.account_subtype === "individual_buyer" ||
+                  (donation.routing_mode === "walkin_micro" && donation.storage_form === "PACKAGED")
+                }
+                onSubmitted={load}
+              />
+            )}
+
+          {isClaimingReceiver && donation.status === "INSPECTION_PASSED" && (
+            <ReceiverHandoverVerifyPanel donationId={donation.id} onVerified={load} />
           )}
 
-          {isAssignedVol && donation.status === "INSPECTION_PASSED" && (
-            <VolunteerHandoverVerifyPanel donationId={donation.id} onVerified={load} />
+          {donation.active_claim?.pg_order_id && (
+            <DemoPaymentModal
+              open={pgOpen}
+              pgOrderId={donation.active_claim.pg_order_id}
+              foodName={donation.food_name}
+              amountInr={donation.active_claim.total_amount_inr}
+              onClose={() => setPgOpen(false)}
+              onCompleted={async (tx, outcome) => {
+                setPgOpen(false);
+                await load();
+                if (outcome === "FAILURE") {
+                  setActionMsg("");
+                  setError(`Demo Gateway: FAILURE (${tx.status}). Retry Demo Escrow Checkout before 5/5 audit.`);
+                } else {
+                  setError("");
+                  setActionMsg(`Demo Gateway: SUCCESS (${tx.status}). Proceed to 5/5 inspection.`);
+                }
+              }}
+            />
           )}
 
           {isClaimingNgo && donation.status === "PICKED_UP" && (

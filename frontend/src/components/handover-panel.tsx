@@ -51,7 +51,7 @@ export function DonorHandoverPanel({
             One-time handover code
           </h3>
           <p className="mt-1 text-sm text-[#4A554E]">
-            Inspection passed. Generate a single-use QR and backup code for the assigned volunteer.
+            5/5 physical audit passed. Generate a single-use OTP QR and backup code for the collecting NGO staff or counter buyer.
           </p>
         </div>
         <button
@@ -94,7 +94,7 @@ export function DonorHandoverPanel({
   );
 }
 
-export function VolunteerHandoverVerifyPanel({
+export function ReceiverHandoverVerifyPanel({
   donationId,
   onVerified,
 }: {

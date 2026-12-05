@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
-import { formatIST } from "@/lib/format";
+import { formatIST, SUPPORT_EMAIL } from "@/lib/format";
 import {
   clearPendingPhoto,
   loadPendingPhoto,
@@ -54,11 +54,11 @@ const RESCUE_HOOK_STEPS = [
   },
   {
     num: "02",
-    label: "Verify with Volunteer",
+    label: "Direct 5/5 On-Site Audit",
     badge: "5-Point Check",
-    note: "5-point physical check & OTP at pickup",
+    note: "Cold ≤ 5.0 °C / Hot ≥ 60.0 °C & OTP at pickup",
     image: "/images/food-inspection.webp",
-    alt: "Volunteer inspecting sealed stainless food trays with a digital probe thermometer",
+    alt: "Collecting NGO staff inspecting sealed stainless food trays with a digital probe thermometer",
   },
   {
     num: "03",
@@ -66,7 +66,7 @@ const RESCUE_HOOK_STEPS = [
     badge: "Within 5 km",
     note: "Safe low-cost meals reach children & shelters",
     image: "/images/step-delivered-meals.webp",
-    alt: "Volunteer serving nutritious meal bowls to smiling children at a community dining table",
+    alt: "Nutritious meal bowls served safely to smiling children at a community dining table",
   },
 ] as const;
 
@@ -97,11 +97,11 @@ const QUICK_ACTION_TILES = [
     cta: "Open Form →",
   },
   {
-    href: "/volunteer",
-    tag: "02 · HELP PICK UP",
-    title: "Be a Volunteer",
-    desc: "Pick up fresh food nearby, do a quick 5-point check, and deliver safely.",
-    cta: "Apply Now →",
+    href: "/login?tab=receiver",
+    tag: "02 · FOR RECEIVERS & BUYERS",
+    title: "NGOs & Walk-In Buyers",
+    desc: "Claim bulk trays (<5 km) or walk-in micro slots (≤3 kg/day) with 0%–40% escrow.",
+    cta: "Open Portal →",
   },
   {
     href: "/dispatch",
@@ -138,8 +138,8 @@ const SAMPLE_PREVIEW_BATCHES = [
     weight_kg: 12.5,
     diet_type: "vegan · Packaged bakery surplus",
     area: "Residency Rd → Navjeevan Shelter Trust",
-    stageLabel: "Claimed inside 5 km · Volunteer en route",
-    whatItIs: "Unsold same-day sealed bakery bread crates reserved inside the 5 km pickup radius; volunteer dispatched for sensory audit.",
+    stageLabel: "Claimed inside 5 km · Verified NGO En Route",
+    whatItIs: "Unsold same-day sealed bakery bread crates reserved inside the 5 km pickup radius; collecting NGO staff en route for 5/5 audit.",
     progressPct: 50,
     status: "CLAIMED",
     etaLabel: "ETA 18 min",
@@ -178,7 +178,7 @@ function statusProgressPct(status: string): number {
 const PROTOCOL_STEPS = [
   { num: "01", title: "Take a photo", body: "AI checks if food looks fresh and edible." },
   { num: "02", title: "Add details & share", body: "Enter food, kg weight, expiry, and sign in to post." },
-  { num: "03", title: "NGO & volunteer pick up", body: "Nearby NGO approves fair price or free pickup." },
+  { num: "03", title: "NGO & walk-in claim", body: "Bulk NGO (<5 km) or walk-in slots (0%–40% escrow hold)." },
   { num: "04", title: "Deliver & feed children", body: "1-time code confirms safe low-cost distribution." },
 ] as const;
 
@@ -214,6 +214,7 @@ export default function OverviewPage() {
   const [inqEmail, setInqEmail] = useState("");
   const [inqType, setInqType] = useState("NGO Partnership Request");
   const [inqMsg, setInqMsg] = useState("");
+  const [inqWebsite, setInqWebsite] = useState("");
   const [inqBusy, setInqBusy] = useState(false);
   const [inqResult, setInqResult] = useState<PublicContactResponseDto | null>(null);
   const [inqError, setInqError] = useState("");
@@ -231,12 +232,13 @@ export default function OverviewPage() {
           sender_email: inqEmail,
           role_type: inqType,
           message: inqMsg,
+          website: inqWebsite,
         }),
       });
       setInqResult(res);
       setInqMsg("");
     } catch {
-      setInqError("Could not submit inquiry. Please email ks19782008@gmail.com directly.");
+      setInqError(`Could not submit inquiry. Please email ${SUPPORT_EMAIL} directly.`);
     } finally {
       setInqBusy(false);
     }
@@ -353,10 +355,10 @@ export default function OverviewPage() {
                 Donate surplus food
               </Link>
               <Link
-                href="/volunteer"
+                href="/dispatch"
                 className="inline-flex min-h-11 items-center rounded-lg border border-white/25 bg-white/5 px-4 py-2.5 text-sm font-medium text-white hover:border-white/50 hover:bg-white/10"
               >
-                Be a volunteer
+                Explore Live Feed
               </Link>
               <a
                 href="#ngo-network"
@@ -791,7 +793,7 @@ export default function OverviewPage() {
                 <div className="font-semibold text-[#141715]">What these 3 workflow batches represent</div>
                 <ul className="mt-1.5 space-y-1 text-xs leading-relaxed">
                   <li><strong>#1 Passed On-Site Check:</strong> Physical probe &amp; 5-point inspection done; waiting for OTP handover.</li>
-                  <li><strong>#2 NGO Claimed Inside 5 km:</strong> Reserved by nearby shelter kitchen; volunteer is en route.</li>
+                  <li><strong>#2 NGO Claimed Inside 5 km:</strong> Reserved by nearby shelter kitchen; collecting staff en route.</li>
                   <li><strong>#3 Verified Delivery:</strong> Custody completed via one-time code and counted in daily servings.</li>
                 </ul>
               </div>
@@ -850,7 +852,7 @@ export default function OverviewPage() {
               How NGOs & donors connect
             </h2>
             <p className="mt-1 text-xs text-[#48504B]">
-              NGOs claim nearby food within 5 km. Claiming unlocks pickup address and volunteer delivery.
+              Verified NGOs claim bulk trays within 5 km, while walk-in buyers claim ≤3 kg micro lots directly at the counter.
             </p>
           </div>
 
@@ -938,16 +940,16 @@ export default function OverviewPage() {
                 </h2>
                 <p className="max-w-[46ch] text-xs leading-relaxed text-[#C4D6CC]">
                   Coordinate bulk surplus pickups, NGO shelter partnerships, fair-price donor stipends, or child meal distribution routes directly with{" "}
-                  <span className="font-semibold text-white">ks19782008@gmail.com</span>.
+                  <span className="font-semibold text-white">{SUPPORT_EMAIL}</span>.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-4">
                 <Link
-                  href="/login?tab=ngo"
+                  href="/login?tab=receiver"
                   className="inline-flex min-h-9 items-center rounded-lg border border-white/25 bg-white/10 px-3.5 text-xs font-medium text-white hover:bg-white/20"
                 >
-                  Register your NGO
+                  Verified NGO &amp; Buyer Login
                 </Link>
                 <Link
                   href="/donate"
@@ -955,21 +957,15 @@ export default function OverviewPage() {
                 >
                   Donate surplus food
                 </Link>
-                <Link
-                  href="/volunteer"
-                  className="inline-flex min-h-9 items-center rounded-lg border border-white/25 bg-white/10 px-3.5 text-xs font-medium text-white hover:bg-white/20"
-                >
-                  Be a volunteer
-                </Link>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <a
-                  href="mailto:ks19782008@gmail.com?subject=RescueByte%20NGO%20or%20Volunteer%20Request"
+                  href={`mailto:${SUPPORT_EMAIL}?subject=RescueByte%20NGO%20or%20CSR%20Sponsorship`}
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-[#86EFAC] hover:text-white"
                 >
                   <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  ks19782008@gmail.com
+                  {SUPPORT_EMAIL}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </a>
                 <button
@@ -991,7 +987,7 @@ export default function OverviewPage() {
                   <span className="text-xs font-semibold uppercase tracking-[0.04em] text-[#E59F3E]">
                     Send Direct Message
                   </span>
-                  <span className="text-xs text-[#C4D6CC]">Delivered to ks19782008@gmail.com</span>
+                  <span className="text-xs text-[#C4D6CC]">Routed to {SUPPORT_EMAIL}</span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
@@ -1021,8 +1017,18 @@ export default function OverviewPage() {
                 >
                   <option value="NGO Partnership Request">Contact NGO / Shelter Dispatch</option>
                   <option value="Donor Bulk Food Pickup">Bulk Food Donation &amp; Fair-Price Coordination</option>
-                  <option value="Volunteer Request">Be a Volunteer Inquiry</option>
+                  <option value="Sponsorship / CSR Partner Inquiry">Zero-Login CSR &amp; Sponsorship Inquiry</option>
                 </select>
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  value={inqWebsite}
+                  onChange={(e) => setInqWebsite(e.target.value)}
+                  className="hidden"
+                />
                 <textarea
                   rows={3}
                   required
@@ -1046,7 +1052,7 @@ export default function OverviewPage() {
                   disabled={inqBusy}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C] disabled:opacity-50"
                 >
-                  {inqBusy ? "Sending..." : "Send message to ks19782008@gmail.com"}
+                  {inqBusy ? "Sending..." : `Send message to ${SUPPORT_EMAIL}`}
                 </button>
               </form>
             </div>
@@ -1064,8 +1070,8 @@ export default function OverviewPage() {
             <div className="flex flex-wrap items-center gap-5 text-xs font-medium">
               <Link href="/dispatch" className="text-[#BCE0CA] hover:text-white">Live Dispatch</Link>
               <Link href="/reports" className="text-[#BCE0CA] hover:text-white">Reports</Link>
-              <Link href="/login?tab=volunteer" className="text-[#E59F3E] hover:text-white">
-                Register volunteer →
+              <Link href="/login?tab=receiver" className="text-[#E59F3E] hover:text-white">
+                Join as Verified NGO / Buyer →
               </Link>
             </div>
           </div>

@@ -126,8 +126,8 @@ def test_deterministic_rules_cover_every_case(client: TestClient, test_env):
     assert r_warm.json()["status"] == "PENDING_REVIEW"
     assert "R-COLD-HOLD-EXCEEDED" in r_warm.json()["latest_review"]["rule_ids"]
 
-    # 5. Hot-held with unset HOT_HOLD_MIN_C -> PENDING_REVIEW
-    d_hot = _create_and_upload(client, csrf, _base_payload(now, storage_method="hot", temperature_c=65.0))
+    # 5. Hot-held below 60 C minimum -> PENDING_REVIEW
+    d_hot = _create_and_upload(client, csrf, _base_payload(now, storage_method="hot", temperature_c=55.0))
     r_hot = client.post(f"/api/v1/donations/{d_hot}/submit", headers={"X-CSRF-Token": csrf})
     assert r_hot.json()["status"] == "PENDING_REVIEW"
     assert "R-HOT-HOLD-UNCONFIGURED" in r_hot.json()["latest_review"]["rule_ids"]

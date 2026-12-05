@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import AuthContext, get_app_clock, get_app_settings, get_auth_context, require_roles, verify_csrf
+from app.api.deps import AuthContext, get_app_clock, get_app_settings, get_auth_context, require_roles, require_verified_org, verify_csrf
 from app.clock import Clock
 from app.config import Settings
 from app.db.models import AuditEvent
@@ -28,32 +28,52 @@ def dashboard_summary(
     return build_dashboard_summary(db, settings=settings)
 
 
+def _scope_for_caller(auth: AuthContext, settings: Settings) -> int | None:
+    if auth.user.role == "ADMIN" or (auth.user.role == "DEMO_OPERATOR" and settings.demo_mode):
+        return None
+    return auth.organization.id
+
+
 @router.get("/reports/eod", response_model=EODReportOut)
 def report_eod(
     date: str | None = Query(default=None),
     tz: str | None = Query(default=None),
-    _auth: AuthContext = Depends(require_roles("NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
+    auth: AuthContext = Depends(require_roles("DONOR", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
 ) -> dict[str, object]:
+    require_verified_org(auth)
     tz_name = tz or settings.display_timezone
     report_date = date or clock.now().astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
-    return build_eod_report(db, report_date=report_date, tz_name=tz_name, settings=settings)
+    return build_eod_report(
+        db,
+        report_date=report_date,
+        tz_name=tz_name,
+        settings=settings,
+        scoped_org_id=_scope_for_caller(auth, settings),
+    )
 
 
 @router.get("/reports/eod.csv")
 def report_eod_csv(
     date: str | None = Query(default=None),
     tz: str | None = Query(default=None),
-    _auth: AuthContext = Depends(require_roles("NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
+    auth: AuthContext = Depends(require_roles("DONOR", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
 ) -> Response:
+    require_verified_org(auth)
     tz_name = tz or settings.display_timezone
     report_date = date or clock.now().astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
-    report = build_eod_report(db, report_date=report_date, tz_name=tz_name, settings=settings)
+    report = build_eod_report(
+        db,
+        report_date=report_date,
+        tz_name=tz_name,
+        settings=settings,
+        scoped_org_id=_scope_for_caller(auth, settings),
+    )
     csv_text = render_eod_csv(report)
     return Response(
         content=csv_text,
@@ -77,11 +97,18 @@ async def email_report_to_owner(
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
 ) -> dict[str, object]:
-    """Compile full daily analysis + batch ledger and dispatch to settings.owner_email."""
+    """Compile tenant-scoped daily analysis + batch ledger and dispatch to settings.owner_email."""
+    require_verified_org(auth)
     tz_name = body.tz or settings.display_timezone
     report_date = body.date or clock.now().astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
     summary = build_dashboard_summary(db, settings=settings)
-    report = build_eod_report(db, report_date=report_date, tz_name=tz_name, settings=settings)
+    report = build_eod_report(
+        db,
+        report_date=report_date,
+        tz_name=tz_name,
+        settings=settings,
+        scoped_org_id=_scope_for_caller(auth, settings),
+    )
     totals = report["totals"]
 
     lines = [

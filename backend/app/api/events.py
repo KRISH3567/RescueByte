@@ -31,7 +31,8 @@ async def sse_events(
         auth = get_auth_context(request=request, db=db, settings=settings)
         role = auth.user.role
         org_id = auth.organization.id
-        org_verified = auth.organization.verified_status == "VERIFIED"
+        org_verified = auth.organization.verified_status == "VERIFIED" and auth.organization.is_verified
+        demo_mode = settings.demo_mode
 
         cursor: int | None = None
         if last_event_id and last_event_id.isdigit():
@@ -50,7 +51,12 @@ async def sse_events(
             # Replay missed events immediately
             with get_db_manager().SessionLocal() as db:
                 missed = fetch_events_since(
-                    db, last_sequence_id=cursor, role=role, org_id=org_id, org_verified=org_verified
+                    db,
+                    last_sequence_id=cursor,
+                    role=role,
+                    org_id=org_id,
+                    org_verified=org_verified,
+                    demo_mode=demo_mode,
                 )
             for evt in missed:
                 cursor = evt.sequence_id
@@ -64,7 +70,12 @@ async def sse_events(
                     await asyncio.wait_for(q.get(), timeout=15.0)
                     with get_db_manager().SessionLocal() as db:
                         new_evts = fetch_events_since(
-                            db, last_sequence_id=cursor, role=role, org_id=org_id, org_verified=org_verified
+                            db,
+                            last_sequence_id=cursor,
+                            role=role,
+                            org_id=org_id,
+                            org_verified=org_verified,
+                            demo_mode=demo_mode,
                         )
                     for evt in new_evts:
                         cursor = evt.sequence_id
@@ -86,9 +97,10 @@ async def sse_events(
 def list_notifications(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ) -> list[Notification]:
     stmt = select(Notification).order_by(desc(Notification.id)).limit(50)
-    if auth.user.role in ("ADMIN", "DEMO_OPERATOR"):
+    if auth.user.role == "ADMIN" or (auth.user.role == "DEMO_OPERATOR" and settings.demo_mode):
         return list(db.scalars(stmt).all())
     return list(
         db.scalars(
@@ -105,11 +117,12 @@ def mark_notifications_read(
     notification_id: int | None = None,
     auth: AuthContext = Depends(verify_csrf),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
 ) -> dict[str, int]:
     now = clock.now()
     stmt = select(Notification).where(Notification.read_at.is_(None))
-    if auth.user.role not in ("ADMIN", "DEMO_OPERATOR"):
+    if not (auth.user.role == "ADMIN" or (auth.user.role == "DEMO_OPERATOR" and settings.demo_mode)):
         stmt = stmt.where(
             (Notification.organization_id == auth.organization.id)
             | (Notification.user_id == auth.user.id)

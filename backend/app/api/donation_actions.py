@@ -1,4 +1,4 @@
-"""Claim, volunteer assignment, arrival, inspection, handover code, delivery, and label routes."""
+"""Direct claim, arrival, 5/5 audit inspection, handover OTP custody, delivery, and label routes (zero volunteers)."""
 
 import json
 from zoneinfo import ZoneInfo
@@ -13,6 +13,7 @@ from app.api.deps import (
     get_app_settings,
     get_auth_context,
     get_limiter,
+    require_login_role_csrf,
     require_roles_csrf,
     require_verified_org,
 )
@@ -23,27 +24,24 @@ from app.db.models import Claim, Delivery, Inspection, Organization
 from app.db.session import get_db
 from app.schemas.common import AppError
 from app.schemas.donation import (
-    AssignVolunteerRequest,
     ClaimRequest,
     DeliveryConfirmRequest,
     DistributionRequest,
     DonationOut,
     HandoverVerifyRequest,
     InspectionRequest,
-    LocationPingRequest,
     ReleaseRequest,
 )
 from app.services.auth_service import RateLimiter
-from app.services.claim_service import assign_volunteer, claim_donation, release_claim, run_timeout_sweep
+from app.services.claim_service import claim_donation, release_claim, run_timeout_sweep
 from app.services.event_bus import get_sse_hub
 from app.services.handover_service import (
     generate_handover_token,
     record_arrival,
-    record_location_ping,
     submit_inspection,
     verify_handover_token,
 )
-from app.services.media_service import sanitize_and_save_image
+from app.services.media_service import read_upload_bounded, sanitize_and_save_image
 from app.services.report_service import confirm_delivery, record_distribution
 
 router = APIRouter(prefix="/donations", tags=["donations"])
@@ -59,7 +57,7 @@ def _publish_all(seq_ids: list[int]) -> None:
 def claim_listing(
     donation_id: int,
     body: ClaimRequest,
-    auth: AuthContext = Depends(require_roles_csrf("NGO_COORDINATOR")),
+    auth: AuthContext = Depends(require_login_role_csrf("receiver", "admin")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -75,6 +73,8 @@ def claim_listing(
         eta_minutes=body.eta_minutes,
         now=now,
         settings=settings,
+        claim_intent=body.claim_intent,
+        requested_kg=body.requested_kg,
     )
     _publish_all(seqs)
     return serialize_donation(db, donation, auth=auth)
@@ -84,7 +84,7 @@ def claim_listing(
 def release_listing(
     donation_id: int,
     body: ReleaseRequest,
-    auth: AuthContext = Depends(require_roles_csrf("NGO_COORDINATOR")),
+    auth: AuthContext = Depends(require_login_role_csrf("receiver", "admin")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
@@ -101,61 +101,17 @@ def release_listing(
     return serialize_donation(db, donation, auth=auth)
 
 
-@router.post("/{donation_id}/assign", response_model=DonationOut)
-def assign_volunteer_route(
-    donation_id: int,
-    body: AssignVolunteerRequest,
-    auth: AuthContext = Depends(require_roles_csrf("NGO_COORDINATOR")),
-    db: Session = Depends(get_db),
-    clock: Clock = Depends(get_app_clock),
-) -> DonationOut:
-    require_verified_org(auth)
-    donation, _claim, seqs = assign_volunteer(
-        db,
-        donation_id=donation_id,
-        ngo_org_id=auth.organization.id,
-        coordinator=auth.user,
-        volunteer_user_id=body.volunteer_user_id,
-        now=clock.now(),
-    )
-    _publish_all(seqs)
-    return serialize_donation(db, donation, auth=auth)
-
-
 @router.post("/{donation_id}/arrive", response_model=DonationOut)
-def volunteer_arrive(
+def receiver_arrive(
     donation_id: int,
-    auth: AuthContext = Depends(require_roles_csrf("VOLUNTEER")),
+    auth: AuthContext = Depends(require_login_role_csrf("receiver", "admin")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
     require_verified_org(auth)
-    donation, _claim, seqs = record_arrival(db, donation_id=donation_id, volunteer=auth.user, now=clock.now())
+    donation, _claim, seqs = record_arrival(db, donation_id=donation_id, actor=auth.user, now=clock.now())
     _publish_all(seqs)
     return serialize_donation(db, donation, auth=auth)
-
-
-@router.post("/{donation_id}/location")
-def volunteer_location(
-    donation_id: int,
-    body: LocationPingRequest,
-    auth: AuthContext = Depends(require_roles_csrf("VOLUNTEER")),
-    db: Session = Depends(get_db),
-    settings: Settings = Depends(get_app_settings),
-    clock: Clock = Depends(get_app_clock),
-) -> dict[str, object]:
-    require_verified_org(auth)
-    ping = record_location_ping(
-        db,
-        donation_id=donation_id,
-        volunteer=auth.user,
-        latitude=body.latitude,
-        longitude=body.longitude,
-        consent_granted=body.consent_granted,
-        now=clock.now(),
-        settings=settings,
-    )
-    return {"id": ping.id, "recorded_at": ping.recorded_at.isoformat(), "expires_at": ping.expires_at.isoformat()}
 
 
 @router.post("/{donation_id}/inspection", response_model=DonationOut)
@@ -164,7 +120,7 @@ async def submit_inspection_route(
     request: Request,
     payload_json: str | None = Form(default=None),
     evidence_photo: UploadFile | None = File(default=None),
-    auth: AuthContext = Depends(require_roles_csrf("VOLUNTEER")),
+    auth: AuthContext = Depends(require_login_role_csrf("receiver", "admin")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -180,15 +136,14 @@ async def submit_inspection_route(
         raise AppError(status_code=422, code="VALIDATION_ERROR", message="Inspection payload is required.")
 
     evidence_path: str | None = None
-    if evidence_photo is not None:
-        raw_bytes = await evidence_photo.read()
-        if raw_bytes:
-            evidence_path = sanitize_and_save_image(raw_bytes, settings=settings, subdir="inspections")
+    if evidence_photo is not None and evidence_photo.filename:
+        raw_bytes = await read_upload_bounded(evidence_photo, settings.max_upload_mb * 1024 * 1024)
+        evidence_path = sanitize_and_save_image(raw_bytes, settings=settings, subdir="inspections")
 
     donation, _insp, seqs = submit_inspection(
         db,
         donation_id=donation_id,
-        volunteer=auth.user,
+        actor=auth.user,
         visual_ok=parsed.visual_ok,
         odour_ok=parsed.odour_ok,
         packaging_handling_ok=parsed.packaging_handling_ok,
@@ -214,6 +169,7 @@ def generate_token_route(
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
 ) -> dict[str, object]:
+    require_verified_org(auth)
     return generate_handover_token(
         db,
         donation_id=donation_id,
@@ -228,7 +184,7 @@ def generate_token_route(
 def verify_token_route(
     donation_id: int,
     body: HandoverVerifyRequest,
-    auth: AuthContext = Depends(require_roles_csrf("VOLUNTEER")),
+    auth: AuthContext = Depends(require_login_role_csrf("receiver", "admin")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -239,7 +195,7 @@ def verify_token_route(
     donation, seqs = verify_handover_token(
         db,
         donation_id=donation_id,
-        volunteer=auth.user,
+        actor=auth.user,
         submitted_code=body.code,
         now=clock.now(),
         settings=settings,
@@ -252,7 +208,7 @@ def verify_token_route(
 def confirm_delivery_route(
     donation_id: int,
     body: DeliveryConfirmRequest,
-    auth: AuthContext = Depends(require_roles_csrf("NGO_COORDINATOR")),
+    auth: AuthContext = Depends(require_login_role_csrf("receiver", "admin")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
@@ -304,10 +260,16 @@ def get_donation_label(
     donation = _get_donation_or_404(db, donation_id)
     claim = db.scalar(select(Claim).where(Claim.donation_id == donation.id).order_by(Claim.id.desc()).limit(1))
 
-    allowed = auth.user.role in ("ADMIN", "DEMO_OPERATOR")
-    if auth.user.role == "DONOR" and donation.donor_org_id == auth.organization.id:
+    is_admin = auth.user.role == "ADMIN" or (auth.user.role == "DEMO_OPERATOR" and settings.demo_mode)
+    if not is_admin:
+        require_verified_org(auth)
+
+    allowed = is_admin
+    if auth.user.login_role == "donor" and donation.donor_org_id == auth.organization.id:
         allowed = True
-    if auth.user.role in ("NGO_COORDINATOR", "VOLUNTEER") and claim and claim.ngo_org_id == auth.organization.id:
+    if auth.user.login_role == "receiver" and claim is not None and (
+        claim.receiver_user_id == auth.user.id or claim.ngo_org_id == auth.organization.id
+    ):
         allowed = True
     if not allowed:
         raise AppError(status_code=403, code="FORBIDDEN_LABEL", message="Not authorized to view this donation label.")

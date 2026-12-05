@@ -56,14 +56,6 @@ def _setup_claimed_assigned(client: TestClient, test_env):
 
     ngo_csrf = login_client(client, "ngo@asha.local")
     client.post(f"/api/v1/donations/{did}/claim", json={"eta_minutes": 20}, headers={"X-CSRF-Token": ngo_csrf})
-
-    with test_env["db_manager"].SessionLocal() as db:
-        vol1 = db.scalar(select(User).where(User.email == "volunteer@asha.local"))
-    client.post(
-        f"/api/v1/donations/{did}/assign",
-        json={"volunteer_user_id": vol1.id},
-        headers={"X-CSRF-Token": ngo_csrf},
-    )
     return did
 
 
@@ -81,28 +73,28 @@ def _pass_payload():
     }
 
 
-def test_unassigned_volunteer_refused_and_failed_check_blocks_pass(client: TestClient, test_env):
+def test_non_claiming_ngo_refused_and_failed_check_blocks_pass(client: TestClient, test_env):
     did = _setup_claimed_assigned(client, test_env)
 
-    # Unassigned volunteer from another NGO refused
-    v2_csrf = login_client(client, "volunteer2@navjeevan.local")
+    # Non-claiming NGO refused
+    ngo2_csrf = login_client(client, "ngo2@navjeevan.local")
     assert (
         client.post(
             f"/api/v1/donations/{did}/inspection",
             json=_pass_payload(),
-            headers={"X-CSRF-Token": v2_csrf},
+            headers={"X-CSRF-Token": ngo2_csrf},
         ).status_code
         == 403
     )
 
-    # Assigned volunteer passes FIT_TO_EAT with odour_ok=False -> blocked 422
-    v1_csrf = login_client(client, "volunteer@asha.local")
+    # Claiming NGO passes FIT_TO_EAT with odour_ok=False -> blocked 422
+    ngo1_csrf = login_client(client, "ngo@asha.local")
     bad = _pass_payload()
     bad["odour_ok"] = False
     r_bad = client.post(
         f"/api/v1/donations/{did}/inspection",
         json=bad,
-        headers={"X-CSRF-Token": v1_csrf},
+        headers={"X-CSRF-Token": ngo1_csrf},
     )
     assert r_bad.status_code == 422
 
@@ -112,7 +104,7 @@ def test_unassigned_volunteer_refused_and_failed_check_blocks_pass(client: TestC
     r_rej = client.post(
         f"/api/v1/donations/{did}/inspection",
         json=bad,
-        headers={"X-CSRF-Token": v1_csrf},
+        headers={"X-CSRF-Token": ngo1_csrf},
     )
     assert r_rej.status_code == 200
     assert r_rej.json()["status"] == "REJECTED_AT_PICKUP"
@@ -125,10 +117,10 @@ def test_unassigned_volunteer_refused_and_failed_check_blocks_pass(client: TestC
 def test_lapsed_inspection_post_pass_reject_and_token_security(client: TestClient, test_env):
     did = _setup_claimed_assigned(client, test_env)
     clock = test_env["clock"]
-    v1_csrf = login_client(client, "volunteer@asha.local")
+    ngo_csrf = login_client(client, "ngo@asha.local")
 
-    assert client.post(f"/api/v1/donations/{did}/arrive", headers={"X-CSRF-Token": v1_csrf}).status_code == 200
-    p1 = client.post(f"/api/v1/donations/{did}/inspection", json=_pass_payload(), headers={"X-CSRF-Token": v1_csrf})
+    assert client.post(f"/api/v1/donations/{did}/arrive", headers={"X-CSRF-Token": ngo_csrf}).status_code == 200
+    p1 = client.post(f"/api/v1/donations/{did}/inspection", json=_pass_payload(), headers={"X-CSRF-Token": ngo_csrf})
     assert p1.status_code == 200
     assert p1.json()["status"] == "INSPECTION_PASSED"
 
@@ -142,8 +134,8 @@ def test_lapsed_inspection_post_pass_reject_and_token_security(client: TestClien
     assert client.post(f"/api/v1/donations/{did}/handover/token", headers={"X-CSRF-Token": d_csrf}).status_code == 409
 
     # Reinspect & pass again
-    v1_csrf = login_client(client, "volunteer@asha.local")
-    p2 = client.post(f"/api/v1/donations/{did}/inspection", json=_pass_payload(), headers={"X-CSRF-Token": v1_csrf})
+    ngo_csrf = login_client(client, "ngo@asha.local")
+    p2 = client.post(f"/api/v1/donations/{did}/inspection", json=_pass_payload(), headers={"X-CSRF-Token": ngo_csrf})
     assert p2.json()["status"] == "INSPECTION_PASSED"
 
     # Generate token #1, then replace with token #2 -> token #1 is invalid
@@ -152,13 +144,13 @@ def test_lapsed_inspection_post_pass_reject_and_token_security(client: TestClien
     t2 = client.post(f"/api/v1/donations/{did}/handover/token", headers={"X-CSRF-Token": d_csrf}).json()
     assert t1["qr_data_url"].startswith("data:image/png;base64,")
 
-    v1_csrf = login_client(client, "volunteer@asha.local")
+    ngo_csrf = login_client(client, "ngo@asha.local")
     # Superseded token #1 fails
     assert (
         client.post(
             f"/api/v1/donations/{did}/handover/verify",
             json={"code": t1["code"]},
-            headers={"X-CSRF-Token": v1_csrf},
+            headers={"X-CSRF-Token": ngo_csrf},
         ).status_code
         == 422
     )
@@ -168,13 +160,13 @@ def test_lapsed_inspection_post_pass_reject_and_token_security(client: TestClien
         res_w = client.post(
             f"/api/v1/donations/{did}/handover/verify",
             json={"code": "WRONG1"},
-            headers={"X-CSRF-Token": v1_csrf},
+            headers={"X-CSRF-Token": ngo_csrf},
         )
         assert res_w.status_code == 422
     locked = client.post(
         f"/api/v1/donations/{did}/handover/verify",
         json={"code": "WRONG2"},
-        headers={"X-CSRF-Token": v1_csrf},
+        headers={"X-CSRF-Token": ngo_csrf},
     )
     assert locked.status_code == 423
     assert locked.json()["code"] == "TOKEN_LOCKED"
@@ -183,22 +175,22 @@ def test_lapsed_inspection_post_pass_reject_and_token_security(client: TestClien
     d_csrf = login_client(client, "donor@saffron.local")
     t3 = client.post(f"/api/v1/donations/{did}/handover/token", headers={"X-CSRF-Token": d_csrf}).json()
     clock.advance_minutes(11)
-    v1_csrf = login_client(client, "volunteer@asha.local")
+    ngo_csrf = login_client(client, "ngo@asha.local")
     exp = client.post(
         f"/api/v1/donations/{did}/handover/verify",
         json={"code": t3["code"]},
-        headers={"X-CSRF-Token": v1_csrf},
+        headers={"X-CSRF-Token": ngo_csrf},
     )
     assert exp.status_code == 410
 
     # Generate token #4 -> verify once -> repeat same verify is idempotent
     d_csrf = login_client(client, "donor@saffron.local")
     t4 = client.post(f"/api/v1/donations/{did}/handover/token", headers={"X-CSRF-Token": d_csrf}).json()
-    v1_csrf = login_client(client, "volunteer@asha.local")
+    ngo_csrf = login_client(client, "ngo@asha.local")
     ok = client.post(
         f"/api/v1/donations/{did}/handover/verify",
         json={"code": t4["qr_payload"]},
-        headers={"X-CSRF-Token": v1_csrf},
+        headers={"X-CSRF-Token": ngo_csrf},
     )
     assert ok.status_code == 200
     assert ok.json()["status"] == "PICKED_UP"
@@ -206,7 +198,7 @@ def test_lapsed_inspection_post_pass_reject_and_token_security(client: TestClien
     idem = client.post(
         f"/api/v1/donations/{did}/handover/verify",
         json={"code": t4["code"]},
-        headers={"X-CSRF-Token": v1_csrf},
+        headers={"X-CSRF-Token": ngo_csrf},
     )
     assert idem.status_code == 200
     assert idem.json()["status"] == "PICKED_UP"

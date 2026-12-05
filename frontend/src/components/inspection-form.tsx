@@ -7,11 +7,15 @@ export function InspectionForm({
   donationId,
   defaultWeightKg,
   defaultTempC,
+  storageMethod = "cold",
+  allowProbeWaiver = false,
   onSubmitted,
 }: {
   donationId: number;
   defaultWeightKg: number;
   defaultTempC: number | null;
+  storageMethod?: "cold" | "hot" | "ambient";
+  allowProbeWaiver?: boolean;
   onSubmitted: () => void;
 }) {
   const [visualOk, setVisualOk] = useState(true);
@@ -19,7 +23,9 @@ export function InspectionForm({
   const [packagingOk, setPackagingOk] = useState(true);
   const [labelOk, setLabelOk] = useState(true);
   const [tempOk, setTempOk] = useState(true);
-  const [tempC, setTempC] = useState(defaultTempC !== null ? String(defaultTempC) : "4.5");
+  const [tempC, setTempC] = useState(
+    defaultTempC !== null ? String(defaultTempC) : allowProbeWaiver ? "" : "4.5",
+  );
   const [weightKg, setWeightKg] = useState(String(defaultWeightKg));
   const [fitDecision, setFitDecision] = useState<"FIT_TO_EAT" | "UNFIT_REJECT">("FIT_TO_EAT");
   const [notes, setNotes] = useState("");
@@ -77,8 +83,15 @@ export function InspectionForm({
     { key: "odour", label: "Odour normal (no sour or off smell)", val: odourOk, set: setOdourOk },
     { key: "packaging", label: "Packaging intact and hygienic handling", val: packagingOk, set: setPackagingOk },
     { key: "label", label: "Label complete (item, prep/use-by, dietary category)", val: labelOk, set: setLabelOk },
-    { key: "temp", label: "Temperature within safe holding limits", val: tempOk, set: setTempOk },
+    { key: "temp", label: "Temperature safe (Cold ≤ 5.0 °C / Hot ≥ 60.0 °C)", val: tempOk, set: setTempOk },
   ];
+
+  const numericTemp = tempC.trim() ? Number(tempC) : null;
+  const thermalBreach =
+    (storageMethod === "cold" &&
+      ((numericTemp === null && !allowProbeWaiver) || (numericTemp !== null && (Number.isNaN(numericTemp) || numericTemp > 5.0)))) ||
+    (storageMethod === "hot" &&
+      ((numericTemp === null && !allowProbeWaiver) || (numericTemp !== null && (Number.isNaN(numericTemp) || numericTemp < 60.0))));
 
   return (
     <form
@@ -86,11 +99,18 @@ export function InspectionForm({
       className="space-y-5 rounded-xl border border-[#E5E2DC] bg-[#FFFFFF] p-5 sm:p-6"
     >
       <div className="border-b border-[#E5E2DC] pb-3">
-        <h3 className="text-lg font-medium text-[#141917]">Physical pickup inspection</h3>
+        <h3 className="text-lg font-medium text-[#141917]">Direct 5/5 on-site physical audit</h3>
         <p className="mt-1 text-sm text-[#4A554E]">
-          Every mandatory check must pass before a handover code can be generated. Any failure blocks pickup.
+          {allowProbeWaiver
+            ? "Walk-in / sealed counter pickup: verify visual, odour, seal, label, and cool/hot feel (digital probe optional). Any UNFIT_REJECT requires defect details (10+ chars) and triggers escrow refund."
+            : "Collecting NGO staff must verify all 5 physical checks with numeric probe temp (Cold ≤ 5.0 °C / Hot ≥ 60.0 °C). Any fail blocks handover, tags disposal, and triggers auto-refund."}
         </p>
       </div>
+      {thermalBreach && (
+        <div role="alert" className="rounded-lg border border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
+          Probe threshold alert ({storageMethod}): Cold food must read ≤ 5.0 °C and hot food ≥ 60.0 °C, or record UNFIT_REJECT.
+        </div>
+      )}
 
       <div className="divide-y divide-[#E5E2DC]">
         {checks.map((c) => (

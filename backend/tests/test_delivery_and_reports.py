@@ -55,14 +55,6 @@ def _advance_to_picked_up(client: TestClient, test_env, food_name: str = "=SUM(1
 
     ngo_csrf = login_client(client, "ngo@asha.local")
     client.post(f"/api/v1/donations/{did}/claim", json={"eta_minutes": 15}, headers={"X-CSRF-Token": ngo_csrf})
-    with test_env["db_manager"].SessionLocal() as db:
-        vol = db.scalar(select(User).where(User.email == "volunteer@asha.local"))
-    client.post(
-        f"/api/v1/donations/{did}/assign",
-        json={"volunteer_user_id": vol.id},
-        headers={"X-CSRF-Token": ngo_csrf},
-    )
-    v_csrf = login_client(client, "volunteer@asha.local")
     client.post(
         f"/api/v1/donations/{did}/inspection",
         json={
@@ -76,15 +68,15 @@ def _advance_to_picked_up(client: TestClient, test_env, food_name: str = "=SUM(1
             "fit_decision": "FIT_TO_EAT",
             "notes": "Clean",
         },
-        headers={"X-CSRF-Token": v_csrf},
+        headers={"X-CSRF-Token": ngo_csrf},
     )
     d_csrf = login_client(client, "donor@saffron.local")
     tok = client.post(f"/api/v1/donations/{did}/handover/token", headers={"X-CSRF-Token": d_csrf}).json()
-    v_csrf = login_client(client, "volunteer@asha.local")
+    ngo_csrf = login_client(client, "ngo@asha.local")
     client.post(
         f"/api/v1/donations/{did}/handover/verify",
         json={"code": tok["code"]},
-        headers={"X-CSRF-Token": v_csrf},
+        headers={"X-CSRF-Token": ngo_csrf},
     )
     return did
 

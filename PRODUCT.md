@@ -1,29 +1,30 @@
-# PRODUCT.md — RescueByte
+# PRODUCT.md — RescueByte v2.0
 
 ## Product Identity
 - **Name:** RescueByte (one word, PascalCase everywhere)
-- **Category:** Civic real-time surplus food rescue & handover verification network
-- **Primary Operators:**
-  1. **Donor** (hotel, bakery, restaurant, event venue): lists surplus food with handling facts & photo, generates handover QR/code after inspection pass, tracks live collection status.
-  2. **NGO Coordinator** (verified NGO / orphanage / community kitchen): monitors nearby verified listings, claims with ETA, assigns volunteer, confirms delivery & records community distribution.
-  3. **Volunteer**: executes mobile-first pickup task, marks arrival, runs mandatory physical inspection checklist, scans or types handover code.
-  4. **Admin**: verifies organizations (including FSSAI registration records), reviews held listings with written reasons, audits system trail & daily reports.
-  5. **Demo Operator** (demo mode only): advances server clock and resets seeded demo database with explicit confirmation.
+- **Category:** Hyperlocal surplus food rescue, discounted direct sale (0%–40% cap), and escrow-backed custody platform
+- **Locked 2-Login Access Model (Zero Volunteers, Zero Sponsor Login):**
+  1. **Donor (`login_role: "donor"`):**
+     - `shop_hotel` (verified shop/hotel/bakery/caterer listing up to 40% MRP or ₹0 Free, or individual batches)
+     - `home_donor` (home/micro excess)
+  2. **Receiver (`login_role: "receiver"`):**
+     - `verified_ngo` (verified NGO within 5 km claiming bulk `>= 10 kg` or `ngo_only` batches using NGO's own staff — zero external volunteers)
+     - `buy_and_donate` (verified buyer/charity paying via escrow)
+     - `individual_buyer` (walk-in local buyer reserving `< 10 kg` micro-slots capped at `<= 3.0 kg/day` and `<= 2 slots/day` IST)
+  3. **Admin (`login_role: "admin"`):** Internal console verifying organizations/FSSAI, setting weekly Mandi ceilings, reviewing held/flagged listings, and auditing immutable logs & payouts.
+- **Zero-Login Public Surfaces:**
+  - Public live ledger preview (`/public/overview`)
+  - Stateless Gemini Vision advisory photo check (`/public/photo-check`)
+  - Public sponsorship inquiry (`/public/contact` -> `SponsorshipInquiry`, honeypot + IP limit + optional Turnstile)
 
-## Core Safety & Trust Contract
-- **No AI approval:** Visual AI (`AIProvider`: Google Gemini -> Offline Fallback) is strictly advisory. It can trigger an admin hold; it can never mark food safe to eat or approve a listing.
-- **No synthetic ML or fake data:** `DEMO_MODE` defaults to `false` with zero fake pre-baked donations. Eligibility uses deterministic Python rules with explicit rule IDs and policy version. UI states `"ML unavailable: rules-based mode"`.
-- **Physical inspection gate:** Every pickup requires a passed human inspection (`FIT_TO_EAT` with all mandatory checks passed). Any failure locks out pickup (`REJECTED_AT_PICKUP`).
-- **Single-winner claiming & one-time handover:** Optimistic conditional claim + partial unique index + hashed single-use pickup token bound to donation, claim, and volunteer.
-- **Honest labeling:** Every metric, timestamp, and forecast is tagged as `Measured`, `Estimate`, `Donor supplied`, `System calculated`, `Model generated`, or `Demo simulated`. Zero regulatory compliance claims.
+## Core Safety, Pricing & Escrow Contract
+- **Hard 0%–40% Price Cap:** `asking_price` is strictly locked to `₹0` (Free) OR `1%–40%` of verified `retail_price` / `ocr_mrp` and capped against `MandiPriceCeiling` when configured (`0` server-side tolerance above 40%). Free (`₹0`) listings bypass payment gateway completely (`platform_fee = 0`).
+- **Smart Weight Routing & Auto-Decay:** `< 10 kg` batches split into 1 kg walk-in/RescuePass slots; `>= 10 kg` batches route to verified NGOs (`< 5 km`). Unclaimed paid batches auto-drop to `<= 25%` at `+45 min` and `₹0 Free` at `T-60 min` before pickup deadline when `auto_free_optin=true`.
+- **Direct On-Site 5/5 Audit:** Collecting NGO staff or counter receiver verifies visual, neutral odour, tamper-free seal, label, and numeric probe temperature (`<= 5.0 °C` cold / `>= 60.0 °C` hot). Any failure triggers `REJECTED_AT_PICKUP`, tags `disposal_route` (`gaushala` / `compost` / `disposal`), and triggers automatic escrow refund.
+- **Single-Gateway Demo Mode (`PAYMENT_MODE=demo_gateway`):** Swappable `PaymentProvider` adapter supporting server-side order creation, Demo Checkout UI (`"Demo Mode — No Real Charge"`), HMAC-SHA256 webhook verification, escrow hold, automatic refund, and nightly payout batching. Demo simulation endpoints reject `403 Forbidden` whenever `PAYMENT_MODE != "demo_gateway"`.
+- **RescuePass Dignity Token:** Verified NGO issues beneficiary QR/PIN (`<= 2 redemptions/day`, single-use HMAC nonce, `<= 150 m` Haversine shop GPS lock).
 
 ## Copy Guidelines
-- Plain, direct operational English (`Save draft`, `Submit for review`, `Claim with ETA`, `Record failed check`, `Generate pickup code`, `Confirm receipt`).
-- Timezone displayed as `Asia/Kolkata (IST)` by default, stored in UTC.
-- Distance displayed as `straight-line distance` in `km`.
-- **Banned AI Copy:** Never use *"Elevate"*, *"Reimagined"*, *"Curated"*, *"Seamless"*, *"Next-Gen"*, *"Discover the future of"*, *"Unlock"*, *"Supercharge"*, or exclamation-mark cheerleading.
-
-## Data & API Contract Boundary
-- Frontend (`http://localhost:3000`) communicates exclusively with FastAPI (`/api/v1/*` at `http://localhost:8000`) via cookie-based sessions (`HttpOnly`, `SameSite=Lax`) + `X-CSRF-Token` header on mutations.
-- Frontend TypeScript types are generated directly from FastAPI's `/openapi.json` (`openapi-typescript`).
-- Real-time updates arrive over `GET /api/v1/events` (SSE with `Last-Event-ID` replay) and degrade cleanly to 15-second polling with an explicit `Reconnecting` status indicator.
+- Plain operational English (`Save draft`, `Submit listing`, `Claim with ETA`, `Reserve counter slot`, `Verify 5/5 audit`, `Release payout`, `Issue RescuePass`).
+- Timezone displayed in `Asia/Kolkata (IST)`, stored in UTC. Distances shown as `straight-line distance` in `km`.
+- **Banned AI Copy:** Never use *"Elevate"*, *"Reimagined"*, *"Curated"*, *"Seamless"*, *"Next-Gen"*, *"Discover the future of"*, *"Unlock"*, *"Supercharge"*.

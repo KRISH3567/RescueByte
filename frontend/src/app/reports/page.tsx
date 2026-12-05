@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Download, Mail, MapPin, Printer, Send, ShieldCheck } from "lucide-react";
 import { API_BASE, apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
-import { IST_TZ, toLocalDateInputValue } from "@/lib/format";
+import { IST_TZ, SUPPORT_EMAIL, toLocalDateInputValue } from "@/lib/format";
 import type {
   DashboardSummaryDto,
   EmailOwnerReportResponseDto,
@@ -128,7 +128,7 @@ export default function ReportsPage() {
         imageSrc="/images/backdrop-harvest.webp"
         eyebrow="Impact Analytics & Audit Reconciliation"
         title="Report management & impact ledger"
-        subtitle="Measured weights verified during physical volunteer checks and one-time delivery handovers—ready for CSV export or owner analysis dispatch to ks19782008@gmail.com."
+        subtitle={`Measured weights verified during direct NGO/buyer 5/5 physical checks and one-time OTP handovers—ready for CSV export or operations analysis dispatch to ${SUPPORT_EMAIL}.`}
         rightSlot={
           <div className="no-print flex flex-wrap items-center gap-2.5">
             <input
@@ -302,7 +302,7 @@ export default function ReportsPage() {
                 <div className="border-l-2 border-[#C8D0CB] pl-4 py-1">
                   <div className="text-xs font-semibold text-[#141715]">OVERALL REJECTION RATE</div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#48504B]">
-                    Calculated as <strong>(Intake Rejected + Pickup Rejected) ÷ Total Submitted Batches</strong>. Combines human pre-claim rejections (expired use-by or missing evidence) with on-site volunteer field failures.
+                    Calculated as <strong>(Intake Rejected + Pickup Rejected) ÷ Total Submitted Batches</strong>. Combines pre-claim rejections (expired use-by or unsafe price flags) with on-site 5/5 audit failures.
                   </p>
                 </div>
               </div>
@@ -316,10 +316,10 @@ export default function ReportsPage() {
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-medium text-[#141715]">
                 <Mail className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
-                <span>Dispatch full daily analysis to owner (ks19782008@gmail.com)</span>
+                <span>Dispatch full daily analysis to operations ({SUPPORT_EMAIL})</span>
               </div>
               <p className="text-xs text-[#48504B]">
-                Compiles all batch metrics, weights, rejection counts, and audit statuses into one report for ks19782008@gmail.com.
+                Compiles all batch metrics, weights, rejection counts, and audit statuses into one report for {SUPPORT_EMAIL}.
               </p>
             </div>
 
@@ -339,7 +339,7 @@ export default function ReportsPage() {
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#134E32] px-4 text-xs font-medium text-white hover:bg-[#0D3824] disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
-                {emailBusy ? "Preparing report..." : "Email full analysis to ks19782008@gmail.com"}
+                {emailBusy ? "Preparing report..." : `Email full analysis to ${SUPPORT_EMAIL}`}
               </button>
             </div>
           </div>

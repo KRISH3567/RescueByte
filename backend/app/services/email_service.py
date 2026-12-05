@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 from urllib.parse import quote
 
+import httpx
+
 from ..config import Settings, get_settings
 
 
@@ -157,3 +159,25 @@ def dispatch_owner_email_sync(
             mailto_url=mailto_url,
             note=f"SMTP unavailable ({exc.__class__.__name__}); recorded for {recipient} with direct mailto link.",
         )
+
+
+def dispatch_webhook_alert_sync(
+    *,
+    settings: Settings,
+    title: str,
+    body: str,
+    metadata: dict[str, object] | None = None,
+) -> bool:
+    """Best-effort webhook push (Slack/Discord/WhatsApp bridge) when WEBHOOK_ALERT_URL is configured."""
+    url = settings.webhook_alert_url.strip()
+    if not url:
+        return False
+    try:
+        resp = httpx.post(
+            url,
+            json={"text": f"{title}\n{body}", "title": title, "body": body, "metadata": metadata or {}},
+            timeout=4.0,
+        )
+        return resp.status_code < 400
+    except Exception:
+        return False

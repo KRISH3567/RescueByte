@@ -4,20 +4,21 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Clock, List, Map as MapIcon, MapPin, ShieldCheck } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
-import { useAuth, UserDto } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
 import { formatDistanceKm, formatIST } from "@/lib/format";
 import type { DonationDto, PublicListingDto, PublicNgoOptionDto, PublicOverviewDto } from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
+import { DemoPaymentModal } from "@/components/demo-payment-modal";
 import { DispatchLeafletMap } from "@/components/leaflet-map";
 import { PageBannerOverlay } from "@/components/PageBannerOverlay";
 import { CountdownChip, StatusBadge } from "@/components/status-badge";
 import { estimateFairPriceBand } from "@/lib/fair-price";
 
 const DISPATCH_RULES = [
-  { step: "01", title: "5.0 km geofence", detail: "Batches match straight-line distance from kitchen to NGO." },
-  { step: "02", title: "Claim locks address", detail: "Exact pickup street unlocks immediately upon ETA confirmation." },
-  { step: "03", title: "Volunteer dispatch", detail: "Assign an active field volunteer for 5-check physical audit." },
-  { step: "04", title: "OTP handover", detail: "Single-use 6-char QR confirms safe transfer in under 5 min." },
+  { step: "01", title: "5.0 km geofence", detail: "Batches ≥10 kg alert verified NGOs (<5 km); <10 kg opens walk-in micro slots." },
+  { step: "02", title: "0%–40% Escrow Hold", detail: "₹0 Free skips gateway; 1%–40% claims hold escrow in Demo Mode." },
+  { step: "03", title: "Direct 5/5 audit", detail: "Collecting NGO staff or buyers verify cold ≤5.0°C / hot ≥60.0°C on site." },
+  { step: "04", title: "OTP handover", detail: "Single-use 6-char QR confirms safe custody; any failure auto-refunds." },
 ] as const;
 
 export default function NgoDispatchPage() {
@@ -25,13 +26,9 @@ export default function NgoDispatchPage() {
   const [donations, setDonations] = useState<DonationDto[]>([]);
   const [publicListings, setPublicListings] = useState<PublicListingDto[]>([]);
   const [publicNgos, setPublicNgos] = useState<PublicNgoOptionDto[]>([]);
-  const [volunteers, setVolunteers] = useState<UserDto[]>([]);
   const [etaMap, setEtaMap] = useState<Record<number, string>>({});
-  const [stipendMap, setStipendMap] = useState<Record<number, string>>({});
-  const [volMap, setVolMap] = useState<Record<number, string>>({});
-  const [negotiateId, setNegotiateId] = useState<number | null>(null);
-  const [negotiateMsg, setNegotiateMsg] = useState("");
-  const [negotiateBusy, setNegotiateBusy] = useState(false);
+  const [requestedKgMap, setRequestedKgMap] = useState<Record<number, string>>({});
+  const [pgModal, setPgModal] = useState<{ pgOrderId: string; foodName: string; amountInr: number } | null>(null);
   const [claimMsg, setClaimMsg] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [dietFilter, setDietFilter] = useState<string>("all");
@@ -42,15 +39,9 @@ export default function NgoDispatchPage() {
     if (authLoading) return;
     try {
       if (session) {
-        const [dList, uList] = await Promise.all([
-          apiFetch<DonationDto[]>("/api/v1/donations"),
-          session.user.role === "NGO_COORDINATOR"
-            ? apiFetch<UserDto[]>("/api/v1/admin/users")
-            : Promise.resolve([]),
-        ]);
+        const dList = await apiFetch<DonationDto[]>("/api/v1/donations");
         setDonations(dList);
         setPublicListings([]);
-        setVolunteers(uList.filter((u) => u.role === "VOLUNTEER"));
       } else {
         const pub = await apiFetch<PublicOverviewDto>("/api/v1/public/overview");
         setPublicListings(pub.available_listings || []);
@@ -67,23 +58,46 @@ export default function NgoDispatchPage() {
     void load();
   }, [load]);
 
-  const claim = async (id: number) => {
+  const claim = async (d: DonationDto) => {
     setError("");
     if (!session) {
       setAuthPrompt(true);
       return;
     }
-    const eta = Number(etaMap[id] || "25");
-    const stipend = stipendMap[id]?.trim();
+    const eta = Number(etaMap[d.id] || "25");
+    const isPersonal = session.user.account_subtype === "individual_buyer" || (d.routing_mode === "walkin_micro" && session.user.account_subtype !== "verified_ngo");
+    const intent =
+      session.user.account_subtype === "verified_ngo"
+        ? "ngo"
+        : isPersonal
+          ? "personal"
+          : "buy_donate";
+    const reqKg =
+      intent === "personal"
+        ? Math.min(3.0, Number(requestedKgMap[d.id] || Math.min(2.0, d.remaining_kg)))
+        : d.remaining_kg;
     try {
-      await apiFetch(`/api/v1/donations/${id}/claim`, {
+      const updated = await apiFetch<DonationDto>(`/api/v1/donations/${d.id}/claim`, {
         method: "POST",
-        body: JSON.stringify({ eta_minutes: eta }),
+        body: JSON.stringify({
+          eta_minutes: eta,
+          claim_intent: intent,
+          requested_kg: reqKg,
+        }),
       });
+      if (updated.active_claim?.is_paid && updated.active_claim.pg_order_id && updated.active_claim.payment_status === "PENDING") {
+        setPgModal({
+          pgOrderId: updated.active_claim.pg_order_id,
+          foodName: d.food_name,
+          amountInr: updated.active_claim.total_amount_inr,
+        });
+      }
       setClaimMsg(
-        stipend
-          ? `Claimed Batch #${id} (ETA ${eta} min) · Fair-price donor stipend ₹${stipend} noted for low-cost distribution to children.`
-          : `Claimed Batch #${id} (ETA ${eta} min) for low-cost community & child distribution.`,
+        `Claimed ${reqKg.toFixed(1)} kg of Batch #${d.id} (ETA ${eta} min) · ${
+          updated.active_claim?.is_paid
+            ? `Demo Escrow order ₹${updated.active_claim.total_amount_inr.toFixed(2)} created`
+            : "₹0 Free Donation (gateway bypassed)"
+        }.`,
       );
       await load();
     } catch (err) {
@@ -91,25 +105,21 @@ export default function NgoDispatchPage() {
     }
   };
 
-  const assignVol = async (id: number) => {
+  const flagPrice = async (id: number) => {
     if (!session) {
       setAuthPrompt(true);
       return;
     }
-    const vid = Number(volMap[id] || volunteers[0]?.id);
-    if (!vid) {
-      setError("No volunteer selected.");
-      return;
-    }
     setError("");
     try {
-      await apiFetch(`/api/v1/donations/${id}/assign`, {
+      const res = await apiFetch<{ price_flag_count: number }>(`/api/v1/donations/${id}/price-flag`, {
         method: "POST",
-        body: JSON.stringify({ volunteer_user_id: vid }),
+        body: JSON.stringify({ reason: "Price flagged for review from dispatch board" }),
       });
+      setClaimMsg(`1-tap fair-price flag recorded for Batch #${id} (flags: ${res.price_flag_count}).`);
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not assign volunteer.");
+      setError(err instanceof ApiError ? err.message : "Could not record fair-price flag.");
     }
   };
 
@@ -130,35 +140,8 @@ export default function NgoDispatchPage() {
     }
   };
 
-  const sendPriceNegotiation = async (d: DonationDto) => {
-    if (!session) {
-      setAuthPrompt(true);
-      return;
-    }
-    const band = estimateFairPriceBand(d.weight_kg, d.storage_form);
-    const offer = stipendMap[d.id]?.trim() || String(band.balancedInr);
-    setNegotiateBusy(true);
-    setError("");
-    try {
-      await apiFetch("/api/v1/public/contact", {
-        method: "POST",
-        body: JSON.stringify({
-          sender_name: `${session.user.full_name} (${session.organization.name})`,
-          sender_email: session.user.email,
-          role_type: "NGO Fair-Price Negotiation",
-          organization_name: session.organization.name,
-          area_hint: d.pickup_area_hint,
-          message: `Negotiation for Batch #${d.id} (${d.food_name}, ${d.weight_kg} kg from ${d.donor_org_name}) | Auto Fair-Price Band: ₹${band.ngoFloorInr}–₹${band.sellerCeilingInr} | NGO Offer: ₹${offer} | Note: ${negotiateMsg.trim() || "Can pick up immediately inside 5 km for low-cost child meal distribution."}`,
-        }),
-      });
-      setClaimMsg(`Fair-price offer (₹${offer}) & direct contact note sent to seller / ks19782008@gmail.com for Batch #${d.id}.`);
-      setNegotiateId(null);
-      setNegotiateMsg("");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not send negotiation message.");
-    } finally {
-      setNegotiateBusy(false);
-    }
+  const claimPublicPreview = () => {
+    setAuthPrompt(true);
   };
 
   const filtered = donations.filter((d) => dietFilter === "all" || d.diet_type === dietFilter);
@@ -401,25 +384,57 @@ export default function NgoDispatchPage() {
                           Open batch
                           <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                         </Link>
+                        {d.status === "AVAILABLE" && (
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(
+                              `RescueByte 5 km Surplus Alert (#${d.id}): ${d.food_name} (${d.remaining_kg.toFixed(1)} kg · ${d.diet_type}) in ${d.pickup_area_hint} at ${d.asking_price > 0 ? `₹${d.asking_price.toFixed(0)}/kg` : "₹0 Free"}. Claim before ${formatIST(d.pickup_deadline)} IST.`,
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-10 items-center rounded-lg border border-[#DCE0DD] bg-[#F8FAF9] px-3 text-xs font-medium text-[#141715] hover:border-[#134E32]"
+                          >
+                            WhatsApp alert
+                          </a>
+                        )}
                       </div>
                     </div>
 
-                    {d.status === "AVAILABLE" && session.user.role === "NGO_COORDINATOR" && (() => {
-                      const band = estimateFairPriceBand(d.weight_kg, d.storage_form);
+                    {d.status === "AVAILABLE" &&
+                      session.user.login_role === "receiver" &&
+                      !(
+                        d.active_claim &&
+                        d.active_claim.status === "ACTIVE" &&
+                        (d.active_claim.receiver_user_id === session.user.id ||
+                          d.active_claim.claimed_by_user_id === session.user.id ||
+                          (session.user.account_subtype !== "individual_buyer" &&
+                            d.active_claim.ngo_org_id === session.organization.id))
+                      ) && (() => {
+                      const band = estimateFairPriceBand(d.weight_kg, d.storage_form, d.retail_price);
+                      const isMicro = d.routing_mode === "walkin_micro" || session.user.account_subtype === "individual_buyer";
                       return (
                         <div className="mt-4 space-y-3 border-t border-[#EAECEB] pt-4">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#48504B]">
                             <span>
-                              Auto Fair-Price Guide: <strong className="text-[#141715]">₹{band.ngoFloorInr}–₹{band.sellerCeilingInr}</strong>{" "}
-                              (Balanced <strong>₹{band.balancedInr}</strong> · ~₹{band.perServingInr}/meal)
+                              {d.asking_price > 0 ? (
+                                <>
+                                  Locked Price: <strong className="text-[#141715]">₹{d.asking_price.toFixed(2)}/kg</strong>{" "}
+                                  (Retail ₹{d.retail_price.toFixed(0)} · Ceiling ₹{band.maxAskingPerKgInr}/kg · {d.remaining_kg.toFixed(1)} kg open)
+                                </>
+                              ) : (
+                                <>
+                                  <strong className="text-[#134E32]">₹0 Free Donation</strong> (Payment gateway skipped · {d.remaining_kg.toFixed(1)} kg open)
+                                </>
+                              )}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => setNegotiateId((cur) => (cur === d.id ? null : d.id))}
-                              className="font-semibold text-[#134E32] hover:underline"
-                            >
-                              {negotiateId === d.id ? "Hide negotiation box" : "Negotiate price / Contact seller →"}
-                            </button>
+                            {d.asking_price > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => flagPrice(d.id)}
+                                className="font-semibold text-[#92400E] hover:underline"
+                              >
+                                Flag Price ({d.price_flag_count})
+                              </button>
+                            )}
                           </div>
                           <div className="flex flex-wrap items-center gap-3">
                             <label className="flex items-center gap-2 text-xs font-medium text-[#48504B]">
@@ -433,73 +448,69 @@ export default function NgoDispatchPage() {
                                 className="h-10 w-20 px-2.5 text-sm font-num tabular-nums text-[#141715]"
                               />
                             </label>
-                            <label className="flex items-center gap-2 text-xs font-medium text-[#48504B]">
-                              Fair-price offer (₹)
-                              <input
-                                type="number"
-                                min={0}
-                                step="10"
-                                placeholder={`₹${band.balancedInr}`}
-                                value={stipendMap[d.id] || ""}
-                                onChange={(e) => setStipendMap((m) => ({ ...m, [d.id]: e.target.value }))}
-                                className="h-10 w-28 px-2.5 text-sm font-num tabular-nums text-[#141715]"
-                              />
-                            </label>
+                            {isMicro && (
+                              <label className="flex items-center gap-2 text-xs font-medium text-[#48504B]">
+                                Qty kg (≤3.0)
+                                <input
+                                  type="number"
+                                  min={0.5}
+                                  max={Math.min(3.0, d.remaining_kg)}
+                                  step={0.5}
+                                  value={requestedKgMap[d.id] || String(Math.min(2.0, d.remaining_kg))}
+                                  onChange={(e) => setRequestedKgMap((m) => ({ ...m, [d.id]: e.target.value }))}
+                                  className="h-10 w-20 px-2.5 text-sm font-num tabular-nums text-[#141715]"
+                                />
+                              </label>
+                            )}
                             <button
                               type="button"
-                              onClick={() => claim(d.id)}
+                              onClick={() => claim(d)}
                               className="min-h-10 rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824]"
                             >
-                              Claim with ETA
+                              {d.asking_price > 0 ? "Claim & Escrow Checkout" : "Claim Free Batch"}
                             </button>
                           </div>
-
-                          {negotiateId === d.id && (
-                            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#DCE0DD] bg-[#F8FAF9] p-3">
-                              <input
-                                type="text"
-                                value={negotiateMsg}
-                                onChange={(e) => setNegotiateMsg(e.target.value)}
-                                placeholder={`Message ${d.donor_org_name} on ₹${stipendMap[d.id]?.trim() || band.balancedInr} price & pickup time...`}
-                                className="h-10 min-w-[240px] flex-1 bg-white px-3 text-xs text-[#141715]"
-                              />
-                              <button
-                                type="button"
-                                disabled={negotiateBusy}
-                                onClick={() => void sendPriceNegotiation(d)}
-                                className="min-h-10 rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C] disabled:opacity-50"
-                              >
-                                {negotiateBusy ? "Sending..." : "Send Fair-Price Offer"}
-                              </button>
-                            </div>
-                          )}
                         </div>
                       );
                     })()}
 
                     {d.active_claim &&
-                      d.active_claim.ngo_org_id === session.organization.id &&
-                      (d.status === "CLAIMED" || d.status === "INSPECTION_PASSED") && (
+                      d.active_claim.status === "ACTIVE" &&
+                      (d.active_claim.receiver_user_id === session.user.id ||
+                        d.active_claim.claimed_by_user_id === session.user.id ||
+                        (session.user.account_subtype !== "individual_buyer" &&
+                          d.active_claim.ngo_org_id === session.organization.id)) &&
+                      (d.status === "AVAILABLE" ||
+                        d.status === "CLAIMED" ||
+                        d.status === "INSPECTION_PASSED" ||
+                        d.active_claim.payment_status === "PENDING" ||
+                        d.active_claim.payment_status === "FAILED") && (
                         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#EAECEB] pt-4">
-                          <select
-                            aria-label={`Assign volunteer for batch ${d.id}`}
-                            value={volMap[d.id] || d.active_claim.assigned_volunteer_id || volunteers[0]?.id || ""}
-                            onChange={(e) => setVolMap((m) => ({ ...m, [d.id]: e.target.value }))}
-                            className="h-10 bg-white px-3 text-sm text-[#141715]"
+                          {d.active_claim.is_paid &&
+                            (d.active_claim.payment_status === "PENDING" || d.active_claim.payment_status === "FAILED") &&
+                            d.active_claim.pg_order_id && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPgModal({
+                                    pgOrderId: d.active_claim!.pg_order_id!,
+                                    foodName: d.food_name,
+                                    amountInr: d.active_claim!.total_amount_inr,
+                                  })
+                                }
+                                className="min-h-10 rounded-lg bg-[#E59F3E] px-4 text-xs font-semibold text-[#111A15] hover:bg-[#EDA94C]"
+                              >
+                                {d.active_claim.payment_status === "FAILED"
+                                  ? `Retry Demo Escrow Checkout (₹${d.active_claim.total_amount_inr.toFixed(2)})`
+                                  : `Open Demo Escrow Checkout (₹${d.active_claim.total_amount_inr.toFixed(2)})`}
+                              </button>
+                            )}
+                          <Link
+                            href={`/donations/${d.id}`}
+                            className="min-h-10 inline-flex items-center rounded-lg border border-[#134E32] px-3.5 text-xs font-medium text-[#134E32] hover:bg-[#ECFDF3]"
                           >
-                            {volunteers.map((v) => (
-                              <option key={v.id} value={v.id}>
-                                {v.full_name}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => assignVol(d.id)}
-                            className="min-h-10 rounded-lg bg-[#134E32] px-4 text-sm font-medium text-white hover:bg-[#0D3824]"
-                          >
-                            {d.active_claim.assigned_volunteer_id ? "Reassign volunteer" : "Assign volunteer"}
-                          </button>
+                            Conduct 5/5 On-Site Audit →
+                          </Link>
                           <button
                             type="button"
                             onClick={() => release(d.id)}
@@ -530,7 +541,7 @@ export default function NgoDispatchPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => claim(item.id)}
+                        onClick={claimPublicPreview}
                         className="min-h-10 rounded-lg bg-[#134E32] px-4 text-xs font-medium text-white hover:bg-[#0D3824]"
                       >
                         Claim batch
@@ -628,6 +639,26 @@ export default function NgoDispatchPage() {
           </aside>
         </div>
       </div>
+      {pgModal && (
+        <DemoPaymentModal
+          open
+          pgOrderId={pgModal.pgOrderId}
+          foodName={pgModal.foodName}
+          amountInr={pgModal.amountInr}
+          onClose={() => setPgModal(null)}
+          onCompleted={async (tx, outcome) => {
+            setPgModal(null);
+            await load();
+            if (outcome === "FAILURE") {
+              setClaimMsg("");
+              setError(`Demo Gateway: FAILURE (${tx.status}). Retry Demo Escrow Checkout or release the claim.`);
+            } else {
+              setError("");
+              setClaimMsg(`Demo Gateway: SUCCESS (${tx.status}). Proceed to 5/5 counter/pickup inspection.`);
+            }
+          }}
+        />
+      )}
     </AppShell>
   );
 }

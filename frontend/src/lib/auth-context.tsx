@@ -9,23 +9,31 @@ export interface UserDto {
   organization_id: number;
   email: string;
   full_name: string;
-  role: "DONOR" | "NGO_COORDINATOR" | "VOLUNTEER" | "ADMIN" | "DEMO_OPERATOR";
+  role: "DONOR" | "NGO_COORDINATOR" | "RECEIVER" | "ADMIN" | "DEMO_OPERATOR";
+  login_role: "donor" | "receiver" | "admin";
+  account_subtype: "shop_hotel" | "home_donor" | "verified_ngo" | "buy_and_donate" | "individual_buyer" | "admin";
+  is_verified: boolean;
   is_active: boolean;
 }
 
 export interface OrganizationDto {
   id: number;
   name: string;
-  org_type: "DONOR" | "NGO" | "PLATFORM";
+  org_type: "DONOR" | "NGO" | "RECEIVER" | "PLATFORM";
+  account_subtype: string;
   verified_status: "PENDING" | "VERIFIED" | "SUSPENDED";
+  is_verified: boolean;
+  fssai_verified: boolean;
   fssai_number: string | null;
   accepted_diet_types: string[];
+  wishlist_categories?: string[];
   capacity_kg: number;
   operating_hours_json: Record<string, string>;
   address?: string | null;
   area_hint: string;
   latitude: number;
   longitude: number;
+  payouts_paused?: boolean;
   cooldown_until: string | null;
   is_demo: boolean;
 }
@@ -35,6 +43,7 @@ export interface AuthMeDto {
   organization: OrganizationDto;
   csrf_token: string;
   demo_mode: boolean;
+  payment_mode: string;
   server_time_utc: string;
   clock_offset_minutes: number;
   display_timezone: string;

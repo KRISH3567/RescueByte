@@ -1,8 +1,9 @@
-"""FastAPI application factory, security headers, unified error handlers, and lifespan."""
+"""FastAPI application factory, startup secret enforcement, security headers, and lifespan."""
 
 import asyncio
 from contextlib import asynccontextmanager
 import logging
+import re
 import uuid
 
 from fastapi import FastAPI, Request
@@ -11,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import admin, auth, demo, donation_actions, donations, events, health, ngos, reports
+from app.api import admin, auth, demo, donation_actions, donations, events, health, ngos, payments, reports, rescue_passes
 from app.api.deps import get_app_clock, get_app_settings
 from app.clock import get_clock
 from app.config import get_settings
@@ -24,10 +25,20 @@ from app.workers.timeout_worker import timeout_sweep_loop
 logger = logging.getLogger("rescuebyte")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
+_DEFAULT_DEV_SECRET = "dev-insecure-change-me-in-env-32bytes"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = app.dependency_overrides.get(get_app_settings, get_settings)()
+    if settings.app_env == "production":
+        if settings.session_secret == _DEFAULT_DEV_SECRET or len(settings.session_secret) < 32:
+            raise RuntimeError("PRODUCTION_SECRET_ERROR: Strong SESSION_SECRET (>=32 bytes) required when APP_ENV=production.")
+        if settings.active_database_url.startswith("sqlite"):
+            logger.warning("PRODUCTION_PERSISTENCE_WARNING: SQLite active in production; configure PostgreSQL DATABASE_URL for durable storage.")
+        if not settings.smtp_host.strip():
+            logger.warning("PRODUCTION_SMTP_WARNING: SMTP_HOST not set; owner alerts fall back to mailto links.")
+
     clock = app.dependency_overrides.get(get_app_clock, get_clock)()
     settings.upload_path.mkdir(parents=True, exist_ok=True)
     db_manager = get_db_manager()
@@ -36,7 +47,7 @@ async def lifespan(app: FastAPI):
         if settings.demo_mode:
             seed_demo_data(db, clock=clock, settings=settings)
         else:
-            seed_accounts_only(db)
+            seed_accounts_only(db, clock=clock, settings=settings)
 
     with db_manager.SessionLocal() as db:
         run_timeout_sweep(db, now=clock.now(), settings=settings)
@@ -56,10 +67,14 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    is_prod = settings.app_env == "production"
     app = FastAPI(
         title="RescueByte API",
         version=settings.policy_version,
         lifespan=lifespan,
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None,
+        openapi_url=None if is_prod else "/openapi.json",
     )
 
     app.add_middleware(
@@ -72,13 +87,16 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def request_context_middleware(request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        raw_id = request.headers.get("X-Request-ID", "")
+        safe_id = re.sub(r"[^A-Za-z0-9._-]", "", raw_id)[:64]
+        request_id = safe_id or str(uuid.uuid4())
         request.state.request_id = request_id
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self)"
         return response
 
     @app.exception_handler(AppError)
@@ -135,6 +153,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix=api_prefix)
     app.include_router(donations.router, prefix=api_prefix)
     app.include_router(donation_actions.router, prefix=api_prefix)
+    app.include_router(payments.router, prefix=api_prefix)
+    app.include_router(rescue_passes.router, prefix=api_prefix)
     app.include_router(ngos.router, prefix=api_prefix)
     app.include_router(events.router, prefix=api_prefix)
     app.include_router(admin.router, prefix=api_prefix)

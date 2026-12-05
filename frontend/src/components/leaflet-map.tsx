@@ -12,6 +12,29 @@ export interface MapMarker {
   detail: string;
 }
 
+function buildSafePopupNode(label: string, areaHint: string, detail: string): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.style.fontFamily = "inherit";
+  wrapper.style.lineHeight = "1.4";
+
+  const titleEl = document.createElement("strong");
+  titleEl.textContent = label;
+  wrapper.appendChild(titleEl);
+
+  wrapper.appendChild(document.createElement("br"));
+  const areaEl = document.createElement("span");
+  areaEl.textContent = areaHint;
+  wrapper.appendChild(areaEl);
+
+  wrapper.appendChild(document.createElement("br"));
+  const detailEl = document.createElement("span");
+  detailEl.style.color = "#48504B";
+  detailEl.textContent = detail;
+  wrapper.appendChild(detailEl);
+
+  return wrapper;
+}
+
 export function DispatchLeafletMap({
   centerLat,
   centerLng,
@@ -51,26 +74,28 @@ export function DispatchLeafletMap({
       });
       tileLayer.addTo(mapInstance);
 
+      const hubNode = document.createElement("strong");
+      hubNode.textContent = "Your active location hub";
       leaflet
         .circleMarker([centerLat, centerLng], {
           radius: 8,
-          color: "#C9A461",
-          fillColor: "#C9A461",
+          color: "#134E32",
+          fillColor: "#134E32",
           fillOpacity: 0.9,
         })
         .addTo(mapInstance)
-        .bindPopup("Your NGO hub");
+        .bindPopup(hubNode);
 
       for (const m of markers) {
         const marker = leaflet
           .circleMarker([m.lat, m.lng], {
             radius: 7,
-            color: "#F59E0B",
-            fillColor: "#F59E0B",
-            fillOpacity: 0.85,
+            color: "#E59F3E",
+            fillColor: "#E59F3E",
+            fillOpacity: 0.9,
           })
           .addTo(mapInstance)
-          .bindPopup(`<strong>${m.label}</strong><br/>${m.areaHint}<br/>${m.detail}`);
+          .bindPopup(buildSafePopupNode(m.label, m.areaHint, m.detail));
         marker.on("click", () => {
           if (onSelectMarker) onSelectMarker(m.id);
         });
@@ -96,7 +121,7 @@ export function DispatchLeafletMap({
       )}
       <div
         ref={containerRef}
-        className="h-80 w-full overflow-hidden rounded-xl border border-[#E5E2DC] bg-[#FFFFFF]"
+        className="h-80 w-full overflow-hidden rounded-xl border border-[#DCE0DD] bg-[#FFFFFF]"
         aria-label="OpenStreetMap dispatch map"
       />
     </div>

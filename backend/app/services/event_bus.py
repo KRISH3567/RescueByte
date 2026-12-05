@@ -93,17 +93,17 @@ def append_notification(
     return notif
 
 
-def event_visible_to(event: Event, *, role: str, org_id: int, org_verified: bool) -> bool:
-    """Server-side role & organization audience filter (FR-10)."""
-    if role in ("ADMIN", "DEMO_OPERATOR"):
+def event_visible_to(event: Event, *, role: str, org_id: int, org_verified: bool, demo_mode: bool = False) -> bool:
+    """Strict server-side role & organization audience filter (FR-10)."""
+    if role == "ADMIN" or (role == "DEMO_OPERATOR" and demo_mode):
         return True
-    if role in ("NGO_COORDINATOR", "VOLUNTEER") and not org_verified:
+    if not org_verified:
         return False
     roles = event.target_roles_json or []
     org_ids = event.target_org_ids_json or []
     if roles and role not in roles:
         return False
-    if org_ids and org_id not in org_ids:
+    if not org_ids or org_id not in org_ids:
         return False
     return True
 
@@ -115,6 +115,7 @@ def fetch_events_since(
     role: str,
     org_id: int,
     org_verified: bool,
+    demo_mode: bool = False,
     limit: int = 100,
 ) -> list[Event]:
     rows = db.scalars(
@@ -123,4 +124,8 @@ def fetch_events_since(
         .order_by(Event.sequence_id.asc())
         .limit(limit)
     ).all()
-    return [e for e in rows if event_visible_to(e, role=role, org_id=org_id, org_verified=org_verified)]
+    return [
+        e
+        for e in rows
+        if event_visible_to(e, role=role, org_id=org_id, org_verified=org_verified, demo_mode=demo_mode)
+    ]

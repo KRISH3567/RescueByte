@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Bell, ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { AuthMeDto, useAuth } from "@/lib/auth-context";
-import { formatIST } from "@/lib/format";
+import { formatIST, SUPPORT_EMAIL } from "@/lib/format";
 import { useRescueEvents } from "@/lib/sse-client";
 import { BrandLogo } from "@/components/BrandLogo";
 import { DarkroomBackdrop } from "@/components/DarkroomBackdrop";
@@ -24,20 +24,19 @@ interface NotificationItem {
 
 const DESKTOP_NAV = [
   { href: "/", label: "Home" },
-  { href: "/donate", label: "Donate Food" },
-  { href: "/dispatch", label: "Live Dispatch" },
-  { href: "/volunteer", label: "Volunteer" },
+  { href: "/donate", label: "List Surplus" },
+  { href: "/dispatch", label: "Live Market" },
   { href: "/reports", label: "Reports" },
+  { href: "/sponsorship", label: "Sponsorship" },
+  { href: "/admin", label: "Admin" },
 ];
 
 const QUICK_ROLES = [
-  { email: "donor@saffron.local", role: "Donor", org: "Saffron Hearth Bakery" },
-  { email: "ngo@asha.local", role: "NGO Coordinator", org: "Asha Community Kitchen" },
-  { email: "volunteer@asha.local", role: "Volunteer", org: "Vikram Singh" },
+  { email: "donor@saffron.local", role: "Donor (Shop)", org: "Saffron Hearth Bakery" },
+  { email: "ngo@asha.local", role: "Receiver (Verified NGO)", org: "Asha Community Kitchen" },
+  { email: "buyer@local.test", role: "Receiver (Walk-In Buyer)", org: "Kiran Deshmukh" },
   { email: "admin@rescuebyte.local", role: "Admin", org: "Ananya Iyer" },
 ];
-
-const LOCAL_ACCESS_CODE = "RescueByteDemo!2026";
 
 export function AppShell({
   children,
@@ -106,15 +105,15 @@ export function AppShell({
   };
 
   const quickEnterRole = async (email: string) => {
+    if (!demoMode) {
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
     setSwitchingRole(true);
     try {
-      const endpoint = session?.demo_mode ? "/api/v1/auth/demo-switch" : "/api/v1/auth/login";
-      const payload = session?.demo_mode
-        ? { email }
-        : { email, password: LOCAL_ACCESS_CODE };
-      const updated = await apiFetch<AuthMeDto>(endpoint, {
+      const updated = await apiFetch<AuthMeDto>("/api/v1/auth/demo-switch", {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email }),
       });
       applySession(updated);
       setAccountOpen(false);
@@ -173,10 +172,10 @@ export function AppShell({
       )}
 
       <header className="no-print sticky top-0 z-30 h-[72px] border-b border-[#DCE0DD] bg-[#FFFFFF]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-5 xl:gap-7">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-4 xl:gap-6">
             <BrandLogo />
-            <nav aria-label="Primary navigation" className="hidden lg:flex h-[72px] items-stretch gap-1 xl:gap-2">
+            <nav aria-label="Primary navigation" className="hidden lg:flex h-[72px] items-stretch gap-1">
               {DESKTOP_NAV.map((item) => {
                 const active = pathname === item.href;
                 return (
@@ -184,7 +183,7 @@ export function AppShell({
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex items-center whitespace-nowrap border-b-2 px-2.5 text-[13px] font-medium transition-colors lg:px-3 lg:text-sm ${
+                    className={`inline-flex items-center whitespace-nowrap border-b-2 px-2.5 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm ${
                       active
                         ? "border-[#134E32] text-[#141917]"
                         : "border-transparent text-[#4A554E] hover:text-[#141917]"
@@ -202,7 +201,7 @@ export function AppShell({
               <>
                 <Link
                   href="/donate"
-                  className="inline-flex h-9 items-center rounded-lg bg-[#134E32] px-3 text-xs font-semibold text-white hover:bg-[#0D3824] lg:hidden"
+                  className="hidden sm:inline-flex h-9 items-center rounded-lg bg-[#134E32] px-3 text-xs font-semibold text-white hover:bg-[#0D3824] lg:hidden"
                 >
                   Donate Food
                 </Link>
@@ -509,7 +508,7 @@ export function AppShell({
                   >
                     <div>
                       <div className="text-sm font-medium">Sign in</div>
-                      <div className="text-xs text-[#BCE0CA]">Existing donor, NGO, or volunteer</div>
+                      <div className="text-xs text-[#BCE0CA]">Donor or Receiver account</div>
                     </div>
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
@@ -518,28 +517,18 @@ export function AppShell({
                     className="flex items-center justify-between rounded-xl border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3.5 text-[#141715] hover:border-[#134E32] hover:bg-white"
                   >
                     <div>
-                      <div className="text-sm font-medium">Verify shop / kitchen</div>
-                      <div className="text-xs text-[#48504B]">List real surplus food batches</div>
+                      <div className="text-sm font-medium">Donor portal onboarding</div>
+                      <div className="text-xs text-[#48504B]">Verified kitchens & shops (0–40%)</div>
                     </div>
                     <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
                   </Link>
                   <Link
-                    href="/login?tab=volunteer"
-                    className="flex items-center justify-between rounded-xl border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3.5 text-[#141715] hover:border-[#134E32] hover:bg-white"
+                    href="/login?tab=receiver"
+                    className="flex items-center justify-between rounded-xl border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3.5 text-[#141715] hover:border-[#134E32] hover:bg-white sm:col-span-2"
                   >
                     <div>
-                      <div className="text-sm font-medium">Register as volunteer</div>
-                      <div className="text-xs text-[#48504B]">Join 5 km pickup & inspection desk</div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
-                  </Link>
-                  <Link
-                    href="/login?tab=ngo"
-                    className="flex items-center justify-between rounded-xl border border-[#DCE0DD] bg-[#F4F5F4] px-4 py-3.5 text-[#141715] hover:border-[#134E32] hover:bg-white"
-                  >
-                    <div>
-                      <div className="text-sm font-medium">Partner NGO onboarding</div>
-                      <div className="text-xs text-[#48504B]">Claim nearby verified trays</div>
+                      <div className="text-sm font-medium">Receiver portal (Verified NGO / Local Buyer)</div>
+                      <div className="text-xs text-[#48504B]">Claim 5 km NGO batches or reserve up to 3 kg/day walk-in lots</div>
                     </div>
                     <ArrowRight className="h-4 w-4 text-[#134E32]" strokeWidth={1.75} />
                   </Link>
@@ -558,8 +547,8 @@ export function AppShell({
                   Return Home
                 </Link>
               </div>
-              <a href="mailto:ks19782008@gmail.com" className="font-medium text-[#16462F] hover:underline">
-                Owner support: ks19782008@gmail.com
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-[#16462F] hover:underline">
+                Operations support: {SUPPORT_EMAIL}
               </a>
             </div>
           </div>
@@ -573,21 +562,21 @@ export function AppShell({
           <div className="space-y-2">
             <BrandLogo size="sm" tone="light" />
             <p className="max-w-md text-xs text-[#B8C7BE]">
-              Surplus food dispatch connecting verified kitchens, NGOs, and volunteers within 5 km.
+              Surplus food rescue connecting kitchens directly with verified NGOs and local buyers within 5 km. Zero volunteers.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-6 text-xs text-[#D8E2DC]">
+          <div className="flex flex-wrap items-center gap-5 text-xs text-[#D8E2DC]">
             <Link href="/" className="hover:text-white">Home</Link>
-            <Link href="/donate" className="hover:text-white">Donate Food</Link>
-            <Link href="/dispatch" className="hover:text-white">Live Dispatch</Link>
-            <Link href="/volunteer" className="hover:text-white">Volunteer</Link>
-            <Link href="/reports" className="hover:text-white">Reports</Link>
-            <a href="mailto:ks19782008@gmail.com" className="text-[#86EFAC] hover:text-white">
-              ks19782008@gmail.com
-            </a>
+            <Link href="/donate" className="hover:text-white">List Surplus</Link>
+            <Link href="/dispatch" className="hover:text-white">Live Market</Link>
+            <Link href="/sponsorship" className="hover:text-white">Sponsorship</Link>
+            <Link href="/terms" className="hover:text-white">Terms</Link>
+            <Link href="/privacy" className="hover:text-white">Privacy</Link>
+            <Link href="/refund-policy" className="hover:text-white">Refund Policy</Link>
+            <Link href="/contact" className="hover:text-white">Contact</Link>
           </div>
           <p className="text-xs text-[#B8C7BE]">
-            Visual screening is advisory only; mandatory 5-check physical inspection precedes handover.
+            Visual screening is advisory only; mandatory 5/5 physical audit & OTP precede handover.
           </p>
         </div>
       </footer>

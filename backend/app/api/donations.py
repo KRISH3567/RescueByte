@@ -1,8 +1,11 @@
-"""Donation serialization and P0 listing/submission/review routes."""
+"""Donation serialization, 0%-40% pricing enforcement, listing CRUD, review, and price-flag routes."""
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from decimal import Decimal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import desc, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -11,6 +14,7 @@ from app.api.deps import (
     get_app_settings,
     get_auth_context,
     get_limiter,
+    require_login_role_csrf,
     require_roles_csrf,
     require_verified_org,
 )
@@ -22,9 +26,11 @@ from app.db.models import (
     Delivery,
     Donation,
     Inspection,
+    MandiPriceCeiling,
     Organization,
+    PriceFlag,
     ReviewDecision,
-    User,
+    WalletTransaction,
 )
 from app.db.session import get_db
 from app.schemas.ai import AIAnalysisOut
@@ -37,14 +43,19 @@ from app.schemas.donation import (
     DonationOut,
     DonationPatch,
     InspectionOut,
+    PriceFlagRequest,
     ReviewDecisionOut,
     ReviewRequest,
+    _validate_price_bounds,
 )
 from app.services.ai_provider import AIProviderCoordinator
+from app.services.audit_service import append_security_audit
 from app.services.auth_service import RateLimiter
+from app.services.email_service import dispatch_webhook_alert_sync
 from app.services.event_bus import append_notification, get_sse_hub
 from app.services.geo_service import find_matching_ngos, haversine_km, ngo_matches_donation
-from app.services.media_service import resolve_upload_file, sanitize_and_save_image
+from app.services.media_service import read_upload_bounded, resolve_upload_file, sanitize_and_save_image
+from app.services.payment_provider import auto_refund_escrow
 from app.services.rules_engine import evaluate_eligibility, validate_donation_facts
 from app.services.state_machine import transition_donation
 
@@ -55,25 +66,93 @@ def get_ai_coordinator(settings: Settings = Depends(get_app_settings)) -> AIProv
     return AIProviderCoordinator(settings)
 
 
-def _active_claim_for(db: Session, donation_id: int) -> Claim | None:
-    return db.scalar(select(Claim).where(Claim.donation_id == donation_id, Claim.status == "ACTIVE"))
-
-
-def _latest_claim_for(db: Session, donation_id: int) -> Claim | None:
+def _active_claim_for(db: Session, donation_id: int, auth: AuthContext | None = None) -> Claim | None:
+    if auth is not None and auth.user.login_role == "receiver":
+        own = db.scalar(
+            select(Claim)
+            .where(
+                Claim.donation_id == donation_id,
+                Claim.status == "ACTIVE",
+                (Claim.receiver_user_id == auth.user.id) | (Claim.claimed_by_user_id == auth.user.id),
+            )
+            .order_by(desc(Claim.id))
+            .limit(1)
+        )
+        if own is not None:
+            return own
+        if auth.user.account_subtype != "individual_buyer":
+            org_claim = db.scalar(
+                select(Claim)
+                .where(
+                    Claim.donation_id == donation_id,
+                    Claim.status == "ACTIVE",
+                    Claim.ngo_org_id == auth.organization.id,
+                )
+                .order_by(desc(Claim.id))
+                .limit(1)
+            )
+            if org_claim is not None:
+                return org_claim
+        return None
     return db.scalar(
-        select(Claim).where(Claim.donation_id == donation_id).order_by(desc(Claim.id)).limit(1)
+        select(Claim).where(Claim.donation_id == donation_id, Claim.status == "ACTIVE").order_by(desc(Claim.id)).limit(1)
     )
 
 
+def _latest_claim_for(db: Session, donation_id: int, auth: AuthContext | None = None) -> Claim | None:
+    if auth is not None and auth.user.login_role == "receiver":
+        own = db.scalar(
+            select(Claim)
+            .where(
+                Claim.donation_id == donation_id,
+                (Claim.receiver_user_id == auth.user.id)
+                | (Claim.claimed_by_user_id == auth.user.id)
+                | ((Claim.ngo_org_id == auth.organization.id) & (auth.user.account_subtype != "individual_buyer")),
+            )
+            .order_by(desc(Claim.id))
+            .limit(1)
+        )
+        if own is not None:
+            return own
+    return db.scalar(select(Claim).where(Claim.donation_id == donation_id).order_by(desc(Claim.id)).limit(1))
+
+
+def _check_mandi_ceiling(
+    db: Session,
+    *,
+    category: str,
+    food_name: str,
+    retail_price: Decimal,
+    asking_price: Decimal,
+) -> None:
+    ceilings = db.scalars(
+        select(MandiPriceCeiling).where(MandiPriceCeiling.category == category)
+    ).all()
+    if not ceilings:
+        return
+    needle = food_name.lower()
+    matched = next((c for c in ceilings if c.item_name.lower() in needle or needle in c.item_name.lower()), ceilings[0])
+    max_retail = Decimal(matched.max_retail_per_kg_inr)
+    if retail_price > max_retail:
+        cap = (max_retail * Decimal("0.40")).quantize(Decimal("0.01"))
+        if asking_price > cap:
+            raise AppError(
+                status_code=422,
+                code="MANDI_CEILING_EXCEEDED",
+                message=f"Asking price Rs {asking_price}/kg exceeds 40% of local Mandi ceiling Rs {max_retail}/kg (max Rs {cap}/kg).",
+                field_errors={"asking_price": [f"Cannot exceed Rs {cap}/kg per local Mandi benchmark."]},
+            )
+
+
 def can_view_exact_address(auth: AuthContext, donation: Donation, claim: Claim | None) -> bool:
-    if auth.user.role in ("ADMIN", "DEMO_OPERATOR") or donation.created_by_user_id == auth.user.id:
+    if auth.user.role == "ADMIN" or donation.created_by_user_id == auth.user.id:
         return True
-    if auth.user.role == "DONOR" and donation.donor_org_id == auth.organization.id:
+    if auth.user.login_role == "donor" and donation.donor_org_id == auth.organization.id:
         return True
     if claim is not None:
-        if auth.user.role == "NGO_COORDINATOR" and claim.ngo_org_id == auth.organization.id:
+        if claim.receiver_user_id == auth.user.id or claim.claimed_by_user_id == auth.user.id:
             return True
-        if auth.user.role == "VOLUNTEER" and claim.assigned_volunteer_id == auth.user.id:
+        if auth.user.role == "NGO_COORDINATOR" and claim.ngo_org_id == auth.organization.id:
             return True
     return False
 
@@ -92,23 +171,33 @@ def serialize_donation(
     latest_ai = db.scalar(
         select(AIAnalysis).where(AIAnalysis.donation_id == donation.id).order_by(desc(AIAnalysis.id)).limit(1)
     )
-    claim = _active_claim_for(db, donation.id) or _latest_claim_for(db, donation.id)
+    claim = _active_claim_for(db, donation.id, auth=auth) or _latest_claim_for(db, donation.id, auth=auth)
     latest_insp = db.scalar(
         select(Inspection).where(Inspection.donation_id == donation.id).order_by(desc(Inspection.id)).limit(1)
     )
     delivery = db.scalar(select(Delivery).where(Delivery.donation_id == donation.id).limit(1))
 
     claim_out = None
-    if claim is not None and (claim.status == "ACTIVE" or donation.status in ("PICKED_UP", "COMPLETED", "DELIVERY_FAILED", "REJECTED_AT_PICKUP")):
+    if claim is not None and (
+        claim.status == "ACTIVE" or donation.status in ("PICKED_UP", "COMPLETED", "DELIVERY_FAILED", "REJECTED_AT_PICKUP")
+    ):
         ngo = db.get(Organization, claim.ngo_org_id)
-        vol = db.get(User, claim.assigned_volunteer_id) if claim.assigned_volunteer_id else None
+        tx = db.scalar(
+            select(WalletTransaction).where(WalletTransaction.claim_id == claim.id).order_by(desc(WalletTransaction.id)).limit(1)
+        )
         claim_out = ClaimOut(
             id=claim.id,
             ngo_org_id=claim.ngo_org_id,
-            ngo_name=ngo.name if ngo else "Unknown NGO",
+            ngo_name=ngo.name if ngo else "Receiver",
             claimed_by_user_id=claim.claimed_by_user_id,
-            assigned_volunteer_id=claim.assigned_volunteer_id,
-            assigned_volunteer_name=vol.full_name if vol else None,
+            receiver_user_id=claim.receiver_user_id,
+            claim_intent=claim.claim_intent,
+            claimed_qty_kg=claim.claimed_qty_kg,
+            is_paid=claim.is_paid,
+            unit_price_inr=float(claim.unit_price_inr or 0),
+            total_amount_inr=float(claim.total_amount_inr or 0),
+            payment_status=claim.payment_status,
+            pg_order_id=tx.pg_order_id if tx else None,
             eta_minutes=claim.eta_minutes,
             status=claim.status,
             claimed_at=claim.claimed_at,
@@ -120,8 +209,12 @@ def serialize_donation(
 
     show_address = can_view_exact_address(auth, donation, claim)
     dist = distance_km
-    if dist is None and auth.organization.org_type == "NGO":
+    if dist is None and auth.organization.org_type in ("NGO", "RECEIVER"):
         dist = haversine_km(auth.organization.latitude, auth.organization.longitude, donation.pickup_lat, donation.pickup_lng)
+
+    # Privacy/location minimization: mask exact coordinates until active claim or ownership
+    out_lat = donation.pickup_lat if show_address else round(donation.pickup_lat, 2)
+    out_lng = donation.pickup_lng if show_address else round(donation.pickup_lng, 2)
 
     return DonationOut(
         id=donation.id,
@@ -140,6 +233,19 @@ def serialize_donation(
         temperature_c=donation.temperature_c,
         temperature_unknown=donation.temperature_unknown,
         weight_kg=donation.weight_kg,
+        remaining_kg=donation.remaining_kg if donation.remaining_kg is not None else donation.weight_kg,
+        slot_size_kg=donation.slot_size_kg,
+        retail_price=float(donation.retail_price or 0),
+        asking_price=float(donation.asking_price or 0),
+        ocr_mrp=float(donation.ocr_mrp) if donation.ocr_mrp is not None else None,
+        currency=donation.currency,
+        visibility=donation.visibility,
+        routing_mode=donation.routing_mode,
+        auto_free_optin=donation.auto_free_optin,
+        decay_stage=donation.decay_stage,
+        disposal_route=donation.disposal_route,
+        price_flag_count=donation.price_flag_count,
+        is_price_flagged=donation.is_price_flagged,
         allergens=donation.allergens,
         ingredients=donation.ingredients,
         manufacturer=donation.manufacturer,
@@ -148,8 +254,8 @@ def serialize_donation(
         packaging_condition=donation.packaging_condition,
         pickup_address=donation.pickup_address if show_address else None,
         pickup_area_hint=donation.pickup_area_hint,
-        pickup_lat=donation.pickup_lat,
-        pickup_lng=donation.pickup_lng,
+        pickup_lat=out_lat,
+        pickup_lng=out_lng,
         distance_km=dist,
         pickup_window_start=donation.pickup_window_start,
         pickup_deadline=donation.pickup_deadline,
@@ -203,6 +309,7 @@ def serialize_donation(
             InspectionOut(
                 id=latest_insp.id,
                 volunteer_user_id=latest_insp.volunteer_user_id,
+                inspector_user_id=latest_insp.inspector_user_id,
                 visual_ok=latest_insp.visual_ok,
                 odour_ok=latest_insp.odour_ok,
                 packaging_handling_ok=latest_insp.packaging_handling_ok,
@@ -253,21 +360,21 @@ def _assert_can_view_donation(
     clock: Clock,
 ) -> float | None:
     role = auth.user.role
-    if role in ("ADMIN", "DEMO_OPERATOR") or donation.created_by_user_id == auth.user.id:
+    if role == "ADMIN" or (role == "DEMO_OPERATOR" and settings.demo_mode):
         return None
-    if role == "DONOR":
+    require_verified_org(auth)
+    if auth.user.login_role == "donor":
         if donation.donor_org_id != auth.organization.id:
             raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="You can view only your organization's listings.")
         return None
-    require_verified_org(auth)
-    claim = _active_claim_for(db, donation.id) or _latest_claim_for(db, donation.id)
-    if role == "VOLUNTEER":
-        if claim is None or claim.assigned_volunteer_id != auth.user.id:
-            raise AppError(status_code=403, code="FORBIDDEN_VOLUNTEER", message="Only the assigned volunteer can view this task.")
+    claim = _active_claim_for(db, donation.id, auth=auth) or _latest_claim_for(db, donation.id, auth=auth)
+    if claim is not None and (claim.receiver_user_id == auth.user.id or claim.ngo_org_id == auth.organization.id):
         return haversine_km(auth.organization.latitude, auth.organization.longitude, donation.pickup_lat, donation.pickup_lng)
-    # NGO_COORDINATOR
-    if claim is not None and claim.ngo_org_id == auth.organization.id:
-        return haversine_km(auth.organization.latitude, auth.organization.longitude, donation.pickup_lat, donation.pickup_lng)
+    if auth.user.account_subtype == "individual_buyer":
+        if donation.status == "AVAILABLE" and donation.routing_mode == "walkin_micro" and donation.visibility == "all_buyers":
+            return haversine_km(auth.organization.latitude, auth.organization.longitude, donation.pickup_lat, donation.pickup_lng)
+        raise AppError(status_code=403, code="FORBIDDEN_LISTING", message="Batch is reserved for verified NGOs.")
+    # NGO_COORDINATOR / buy_and_donate
     if donation.status == "AVAILABLE":
         matched, dist = ngo_matches_donation(auth.organization, donation, settings=settings, now_utc=clock.now())
         if matched:
@@ -278,12 +385,21 @@ def _assert_can_view_donation(
 @router.post("", response_model=DonationOut, status_code=201)
 def create_donation(
     body: DonationCreate,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
     require_verified_org(auth)
+    _check_mandi_ceiling(
+        db,
+        category=body.category.strip(),
+        food_name=body.food_name.strip(),
+        retail_price=body.retail_price,
+        asking_price=body.asking_price,
+    )
     now = clock.now()
+    routing_mode = "walkin_micro" if body.weight_kg < 10.0 else "bulk_ngo"
+    effective_visibility = "ngo_only" if (body.weight_kg >= 10.0 and body.visibility == "ngo_only") else body.visibility
     donation = Donation(
         donor_org_id=auth.organization.id,
         created_by_user_id=auth.user.id,
@@ -299,6 +415,16 @@ def create_donation(
         temperature_c=None if body.temperature_unknown else body.temperature_c,
         temperature_unknown=body.temperature_unknown,
         weight_kg=body.weight_kg,
+        remaining_kg=body.weight_kg,
+        slot_size_kg=1.0,
+        retail_price=body.retail_price,
+        asking_price=body.asking_price,
+        ocr_mrp=body.ocr_mrp,
+        currency=body.currency,
+        visibility=effective_visibility,
+        routing_mode=routing_mode,
+        auto_free_optin=body.auto_free_optin,
+        disposal_route=body.disposal_route,
         allergens=body.allergens.strip(),
         ingredients=body.ingredients.strip() if body.ingredients else None,
         manufacturer=body.manufacturer.strip() if body.manufacturer else None,
@@ -334,26 +460,28 @@ def list_donations(
     if status:
         stmt = stmt.where(Donation.status == status)
 
-    if role in ("ADMIN", "DEMO_OPERATOR"):
+    if role == "ADMIN" or (role == "DEMO_OPERATOR" and settings.demo_mode):
         rows = db.scalars(stmt).all()
         return [serialize_donation(db, d, auth=auth) for d in rows]
 
-    if role == "DONOR":
+    require_verified_org(auth)
+    if auth.user.login_role == "donor":
         rows = db.scalars(stmt.where(Donation.donor_org_id == auth.organization.id)).all()
         return [serialize_donation(db, d, auth=auth) for d in rows]
 
-    require_verified_org(auth)
     now = clock.now()
-    if role == "VOLUNTEER":
-        claimed_ids = set(db.scalars(select(Claim.donation_id).where(Claim.assigned_volunteer_id == auth.user.id)).all())
-        own_created_ids = set(db.scalars(select(Donation.id).where(Donation.created_by_user_id == auth.user.id)).all())
-        visible_ids = claimed_ids | own_created_ids
-        if not visible_ids:
-            return []
-        rows = db.scalars(stmt.where(Donation.id.in_(visible_ids))).all()
-        return [serialize_donation(db, d, auth=auth) for d in rows]
+    if auth.user.account_subtype == "individual_buyer":
+        own_claimed_ids = set(db.scalars(select(Claim.donation_id).where(Claim.receiver_user_id == auth.user.id)).all())
+        rows = db.scalars(stmt).all()
+        out: list[DonationOut] = []
+        for d in rows:
+            if d.id in own_claimed_ids or (
+                d.status == "AVAILABLE" and d.routing_mode == "walkin_micro" and d.visibility == "all_buyers"
+            ):
+                out.append(serialize_donation(db, d, auth=auth))
+        return out
 
-    # NGO_COORDINATOR: verified + nearby AVAILABLE + claimed by own NGO
+    # Verified NGO Coordinator / buy_and_donate: nearby AVAILABLE + claimed by own NGO
     own_claimed_ids = set(db.scalars(select(Claim.donation_id).where(Claim.ngo_org_id == auth.organization.id)).all())
     rows = db.scalars(stmt).all()
     results: list[tuple[float, DonationOut]] = []
@@ -386,10 +514,11 @@ def get_donation(
 def patch_donation(
     donation_id: int,
     body: DonationPatch,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
+    require_verified_org(auth)
     donation = _get_donation_or_404(db, donation_id)
     if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
         raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="You can edit only your own listings.")
@@ -398,8 +527,19 @@ def patch_donation(
 
     now = clock.now()
     updates = body.model_dump(exclude_unset=True)
+    new_retail = updates.get("retail_price", donation.retail_price)
+    new_asking = updates.get("asking_price", donation.asking_price)
+    new_mrp = updates.get("ocr_mrp", donation.ocr_mrp)
+    try:
+        _validate_price_bounds(Decimal(new_retail), Decimal(new_asking), Decimal(new_mrp) if new_mrp is not None else None)
+    except ValueError as exc:
+        raise AppError(status_code=422, code="PRICE_CAP_EXCEEDED", message=str(exc)) from exc
+
     for k, v in updates.items():
         setattr(donation, k, v)
+    if "weight_kg" in updates:
+        donation.remaining_kg = donation.weight_kg
+        donation.routing_mode = "walkin_micro" if donation.weight_kg < 10.0 else "bulk_ngo"
     if donation.temperature_unknown:
         donation.temperature_c = None
     donation.updated_at = now
@@ -414,6 +554,7 @@ def patch_donation(
             action="DONOR_EDITED_FACTS",
             reason="Donor edited facts after approval; sent back to review.",
             now=now,
+            target_org_ids=[donation.donor_org_id],
         )
         db.commit()
         get_sse_hub().publish_wakeup(evt.sequence_id)
@@ -428,12 +569,13 @@ def patch_donation(
 async def upload_donation_photo(
     donation_id: int,
     file: UploadFile = File(...),
-    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
     limiter: RateLimiter = Depends(get_limiter),
 ) -> DonationOut:
+    require_verified_org(auth)
     limiter.check(f"upload:{auth.user.id}", limit=30, window_seconds=60)
     donation = _get_donation_or_404(db, donation_id)
     if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
@@ -441,7 +583,7 @@ async def upload_donation_photo(
     if donation.facts_locked_at is not None or donation.status not in ("DRAFT", "PENDING_REVIEW", "AVAILABLE"):
         raise AppError(status_code=409, code="FACTS_LOCKED", message="Cannot replace photo after claim.")
 
-    raw_bytes = await file.read()
+    raw_bytes = await read_upload_bounded(file, settings.max_upload_mb * 1024 * 1024)
     rel_path = sanitize_and_save_image(raw_bytes, settings=settings, subdir="donations")
     now = clock.now()
     donation.photo_path = rel_path
@@ -456,6 +598,7 @@ async def upload_donation_photo(
             action="DONOR_UPDATED_PHOTO",
             reason="Donor updated photo after approval; sent back to review.",
             now=now,
+            target_org_ids=[donation.donor_org_id],
         )
         db.commit()
         get_sse_hub().publish_wakeup(evt.sequence_id)
@@ -484,13 +627,15 @@ def get_donation_photo(
 @router.post("/{donation_id}/submit", response_model=DonationOut)
 async def submit_donation(
     donation_id: int,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
+    background_tasks: BackgroundTasks,
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     clock: Clock = Depends(get_app_clock),
     limiter: RateLimiter = Depends(get_limiter),
     ai_coord: AIProviderCoordinator = Depends(get_ai_coordinator),
 ) -> DonationOut:
+    require_verified_org(auth)
     limiter.check(f"submit:{auth.user.id}", limit=20, window_seconds=60)
     donation = _get_donation_or_404(db, donation_id)
     if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
@@ -513,6 +658,7 @@ async def submit_donation(
             action="DONOR_SUBMITTED",
             reason="Donor submitted listing for eligibility and advisory review.",
             now=now,
+            target_org_ids=[donation.donor_org_id],
         )
         db.flush()
         events_to_publish.append(evt1.sequence_id)
@@ -557,6 +703,17 @@ async def submit_donation(
     db.add(rev_row)
 
     if evaluation.outcome == "AUTO_PASS":
+        matched_ngos = find_matching_ngos(
+            db,
+            lat=donation.pickup_lat,
+            lng=donation.pickup_lng,
+            radius_km=settings.search_radius_km,
+            diet_type=donation.diet_type,
+            weight_kg=donation.weight_kg,
+            now_utc=now,
+            tz_name=settings.display_timezone,
+        )
+        target_orgs = [donation.donor_org_id] + [ngo.id for ngo, _d in matched_ngos]
         evt2 = transition_donation(
             db,
             donation=donation,
@@ -566,20 +723,12 @@ async def submit_donation(
             action="RULES_AUTO_PASS",
             reason=evaluation.reason,
             now=now,
+            target_org_ids=target_orgs,
             metadata={"rule_ids": evaluation.rule_ids, "policy_version": settings.policy_version},
         )
         db.flush()
         events_to_publish.append(evt2.sequence_id)
-        for ngo, dist in find_matching_ngos(
-            db,
-            lat=donation.pickup_lat,
-            lng=donation.pickup_lng,
-            radius_km=settings.search_radius_km,
-            diet_type=donation.diet_type,
-            weight_kg=donation.weight_kg,
-            now_utc=now,
-            tz_name=settings.display_timezone,
-        ):
+        for ngo, dist in matched_ngos:
             append_notification(
                 db,
                 organization_id=ngo.id,
@@ -589,6 +738,13 @@ async def submit_donation(
                 body=f"{donation.weight_kg} kg ({donation.diet_type}) in {donation.pickup_area_hint}, {dist} km straight-line.",
                 created_at=now,
             )
+        background_tasks.add_task(
+            dispatch_webhook_alert_sync,
+            settings=settings,
+            title=f"RescueByte Live Batch #{donation.id}: {donation.food_name}",
+            body=f"{donation.weight_kg} kg ({donation.diet_type}) · ₹{donation.asking_price}/kg in {donation.pickup_area_hint}. {len(matched_ngos)} NGO(s) within {settings.search_radius_km} km.",
+            metadata={"donation_id": donation.id, "matched_ngos": len(matched_ngos)},
+        )
     elif evaluation.outcome == "REJECT":
         evt2 = transition_donation(
             db,
@@ -599,6 +755,7 @@ async def submit_donation(
             action="RULES_HARD_REJECT",
             reason=evaluation.reason,
             now=now,
+            target_org_ids=[donation.donor_org_id],
             metadata={"rule_ids": evaluation.rule_ids, "policy_version": settings.policy_version},
         )
         db.flush()
@@ -634,17 +791,21 @@ async def submit_donation(
 def cancel_donation(
     donation_id: int,
     body: CancelRequest,
-    auth: AuthContext = Depends(require_roles_csrf("DONOR", "VOLUNTEER", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
+    auth: AuthContext = Depends(require_roles_csrf("DONOR", "NGO_COORDINATOR", "ADMIN", "DEMO_OPERATOR")),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_app_clock),
 ) -> DonationOut:
+    require_verified_org(auth)
     donation = _get_donation_or_404(db, donation_id)
     if donation.created_by_user_id != auth.user.id and donation.donor_org_id != auth.organization.id:
         raise AppError(status_code=403, code="FORBIDDEN_OWNER", message="Only the listing owner can cancel.")
 
     now = clock.now()
     claim = _active_claim_for(db, donation.id)
+    target_orgs = [donation.donor_org_id]
     if claim is not None:
+        target_orgs.append(claim.ngo_org_id)
+        auto_refund_escrow(db, donation_id=donation.id, claim_id=claim.id, reason=f"Donor cancelled: {body.reason}", now=now)
         claim.status = "RELEASED"
         claim.ended_at = now
         claim.end_reason = f"Donor cancelled: {body.reason}"
@@ -658,6 +819,7 @@ def cancel_donation(
         action="DONOR_CANCELLED",
         reason=body.reason.strip(),
         now=now,
+        target_org_ids=target_orgs,
     )
     if claim is not None:
         append_notification(
@@ -673,6 +835,54 @@ def cancel_donation(
     get_sse_hub().publish_wakeup(evt.sequence_id)
     db.refresh(donation)
     return serialize_donation(db, donation, auth=auth)
+
+
+@router.post("/{donation_id}/price-flag")
+def flag_listing_price(
+    donation_id: int,
+    body: PriceFlagRequest,
+    auth: AuthContext = Depends(require_login_role_csrf("receiver", "admin")),
+    db: Session = Depends(get_db),
+    clock: Clock = Depends(get_app_clock),
+) -> dict[str, object]:
+    donation = _get_donation_or_404(db, donation_id)
+    now = clock.now()
+    try:
+        db.add(
+            PriceFlag(
+                donation_id=donation.id,
+                reporter_user_id=auth.user.id,
+                reason=body.reason.strip(),
+                created_at=now,
+            )
+        )
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AppError(status_code=409, code="ALREADY_FLAGGED", message="You already flagged this listing's price baseline.") from exc
+
+    donation.price_flag_count += 1
+    if donation.price_flag_count >= 3:
+        donation.is_price_flagged = True
+        append_security_audit(
+            db,
+            event_type="LISTING_AUTO_HELD_PRICE_FLAG",
+            severity="WARN",
+            actor_user_id=auth.user.id,
+            actor_role=auth.user.login_role,
+            target_table="donations",
+            target_id=donation.id,
+            donation_id=donation.id,
+            details={"price_flag_count": donation.price_flag_count, "reason": body.reason.strip()},
+            created_at=now,
+        )
+    db.commit()
+    return {
+        "ok": True,
+        "donation_id": donation.id,
+        "price_flag_count": donation.price_flag_count,
+        "is_price_flagged": donation.is_price_flagged,
+    }
 
 
 @router.post("/{donation_id}/review", response_model=DonationOut)
@@ -705,6 +915,21 @@ def review_donation(
             created_at=now,
         )
     )
+    matched_ngos = (
+        find_matching_ngos(
+            db,
+            lat=donation.pickup_lat,
+            lng=donation.pickup_lng,
+            radius_km=settings.search_radius_km,
+            diet_type=donation.diet_type,
+            weight_kg=donation.weight_kg,
+            now_utc=now,
+            tz_name=settings.display_timezone,
+        )
+        if target_status == "AVAILABLE"
+        else []
+    )
+    target_orgs = [donation.donor_org_id] + [ngo.id for ngo, _d in matched_ngos]
     evt = transition_donation(
         db,
         donation=donation,
@@ -714,6 +939,7 @@ def review_donation(
         action=dec_label,
         reason=body.reason.strip(),
         now=now,
+        target_org_ids=target_orgs,
     )
     append_notification(
         db,
@@ -724,26 +950,16 @@ def review_donation(
         body=body.reason.strip(),
         created_at=now,
     )
-    if target_status == "AVAILABLE":
-        for ngo, dist in find_matching_ngos(
+    for ngo, dist in matched_ngos:
+        append_notification(
             db,
-            lat=donation.pickup_lat,
-            lng=donation.pickup_lng,
-            radius_km=settings.search_radius_km,
-            diet_type=donation.diet_type,
-            weight_kg=donation.weight_kg,
-            now_utc=now,
-            tz_name=settings.display_timezone,
-        ):
-            append_notification(
-                db,
-                organization_id=ngo.id,
-                donation_id=donation.id,
-                kind="NEW_NEARBY_LISTING",
-                title=f"Nearby surplus: {donation.food_name}",
-                body=f"{donation.weight_kg} kg ({donation.diet_type}) in {donation.pickup_area_hint}, {dist} km straight-line.",
-                created_at=now,
-            )
+            organization_id=ngo.id,
+            donation_id=donation.id,
+            kind="NEW_NEARBY_LISTING",
+            title=f"Nearby surplus: {donation.food_name}",
+            body=f"{donation.weight_kg} kg ({donation.diet_type}) in {donation.pickup_area_hint}, {dist} km straight-line.",
+            created_at=now,
+        )
 
     db.commit()
     get_sse_hub().publish_wakeup(evt.sequence_id)

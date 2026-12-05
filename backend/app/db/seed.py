@@ -1,7 +1,9 @@
 """Idempotent seed and reset helpers for RescueByte demo & local environments."""
 
 from datetime import timedelta
+from decimal import Decimal
 import hashlib
+import secrets
 
 from argon2 import PasswordHasher
 from sqlalchemy import delete, select
@@ -9,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import Clock, get_clock
 from app.config import Settings, get_settings
+from app.db.hardening import install_db_hardening_objects
 from app.db.models import (
     AIAnalysis,
     AuditEvent,
@@ -17,15 +20,23 @@ from app.db.models import (
     Delivery,
     Donation,
     Event,
+    FssaiSchedule2Log,
     HandoverToken,
     ImpactEvent,
     Inspection,
     Location,
     LocationPing,
+    MandiPriceCeiling,
     Notification,
     Organization,
+    PassRedemption,
+    PriceFlag,
+    RescuePass,
     ReviewDecision,
+    SponsorshipInquiry,
+    UsedNonce,
     User,
+    WalletTransaction,
 )
 from app.db.session import DatabaseManager
 
@@ -46,11 +57,20 @@ def verify_password(password_hash: str, password: str) -> bool:
 
 def ensure_schema(db_manager: DatabaseManager) -> None:
     Base.metadata.create_all(bind=db_manager.engine)
+    install_db_hardening_objects(db_manager.engine)
 
 
 def reset_all_tables(db: Session) -> None:
-    """Clear all rows in FK-safe order for demo reset."""
+    """Clear all mutable tables in FK-safe order for demo reset (audit_logs stays append-only)."""
     for model in (
+        PassRedemption,
+        UsedNonce,
+        RescuePass,
+        FssaiSchedule2Log,
+        WalletTransaction,
+        PriceFlag,
+        MandiPriceCeiling,
+        SponsorshipInquiry,
         LocationPing,
         Notification,
         AuditEvent,
@@ -75,21 +95,30 @@ def seed_accounts_only(
     db: Session,
     *,
     clock: Clock | None = None,
+    settings: Settings | None = None,
 ) -> dict[str, int]:
-    """Seed clean organization & user accounts with ZERO fake donations or fake rescue metrics."""
+    """Seed clean v2.0 organization & user accounts with ZERO fake donations or predictable prod passwords."""
     clk = clock or get_clock()
+    cfg = settings or get_settings()
     now = clk.now()
 
     existing = db.scalar(select(Organization.id).limit(1))
     if existing is not None:
         return {"organizations": 0, "users": 0, "donations": 0}
 
-    pw_hash = hash_password(DEMO_PASSWORD)
+    # Never hardcode public DEMO_PASSWORD when demo_mode is False
+    bootstrap_secret = (cfg.admin_bootstrap_password or "").strip() or (
+        DEMO_PASSWORD if cfg.demo_mode else secrets.token_urlsafe(18)
+    )
+    pw_hash = hash_password(bootstrap_secret)
 
     platform_org = Organization(
         name="RescueByte Civic Operations",
         org_type="PLATFORM",
+        account_subtype="platform",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=False,
         fssai_number=None,
         accepted_diet_types=[],
         capacity_kg=0.0,
@@ -104,7 +133,10 @@ def seed_accounts_only(
     donor_saffron = Organization(
         name="Saffron Hearth Bakery",
         org_type="DONOR",
+        account_subtype="shop_hotel",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="11223344000101",
         accepted_diet_types=["vegetarian", "egg", "vegan"],
         capacity_kg=0.0,
@@ -119,7 +151,10 @@ def seed_accounts_only(
     ngo_asha = Organization(
         name="Asha Community Kitchen",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="21223344000201",
         accepted_diet_types=["vegetarian", "vegan", "egg", "non-vegetarian"],
         capacity_kg=100.0,
@@ -134,7 +169,10 @@ def seed_accounts_only(
     ngo_navjeevan = Organization(
         name="Navjeevan Shelter Trust",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="21223344000202",
         accepted_diet_types=["vegetarian", "non-vegetarian", "egg", "vegan"],
         capacity_kg=120.0,
@@ -170,6 +208,9 @@ def seed_accounts_only(
                 email="donor@saffron.local",
                 full_name="Aarav Mehta",
                 role="DONOR",
+                login_role="donor",
+                account_subtype="shop_hotel",
+                is_verified=True,
                 password_hash=pw_hash,
                 is_active=True,
                 created_at=now,
@@ -179,15 +220,21 @@ def seed_accounts_only(
                 email="ngo@asha.local",
                 full_name="Priya Sharma",
                 role="NGO_COORDINATOR",
+                login_role="receiver",
+                account_subtype="verified_ngo",
+                is_verified=True,
                 password_hash=pw_hash,
                 is_active=True,
                 created_at=now,
             ),
             User(
                 organization_id=ngo_asha.id,
-                email="volunteer@asha.local",
-                full_name="Vikram Singh",
-                role="VOLUNTEER",
+                email="buyer@local.test",
+                full_name="Kiran Deshmukh",
+                role="RECEIVER",
+                login_role="receiver",
+                account_subtype="individual_buyer",
+                is_verified=True,
                 password_hash=pw_hash,
                 is_active=True,
                 created_at=now,
@@ -197,6 +244,9 @@ def seed_accounts_only(
                 email="ngo2@navjeevan.local",
                 full_name="Rohan Verma",
                 role="NGO_COORDINATOR",
+                login_role="receiver",
+                account_subtype="verified_ngo",
+                is_verified=True,
                 password_hash=pw_hash,
                 is_active=True,
                 created_at=now,
@@ -206,6 +256,9 @@ def seed_accounts_only(
                 email="admin@rescuebyte.local",
                 full_name="Ananya Iyer",
                 role="ADMIN",
+                login_role="admin",
+                account_subtype="admin",
+                is_verified=True,
                 password_hash=pw_hash,
                 is_active=True,
                 created_at=now,
@@ -240,7 +293,10 @@ def seed_demo_data(
     platform_org = Organization(
         name="RescueByte Civic Operations (Demo)",
         org_type="PLATFORM",
+        account_subtype="platform",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=False,
         fssai_number=None,
         accepted_diet_types=[],
         capacity_kg=0.0,
@@ -255,7 +311,10 @@ def seed_demo_data(
     donor_saffron = Organization(
         name="Saffron Hearth Bakery (Demo)",
         org_type="DONOR",
+        account_subtype="shop_hotel",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="11223344000101",
         accepted_diet_types=["vegetarian", "egg", "vegan"],
         capacity_kg=0.0,
@@ -270,7 +329,10 @@ def seed_demo_data(
     donor_banyan = Organization(
         name="Banyan Spice Kitchen (Demo)",
         org_type="DONOR",
+        account_subtype="shop_hotel",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="11223344000102",
         accepted_diet_types=["vegetarian", "non-vegetarian", "vegan"],
         capacity_kg=0.0,
@@ -285,7 +347,10 @@ def seed_demo_data(
     ngo_asha = Organization(
         name="Asha Community Kitchen (Demo)",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="21223344000201",
         accepted_diet_types=["vegetarian", "vegan", "egg"],
         capacity_kg=80.0,
@@ -300,7 +365,10 @@ def seed_demo_data(
     ngo_navjeevan = Organization(
         name="Navjeevan Shelter Trust (Demo)",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="21223344000202",
         accepted_diet_types=["vegetarian", "non-vegetarian", "egg", "vegan"],
         capacity_kg=120.0,
@@ -315,7 +383,10 @@ def seed_demo_data(
     ngo_seva = Organization(
         name="Seva Care Orphanage (Demo)",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="21223344000203",
         accepted_diet_types=["vegetarian", "vegan"],
         capacity_kg=60.0,
@@ -330,7 +401,10 @@ def seed_demo_data(
     ngo_uday_far = Organization(
         name="Uday Hope Center (Demo)",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="21223344000204",
         accepted_diet_types=["vegetarian", "non-vegetarian", "egg", "vegan"],
         capacity_kg=90.0,
@@ -345,7 +419,10 @@ def seed_demo_data(
     ngo_kaveri_far = Organization(
         name="Kaveri Elder Home (Demo)",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="VERIFIED",
+        is_verified=True,
+        fssai_verified=True,
         fssai_number="21223344000205",
         accepted_diet_types=["vegetarian"],
         capacity_kg=50.0,
@@ -360,7 +437,10 @@ def seed_demo_data(
     ngo_pending = Organization(
         name="GreenLeaf Pending Foundation (Demo)",
         org_type="NGO",
+        account_subtype="verified_ngo",
         verified_status="PENDING",
+        is_verified=False,
+        fssai_verified=False,
         fssai_number="21223344000299",
         accepted_diet_types=["vegetarian", "vegan"],
         capacity_kg=40.0,
@@ -405,6 +485,9 @@ def seed_demo_data(
         email="donor@saffron.local",
         full_name="Aarav Mehta (Donor)",
         role="DONOR",
+        login_role="donor",
+        account_subtype="shop_hotel",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
@@ -414,6 +497,9 @@ def seed_demo_data(
         email="donor2@banyan.local",
         full_name="Kavita Nair (Donor)",
         role="DONOR",
+        login_role="donor",
+        account_subtype="shop_hotel",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
@@ -421,8 +507,11 @@ def seed_demo_data(
     u_ngo = User(
         organization_id=ngo_asha.id,
         email="ngo@asha.local",
-        full_name="Priya Sharma (NGO Coordinator)",
+        full_name="Priya Sharma (Verified NGO)",
         role="NGO_COORDINATOR",
+        login_role="receiver",
+        account_subtype="verified_ngo",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
@@ -430,8 +519,11 @@ def seed_demo_data(
     u_ngo2 = User(
         organization_id=ngo_navjeevan.id,
         email="ngo2@navjeevan.local",
-        full_name="Rohan Verma (NGO Coordinator)",
+        full_name="Rohan Verma (Verified NGO)",
         role="NGO_COORDINATOR",
+        login_role="receiver",
+        account_subtype="verified_ngo",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
@@ -439,26 +531,35 @@ def seed_demo_data(
     u_ngo_pending = User(
         organization_id=ngo_pending.id,
         email="pending.ngo@greenleaf.local",
-        full_name="Deepak Rao (Unverified NGO)",
+        full_name="Deepak Rao (Pending NGO)",
         role="NGO_COORDINATOR",
+        login_role="receiver",
+        account_subtype="verified_ngo",
+        is_verified=False,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
     )
-    u_vol = User(
+    u_buyer = User(
         organization_id=ngo_asha.id,
-        email="volunteer@asha.local",
-        full_name="Vikram Singh (Volunteer)",
-        role="VOLUNTEER",
+        email="buyer@local.test",
+        full_name="Kiran Deshmukh (Local Buyer)",
+        role="RECEIVER",
+        login_role="receiver",
+        account_subtype="individual_buyer",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
     )
-    u_vol2 = User(
+    u_buyer2 = User(
         organization_id=ngo_navjeevan.id,
-        email="volunteer2@navjeevan.local",
-        full_name="Neha Kapoor (Volunteer)",
-        role="VOLUNTEER",
+        email="charity@local.test",
+        full_name="Neha Kapoor (Buy & Donate)",
+        role="RECEIVER",
+        login_role="receiver",
+        account_subtype="buy_and_donate",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
@@ -468,6 +569,9 @@ def seed_demo_data(
         email="admin@rescuebyte.local",
         full_name="Ananya Iyer (Admin)",
         role="ADMIN",
+        login_role="admin",
+        account_subtype="admin",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
@@ -477,11 +581,14 @@ def seed_demo_data(
         email="demo@rescuebyte.local",
         full_name="Demo Operator",
         role="DEMO_OPERATOR",
+        login_role="admin",
+        account_subtype="admin",
+        is_verified=True,
         password_hash=pw_hash,
         is_active=True,
         created_at=now,
     )
-    db.add_all([u_donor, u_donor2, u_ngo, u_ngo2, u_ngo_pending, u_vol, u_vol2, u_admin, u_demo])
+    db.add_all([u_donor, u_donor2, u_ngo, u_ngo2, u_ngo_pending, u_buyer, u_buyer2, u_admin, u_demo])
     db.flush()
 
     # Completed rescue #1
@@ -528,14 +635,18 @@ def seed_demo_data(
         donation_id=d1.id,
         ngo_org_id=ngo_asha.id,
         claimed_by_user_id=u_ngo.id,
-        assigned_volunteer_id=u_vol.id,
+        receiver_user_id=u_ngo.id,
+        assigned_volunteer_id=None,
+        claim_intent="ngo",
+        claimed_qty_kg=14.0,
+        slot_count=1,
         eta_minutes=25,
         status="COMPLETED",
         claimed_at=d1.claimed_at,
         claim_deadline=d1.claim_deadline,
         arrived_at=d1_start + timedelta(minutes=38),
         ended_at=d1.delivered_at,
-        end_reason="Delivered and confirmed",
+        end_reason="Delivered and confirmed by NGO staff",
     )
     db.add(c1)
     db.flush()
@@ -543,7 +654,8 @@ def seed_demo_data(
         Inspection(
             donation_id=d1.id,
             claim_id=c1.id,
-            volunteer_user_id=u_vol.id,
+            volunteer_user_id=u_ngo.id,
+            inspector_user_id=u_ngo.id,
             visual_ok=True,
             odour_ok=True,
             packaging_handling_ok=True,
@@ -561,7 +673,9 @@ def seed_demo_data(
         HandoverToken(
             donation_id=d1.id,
             claim_id=c1.id,
-            volunteer_user_id=u_vol.id,
+            volunteer_user_id=u_ngo.id,
+            receiver_user_id=u_ngo.id,
+            otp_salt="demo1",
             code_hash=hashlib.sha256(b"demo-seed-1").hexdigest(),
             expires_at=d1.picked_up_at + timedelta(minutes=5),
             attempts=0,
@@ -648,14 +762,18 @@ def seed_demo_data(
         donation_id=d2.id,
         ngo_org_id=ngo_navjeevan.id,
         claimed_by_user_id=u_ngo2.id,
-        assigned_volunteer_id=u_vol2.id,
+        receiver_user_id=u_ngo2.id,
+        assigned_volunteer_id=None,
+        claim_intent="ngo",
+        claimed_qty_kg=22.4,
+        slot_count=1,
         eta_minutes=25,
         status="COMPLETED",
         claimed_at=d2.claimed_at,
         claim_deadline=d2.claim_deadline,
         arrived_at=d2_start + timedelta(minutes=30),
         ended_at=d2.delivered_at,
-        end_reason="Delivered and confirmed",
+        end_reason="Delivered and confirmed by NGO staff",
     )
     db.add(c2)
     db.flush()
@@ -663,7 +781,8 @@ def seed_demo_data(
         Inspection(
             donation_id=d2.id,
             claim_id=c2.id,
-            volunteer_user_id=u_vol2.id,
+            volunteer_user_id=u_ngo2.id,
+            inspector_user_id=u_ngo2.id,
             visual_ok=True,
             odour_ok=True,
             packaging_handling_ok=True,
@@ -681,7 +800,9 @@ def seed_demo_data(
         HandoverToken(
             donation_id=d2.id,
             claim_id=c2.id,
-            volunteer_user_id=u_vol2.id,
+            volunteer_user_id=u_ngo2.id,
+            receiver_user_id=u_ngo2.id,
+            otp_salt="demo2",
             code_hash=hashlib.sha256(b"demo-seed-2").hexdigest(),
             expires_at=d2.picked_up_at + timedelta(minutes=5),
             attempts=0,
@@ -729,6 +850,11 @@ def seed_demo_data(
         temperature_c=5.0,
         temperature_unknown=False,
         weight_kg=12.5,
+        remaining_kg=12.5,
+        routing_mode="bulk_ngo",
+        retail_price=Decimal("100.00"),
+        asking_price=Decimal("0.00"),
+        visibility="all_buyers",
         allergens="Millet, trace tree nuts",
         ingredients="Ragi flour, rock salt, seasonal cut papaya & melon",
         manufacturer="Saffron Hearth Bakery",
@@ -822,6 +948,100 @@ def seed_demo_data(
         )
     )
 
+    # Walk-in micro-surplus (<10 kg) available for 1 kg Buyer / RescuePass slots (<=40% capped)
+    d5 = Donation(
+        donor_org_id=donor_saffron.id,
+        created_by_user_id=u_donor.id,
+        status="AVAILABLE",
+        version=1,
+        food_name="Fresh Apples & Bakery Multi-Grain Loaves",
+        category="Produce & Bakery",
+        diet_type="vegan",
+        storage_form="PACKAGED",
+        prepared_at=now - timedelta(hours=1),
+        use_by_at=now + timedelta(hours=10),
+        storage_method="ambient",
+        temperature_c=20.0,
+        temperature_unknown=False,
+        weight_kg=6.0,
+        remaining_kg=6.0,
+        slot_size_kg=1.0,
+        retail_price=Decimal("100.00"),
+        asking_price=Decimal("30.00"),
+        ocr_mrp=Decimal("100.00"),
+        visibility="all_buyers",
+        routing_mode="walkin_micro",
+        auto_free_optin=True,
+        allergens="Wheat gluten",
+        ingredients="Fresh apples, seeded sourdough loaves",
+        manufacturer="Saffron Hearth Bakery",
+        batch_number="SHB-MICRO-01",
+        packaging_condition="Counter-ready recyclable paper bags (1 kg lots)",
+        pickup_address=donor_saffron.address,
+        pickup_area_hint=donor_saffron.area_hint,
+        pickup_lat=donor_saffron.latitude,
+        pickup_lng=donor_saffron.longitude,
+        pickup_window_start=now - timedelta(minutes=10),
+        pickup_deadline=now + timedelta(hours=4),
+        photo_path=None,
+        no_photo_reason="Demo pre-verified walk-in micro lot",
+        submitted_at=now - timedelta(minutes=10),
+        created_at=now - timedelta(minutes=15),
+        updated_at=now - timedelta(minutes=10),
+    )
+    db.add(d5)
+    db.flush()
+
+    db.add_all(
+        [
+            MandiPriceCeiling(
+                category="Bakery",
+                item_name="Artisan Bread & Loaves",
+                max_retail_per_kg_inr=Decimal("160.00"),
+                city_zone="Bengaluru",
+                effective_week="2026-W49",
+                updated_at=now,
+            ),
+            MandiPriceCeiling(
+                category="Produce & Bakery",
+                item_name="Fresh Apples",
+                max_retail_per_kg_inr=Decimal("140.00"),
+                city_zone="Bengaluru",
+                effective_week="2026-W49",
+                updated_at=now,
+            ),
+            MandiPriceCeiling(
+                category="Prepared Meals",
+                item_name="Cooked Rice & Dal",
+                max_retail_per_kg_inr=Decimal("120.00"),
+                city_zone="Bengaluru",
+                effective_week="2026-W49",
+                updated_at=now,
+            ),
+        ]
+    )
+
+    pin_salt = "demorescuepasssalt"
+    pin_hash = hashlib.sha256(f"{pin_salt}:2468".encode("utf-8")).hexdigest()
+    db.add(
+        RescuePass(
+            issuer_ngo_org_id=ngo_asha.id,
+            issued_by_user_id=u_ngo.id,
+            beneficiary_alias="Asha Card #101 (Ulsoor Family)",
+            phone_hash=hashlib.sha256(b"+919900010101").hexdigest(),
+            pin_salt=pin_salt,
+            pin_hash=pin_hash,
+            qr_pass_uuid="rb-pass-ulsoor-101",
+            daily_limit=2,
+            home_lat=ngo_asha.latitude,
+            home_lng=ngo_asha.longitude,
+            funded_balance_inr=Decimal("120.00"),
+            active_status="ACTIVE",
+            created_at=now,
+            updated_at=now,
+        )
+    )
+
     db.add(
         AuditEvent(
             donation_id=None,
@@ -830,10 +1050,10 @@ def seed_demo_data(
             action="DEMO_SEED",
             old_state=None,
             new_state=None,
-            reason="Initial demo seed loaded",
-            metadata_json={"organizations": len(orgs), "donations": 4},
+            reason="Initial v2.0 demo seed loaded",
+            metadata_json={"organizations": len(orgs), "donations": 5},
             created_at=now,
         )
     )
     db.commit()
-    return {"organizations": len(orgs), "users": 9, "donations": 4}
+    return {"organizations": len(orgs), "users": 9, "donations": 5}

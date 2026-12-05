@@ -1,4 +1,4 @@
-"""FastAPI dependencies for authentication, RBAC, CSRF, and rate limiting."""
+"""FastAPI dependencies for authentication, 2-login RBAC, CSRF, revocation, and rate limiting."""
 
 from dataclasses import dataclass
 import hmac
@@ -16,6 +16,7 @@ from app.services.auth_service import (
     RateLimiter,
     decode_session_token,
     get_rate_limiter,
+    is_session_revoked,
 )
 
 
@@ -24,6 +25,7 @@ class AuthContext:
     user: User
     organization: Organization
     csrf_token: str
+    sid: str
 
 
 def get_app_settings() -> Settings:
@@ -49,13 +51,20 @@ def get_auth_context(
     payload = decode_session_token(cookie_val, settings)
     if not payload:
         raise AppError(status_code=401, code="SESSION_EXPIRED", message="Session expired or invalid.")
+    sid = str(payload.get("sid", ""))
+    if is_session_revoked(db, sid):
+        raise AppError(status_code=401, code="SESSION_REVOKED", message="Session has been signed out.")
     user = db.get(User, int(payload["uid"]))
     if user is None or not user.is_active:
         raise AppError(status_code=401, code="UNAUTHENTICATED", message="Account inactive or missing.")
+    if user.role == "VOLUNTEER":
+        raise AppError(status_code=403, code="ROLE_RETIRED", message="Volunteer accounts are retired under v2.0.")
     org = db.get(Organization, user.organization_id)
     if org is None:
         raise AppError(status_code=401, code="ORG_MISSING", message="Organization not found.")
-    return AuthContext(user=user, organization=org, csrf_token=str(payload["csrf"]))
+    if org.verified_status == "SUSPENDED":
+        raise AppError(status_code=403, code="ORG_SUSPENDED", message="Organization access is suspended.")
+    return AuthContext(user=user, organization=org, csrf_token=str(payload["csrf"]), sid=sid)
 
 
 def verify_csrf(
@@ -99,8 +108,23 @@ def require_roles_csrf(*allowed_roles: str):
     return _dep
 
 
+def require_login_role_csrf(*allowed_login_roles: str):
+    """Enforce v2.0 strict 2-login access model ('donor' vs 'receiver' + 'admin')."""
+
+    def _dep(auth: AuthContext = Depends(verify_csrf)) -> AuthContext:
+        if auth.user.login_role not in allowed_login_roles:
+            raise AppError(
+                status_code=403,
+                code="FORBIDDEN_LOGIN_ROLE",
+                message=f"Login role '{auth.user.login_role}' is not permitted for this action.",
+            )
+        return auth
+
+    return _dep
+
+
 def require_verified_org(auth: AuthContext) -> None:
-    if auth.organization.verified_status != "VERIFIED":
+    if auth.organization.verified_status != "VERIFIED" or not auth.organization.is_verified:
         raise AppError(
             status_code=403,
             code="ORG_UNVERIFIED",

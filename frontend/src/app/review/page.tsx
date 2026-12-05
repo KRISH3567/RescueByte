@@ -14,8 +14,8 @@ import { StatusBadge } from "@/components/status-badge";
 
 const DETERMINISTIC_GATES = [
   { code: "R-EXPIRY", title: "Pickup window buffer", rule: "Minimum remaining safe window before use-by deadline" },
-  { code: "R-TEMP-COLD", title: "Cold chain probe check", rule: "Cold-stored batches must read <= 7.0 °C or hold for manual review" },
-  { code: "R-HOT-HOLD", title: "Hot-held kitchen audit", rule: "Hot-held items route through Coordinator clearance automatically" },
+  { code: "R-TEMP-COLD", title: "Cold & hot thermal probe limits", rule: "Cold-stored batches must read <= 5.0 °C and hot-held >= 60.0 °C or block handover" },
+  { code: "R-HOT-HOLD", title: "Hot-held kitchen audit", rule: "Hot-held items route through internal oversight clearance automatically" },
   { code: "R-NO-PHOTO", title: "Missing container proof", rule: "Listings submitted without photo trigger coordinator audit note" },
   { code: "R-AI-CONCERN", title: "Advisory vision screen", rule: "Any visible condensation/spoilage cue requires written sign-off" },
 ] as const;
@@ -69,7 +69,7 @@ export default function AdminReviewQueuePage() {
         imageSrc="/images/food-inspection.webp"
         eyebrow="Safety & Compliance Desk"
         title="Coordinator review queue"
-        subtitle="Inspect safety rules and flagged batch workflows freely. Sign in as a Coordinator or Admin only when recording an approval or rejection decision."
+        subtitle="Inspect FSSAI thermal safety rules (≤ 5.0 °C cold / ≥ 60.0 °C hot) and flagged batch workflows freely. Sign in as Admin when recording clearance or rejection."
         rightSlot={
           <dl className="flex flex-wrap gap-6 rounded-xl border border-white/15 bg-white/10 px-5 py-3.5 text-xs backdrop-blur-md">
             <div>

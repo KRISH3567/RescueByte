@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     smtp_pass: str = ""
     smtp_from: str = ""
     smtp_use_tls: bool = True
+    resend_api_key: str = ""
     webhook_alert_url: str = ""
 
     @property

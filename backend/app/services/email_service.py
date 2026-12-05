@@ -75,6 +75,32 @@ async def dispatch_owner_email(
     mailto_url = build_mailto_url(recipient=recipient, subject=subject, body=body)
 
     if not cfg.smtp_host.strip():
+        if cfg.resend_api_key.strip():
+            try:
+                sender = (cfg.smtp_from or "RescueByte <onboarding@resend.dev>").strip()
+                async with httpx.AsyncClient(timeout=8.0) as client:
+                    resp = await client.post(
+                        "https://api.resend.com/emails",
+                        headers={"Authorization": f"Bearer {cfg.resend_api_key.strip()}"},
+                        json={
+                            "from": sender,
+                            "to": [recipient],
+                            "subject": subject,
+                            "text": body,
+                            **({"reply_to": reply_to} if reply_to else {}),
+                        },
+                    )
+                    if resp.status_code < 400:
+                        return OwnerEmailResult(
+                            recipient=recipient,
+                            subject=subject,
+                            delivery_mode="resend_api",
+                            delivered_via_smtp=True,
+                            mailto_url=mailto_url,
+                            note=f"Email dispatched via Resend API to {recipient}.",
+                        )
+            except Exception:
+                pass
         return OwnerEmailResult(
             recipient=recipient,
             subject=subject,
@@ -125,6 +151,32 @@ def dispatch_owner_email_sync(
     mailto_url = build_mailto_url(recipient=recipient, subject=subject, body=body)
 
     if not cfg.smtp_host.strip():
+        if cfg.resend_api_key.strip():
+            try:
+                sender = (cfg.smtp_from or "RescueByte <onboarding@resend.dev>").strip()
+                resp = httpx.post(
+                    "https://api.resend.com/emails",
+                    headers={"Authorization": f"Bearer {cfg.resend_api_key.strip()}"},
+                    json={
+                        "from": sender,
+                        "to": [recipient],
+                        "subject": subject,
+                        "text": body,
+                        **({"reply_to": reply_to} if reply_to else {}),
+                    },
+                    timeout=8.0,
+                )
+                if resp.status_code < 400:
+                    return OwnerEmailResult(
+                        recipient=recipient,
+                        subject=subject,
+                        delivery_mode="resend_api",
+                        delivered_via_smtp=True,
+                        mailto_url=mailto_url,
+                        note=f"Email dispatched via Resend API to {recipient}.",
+                    )
+            except Exception:
+                pass
         return OwnerEmailResult(
             recipient=recipient,
             subject=subject,

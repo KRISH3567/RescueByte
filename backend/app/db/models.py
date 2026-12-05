@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -640,3 +641,15 @@ class AuditLog(Base):
     details_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
     entry_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
+
+
+class MediaBlob(Base):
+    """PostgreSQL/SQLite persistence for sanitized images so uploads survive ephemeral container restarts."""
+
+    __tablename__ = "media_blobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    path_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    data_bytes: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)

@@ -397,3 +397,59 @@ def test_receiver_registration_requires_explicit_accepted_terms(client: TestClie
         },
     )
     assert res.status_code == 422
+
+
+def test_media_blob_restores_deleted_upload_file_from_database(client: TestClient, test_env):
+    from datetime import timedelta
+    from io import BytesIO
+    from PIL import Image
+
+    now = test_env["clock"].now()
+    d_csrf = login_client(client, "donor@saffron.local")
+    created = client.post(
+        "/api/v1/donations",
+        json={
+            "food_name": "Persistent Sourdough",
+            "category": "Bakery",
+            "diet_type": "vegan",
+            "storage_form": "PACKAGED",
+            "prepared_at": (now - timedelta(minutes=15)).isoformat(),
+            "use_by_at": (now + timedelta(hours=8)).isoformat(),
+            "storage_method": "ambient",
+            "temperature_c": 22.0,
+            "weight_kg": 4.0,
+            "allergens": "Gluten",
+            "packaging_condition": "Sealed paper bags",
+            "pickup_address": "42 Residency Road",
+            "pickup_area_hint": "Ashok Nagar",
+            "pickup_lat": 12.9716,
+            "pickup_lng": 77.5946,
+            "pickup_window_start": now.isoformat(),
+            "pickup_deadline": (now + timedelta(hours=3)).isoformat(),
+        },
+        headers={"X-CSRF-Token": d_csrf},
+    )
+    assert created.status_code == 201
+    did = created.json()["id"]
+
+    buf = BytesIO()
+    Image.new("RGB", (24, 24), color=(19, 78, 50)).save(buf, format="PNG")
+    up = client.post(
+        f"/api/v1/donations/{did}/photo",
+        files={"file": ("bread.png", buf.getvalue(), "image/png")},
+        headers={"X-CSRF-Token": d_csrf},
+    )
+    assert up.status_code == 200
+
+    with test_env["db_manager"].SessionLocal() as db:
+        rel_path = db.get(Donation, did).photo_path
+        assert rel_path
+    local_file = test_env["settings"].upload_path / rel_path
+    assert local_file.is_file()
+    local_file.unlink()
+    assert not local_file.exists()
+
+    fetched = client.get(f"/api/v1/donations/{did}/photo")
+    assert fetched.status_code == 200
+    assert fetched.content.startswith(b"\x89PNG")
+    assert local_file.is_file()

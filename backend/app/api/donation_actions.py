@@ -138,7 +138,7 @@ async def submit_inspection_route(
     evidence_path: str | None = None
     if evidence_photo is not None and evidence_photo.filename:
         raw_bytes = await read_upload_bounded(evidence_photo, settings.max_upload_mb * 1024 * 1024)
-        evidence_path = sanitize_and_save_image(raw_bytes, settings=settings, subdir="inspections")
+        evidence_path = sanitize_and_save_image(raw_bytes, settings=settings, subdir="inspections", db=db)
 
     donation, _insp, seqs = submit_inspection(
         db,

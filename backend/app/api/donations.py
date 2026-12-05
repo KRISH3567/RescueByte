@@ -584,7 +584,7 @@ async def upload_donation_photo(
         raise AppError(status_code=409, code="FACTS_LOCKED", message="Cannot replace photo after claim.")
 
     raw_bytes = await read_upload_bounded(file, settings.max_upload_mb * 1024 * 1024)
-    rel_path = sanitize_and_save_image(raw_bytes, settings=settings, subdir="donations")
+    rel_path = sanitize_and_save_image(raw_bytes, settings=settings, subdir="donations", db=db)
     now = clock.now()
     donation.photo_path = rel_path
     donation.updated_at = now
@@ -620,7 +620,7 @@ def get_donation_photo(
     _assert_can_view_donation(db, auth, donation, settings, clock)
     if not donation.photo_path:
         raise AppError(status_code=404, code="PHOTO_NOT_FOUND", message="No photo attached to this listing.")
-    path = resolve_upload_file(donation.photo_path, settings)
+    path = resolve_upload_file(donation.photo_path, settings, db=db)
     return FileResponse(path)
 
 
@@ -663,7 +663,7 @@ async def submit_donation(
         db.flush()
         events_to_publish.append(evt1.sequence_id)
 
-    photo_file = resolve_upload_file(donation.photo_path, settings) if donation.photo_path else None
+    photo_file = resolve_upload_file(donation.photo_path, settings, db=db) if donation.photo_path else None
     ai_res = await ai_coord.analyze_photo(
         image_path=photo_file,
         donor_facts={

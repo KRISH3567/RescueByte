@@ -49,9 +49,12 @@ class Settings(BaseSettings):
     display_timezone: str = "Asia/Kolkata"
     timeout_sweep_interval_seconds: int = 15
 
-    # v2.0 Single-Gateway Demo Payment & Security Config
+    # v2.0 Payment Gateway (Demo Gateway or Razorpay PG Automated) & Security Config
     payment_mode: Literal["demo_gateway", "pg_automated", "mvp_counter_upi"] = "demo_gateway"
     demo_pg_webhook_secret: str = "demo-gateway-webhook-secret-local-only"
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
     rescue_pass_hmac_secret: str = "dev-rescue-pass-hmac-secret-32bytes"
     platform_fee_rate: float = 0.06
     turnstile_secret_key: str = ""

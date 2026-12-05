@@ -31,7 +31,7 @@ class DonorRegisterRequest(BaseModel):
     area_hint: str = Field(..., min_length=2, max_length=120)
     address: str = Field(..., min_length=5, max_length=300)
     proof_reference: str = Field(..., min_length=3, max_length=64)
-    accepted_terms: bool = True
+    accepted_terms: bool = False
     latitude: float = Field(default=12.9716, ge=-90, le=90)
     longitude: float = Field(default=77.5946, ge=-180, le=180)
 
@@ -57,7 +57,7 @@ class ReceiverRegisterRequest(BaseModel):
     area_hint: str = Field(..., min_length=2, max_length=120)
     address: str = Field(..., min_length=5, max_length=300)
     registration_ref: str = Field(default="PERSONAL-BUYER", min_length=3, max_length=64)
-    accepted_terms: bool = True
+    accepted_terms: bool = False
     capacity_kg: float = Field(default=40.0, gt=0, le=5000)
     latitude: float = Field(default=12.9784, ge=-90, le=90)
     longitude: float = Field(default=77.6105, ge=-180, le=180)
@@ -79,7 +79,7 @@ class NgoRegisterRequest(BaseModel):
     area_hint: str = Field(..., min_length=2, max_length=120)
     address: str = Field(..., min_length=5, max_length=300)
     registration_ref: str = Field(..., min_length=3, max_length=64)
-    accepted_terms: bool = True
+    accepted_terms: bool = False
     capacity_kg: float = Field(default=60.0, gt=0, le=5000)
     latitude: float = Field(default=12.9784, ge=-90, le=90)
     longitude: float = Field(default=77.6105, ge=-180, le=180)

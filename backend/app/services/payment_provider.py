@@ -8,6 +8,7 @@ import json
 import secrets
 from typing import Protocol
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -55,7 +56,54 @@ class DemoGatewayProvider:
         return bool(clean_sig) and hmac.compare_digest(expected, clean_sig)
 
 
-def get_payment_provider(settings: Settings) -> DemoGatewayProvider:
+class RazorpayProvider:
+    """Production Razorpay Orders + HMAC-SHA256 webhook verification adapter."""
+
+    mode = "pg_automated"
+
+    def __init__(self, settings: Settings) -> None:
+        self.key_id = settings.razorpay_key_id.strip()
+        self.key_secret = settings.razorpay_key_secret.strip()
+        self.webhook_secret = settings.razorpay_webhook_secret.strip()
+        if not self.key_id or not self.key_secret:
+            raise AppError(
+                status_code=503,
+                code="PAYMENT_GATEWAY_UNCONFIGURED",
+                message="Razorpay API keys are not configured for pg_automated mode.",
+            )
+
+    def create_order_payload(self, *, order_id: str, amount_inr: Decimal, currency: str) -> dict[str, object]:
+        amount_paise = int((amount_inr * Decimal("100")).quantize(Decimal("1")))
+        resp = httpx.post(
+            "https://api.razorpay.com/v1/orders",
+            auth=(self.key_id, self.key_secret),
+            json={"amount": amount_paise, "currency": currency, "receipt": order_id[:40], "payment_capture": 1},
+            timeout=10.0,
+        )
+        if resp.status_code >= 400:
+            raise AppError(status_code=502, code="PAYMENT_GATEWAY_ERROR", message="Could not create Razorpay order.")
+        data = resp.json()
+        return {
+            "provider": "razorpay",
+            "key_id": self.key_id,
+            "pg_order_id": data.get("id", order_id),
+            "amount_inr": str(amount_inr),
+            "amount_paise": amount_paise,
+            "currency": currency,
+        }
+
+    def sign_webhook(self, raw_payload: bytes, secret: str) -> str:
+        return hmac.new(secret.encode("utf-8"), raw_payload, hashlib.sha256).hexdigest()
+
+    def verify_webhook(self, raw_payload: bytes, signature: str, secret: str) -> bool:
+        expected = self.sign_webhook(raw_payload, secret)
+        clean_sig = signature.strip().removeprefix("sha256=")
+        return bool(clean_sig) and hmac.compare_digest(expected, clean_sig)
+
+
+def get_payment_provider(settings: Settings) -> DemoGatewayProvider | RazorpayProvider:
+    if settings.payment_mode == "pg_automated":
+        return RazorpayProvider(settings)
     return DemoGatewayProvider()
 
 
@@ -106,6 +154,10 @@ def create_or_bypass_claim_payment(
     fee = (gross * Decimal(str(settings.platform_fee_rate))).quantize(Decimal("0.01"))
     net = (gross - fee).quantize(Decimal("0.01"))
     order_id = f"demo_ord_{claim.id}_{secrets.token_hex(6)}"
+    provider = get_payment_provider(settings)
+    if isinstance(provider, RazorpayProvider):
+        pg_data = provider.create_order_payload(order_id=order_id, amount_inr=gross, currency=donation.currency)
+        order_id = str(pg_data["pg_order_id"])
     tx = WalletTransaction(
         claim_id=claim.id,
         donation_id=donation.id,
@@ -151,7 +203,12 @@ def apply_verified_webhook(
     settings: Settings,
 ) -> WalletTransaction:
     provider = get_payment_provider(settings)
-    if not provider.verify_webhook(raw_payload, signature, settings.demo_pg_webhook_secret):
+    webhook_secret = (
+        settings.razorpay_webhook_secret
+        if isinstance(provider, RazorpayProvider)
+        else settings.demo_pg_webhook_secret
+    )
+    if not provider.verify_webhook(raw_payload, signature, webhook_secret):
         raise AppError(status_code=403, code="INVALID_WEBHOOK_SIGNATURE", message="Webhook HMAC signature verification failed.")
 
     try:
@@ -159,10 +216,12 @@ def apply_verified_webhook(
     except Exception as exc:
         raise AppError(status_code=422, code="INVALID_WEBHOOK_JSON", message="Malformed webhook payload.") from exc
 
-    event_id = str(payload.get("event_id", "")).strip()
-    order_id = str(payload.get("pg_order_id", "")).strip()
-    payment_id = str(payload.get("pg_payment_id", "")).strip()
-    event_type = str(payload.get("event_type", "")).strip()
+    # Normalize Razorpay webhook envelope if present
+    rzp_entity = ((payload.get("payload") or {}).get("payment") or {}).get("entity") or {}
+    event_id = str(payload.get("event_id") or rzp_entity.get("id") or "").strip()
+    order_id = str(payload.get("pg_order_id") or rzp_entity.get("order_id") or "").strip()
+    payment_id = str(payload.get("pg_payment_id") or rzp_entity.get("id") or "").strip()
+    event_type = str(payload.get("event_type") or payload.get("event") or "").strip()
     if not event_id or not order_id or event_type not in ("payment.captured", "payment.failed"):
         raise AppError(status_code=422, code="INVALID_WEBHOOK_FIELDS", message="Required webhook fields missing or invalid.")
 

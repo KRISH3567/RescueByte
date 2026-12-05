@@ -33,6 +33,7 @@ def test_self_registration_defaults_pending_and_volunteer_route_removed(client: 
             "area_hint": "Indiranagar",
             "address": "12 100ft Rd",
             "proof_reference": "FSSAI-PENDING-1",
+            "accepted_terms": True,
         },
     )
     assert reg.status_code == 200
@@ -346,3 +347,53 @@ def test_walkin_probe_waiver_and_paid_rejection_notes_guard(client: TestClient):
     )
     assert ok_insp.status_code == 200
     assert ok_insp.json()["status"] == "INSPECTION_PASSED"
+
+
+def test_razorpay_provider_fails_closed_without_keys_and_verifies_hmac(test_env):
+    from app.services.payment_provider import RazorpayProvider, get_payment_provider
+    from app.schemas.common import AppError
+    import pytest
+
+    no_key_settings = Settings(
+        payment_mode="pg_automated",
+        database_url=test_env["settings"].database_url,
+        demo_database_url=test_env["settings"].demo_database_url,
+        upload_dir=test_env["settings"].upload_dir,
+        session_secret=test_env["settings"].session_secret,
+    )
+    with pytest.raises(AppError) as exc_info:
+        get_payment_provider(no_key_settings)
+    assert exc_info.value.code == "PAYMENT_GATEWAY_UNCONFIGURED"
+
+    with_keys = Settings(
+        payment_mode="pg_automated",
+        razorpay_key_id="rzp_test_123",
+        razorpay_key_secret="rzp_secret_123",
+        razorpay_webhook_secret="wh_secret_123",
+        database_url=test_env["settings"].database_url,
+        demo_database_url=test_env["settings"].demo_database_url,
+        upload_dir=test_env["settings"].upload_dir,
+        session_secret=test_env["settings"].session_secret,
+    )
+    provider = get_payment_provider(with_keys)
+    assert isinstance(provider, RazorpayProvider)
+    body = b'{"event":"payment.captured","payload":{"payment":{"entity":{"id":"pay_1","order_id":"ord_1"}}}}'
+    sig = provider.sign_webhook(body, "wh_secret_123")
+    assert provider.verify_webhook(body, sig, "wh_secret_123") is True
+    assert provider.verify_webhook(body, "bad_sig", "wh_secret_123") is False
+
+
+def test_receiver_registration_requires_explicit_accepted_terms(client: TestClient):
+    res = client.post(
+        "/api/v1/auth/register-receiver",
+        json={
+            "account_subtype": "individual_buyer",
+            "organization_name": "Kiran Personal",
+            "full_name": "Kiran",
+            "email": "noterms@buyer.test",
+            "password": "Password!123",
+            "area_hint": "Ulsoor",
+            "address": "12 Ulsoor Lake Rd",
+        },
+    )
+    assert res.status_code == 422

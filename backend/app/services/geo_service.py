@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import math
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -51,7 +51,33 @@ def find_matching_ngos(
     stmt = select(Organization).where(Organization.org_type == "NGO")
     if verified_only:
         stmt = stmt.where(Organization.verified_status == "VERIFIED")
-    ngos = db.scalars(stmt).all()
+    ngos = None
+    bind = db.get_bind()
+    if bind is not None and bind.dialect.name == "postgresql":
+        try:
+            ver_clause = "AND verified_status = 'VERIFIED'" if verified_only else ""
+            pg_ids = db.scalars(
+                text(
+                    f"""
+                    SELECT id FROM organizations
+                    WHERE org_type = 'NGO' {ver_clause}
+                      AND ST_DWithin(
+                        ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography,
+                        ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
+                        :radius_m
+                      )
+                    """
+                ),
+                {"lat": lat, "lng": lng, "radius_m": radius_km * 1000.0},
+            ).all()
+            if pg_ids:
+                ngos = db.scalars(select(Organization).where(Organization.id.in_(pg_ids))).all()
+            else:
+                ngos = []
+        except Exception:
+            ngos = None
+    if ngos is None:
+        ngos = db.scalars(stmt).all()
     matched: list[tuple[Organization, float]] = []
     for ngo in ngos:
         dist = haversine_km(lat, lng, ngo.latitude, ngo.longitude)
